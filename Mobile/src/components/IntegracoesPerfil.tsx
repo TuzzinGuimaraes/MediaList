@@ -3,7 +3,7 @@
 // direto. Uma linha por plataforma que a API registra (GET /integracoes).
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Switch, Text, View } from 'react-native';
 
 import { formatarData } from '@dominio/datas';
 import {
@@ -14,6 +14,7 @@ import {
   resumoDaImportacao,
   SINCRONIZA_SEM_PREVIA,
   temOQueConfirmar,
+  TEXTOS_DA_ATIVIDADE_STEAM,
   textoDePendentes,
   vinculavel,
 } from '@dominio/integracoes';
@@ -23,7 +24,9 @@ import {
   useConfirmarPrevia,
   useDesconectar,
   useGerarPrevia,
+  useAtividadeSteam,
   useIntegracoes,
+  useMudarAtividadeSteam,
   useSincronizarSteam,
 } from '../api/integracoes';
 import type { Integracao, NaoEncontrado, PreviaImportacao, ResultadoImportacao } from '../api/tipos';
@@ -186,6 +189,37 @@ function SincronizarSteam() {
   );
 }
 
+/**
+ * Atividade Steam autorizada (spec perfil-social, ticket 06): desligada por padrão. Só muda o que os outros veem
+ * na Atividade; o vínculo, as horas e as conquistas da Lista ficam como estão.
+ */
+function AtividadeSteam() {
+  const cores = useCores();
+  const consulta = useAtividadeSteam();
+  const mudar = useMudarAtividadeSteam();
+  const ativa = mudar.isPending ? mudar.variables : consulta.data;
+  return (
+    <View className="gap-1 border-t border-borda pt-3">
+      <View className="flex-row items-center gap-3">
+        <Text className="flex-1 text-corpo font-semibold text-texto-forte">{TEXTOS_DA_ATIVIDADE_STEAM.rotulo}</Text>
+        <Switch
+          accessibilityLabel={TEXTOS_DA_ATIVIDADE_STEAM.rotulo}
+          accessibilityHint={TEXTOS_DA_ATIVIDADE_STEAM.explicacao}
+          value={ativa === true}
+          disabled={consulta.data === undefined || mudar.isPending}
+          onValueChange={(valor) => mudar.mutate(valor)}
+          trackColor={{ true: cores.marca, false: cores.borda }}
+          thumbColor={cores.superficie}
+        />
+      </View>
+      <Text className="text-legenda text-texto-suave">{TEXTOS_DA_ATIVIDADE_STEAM.explicacao}</Text>
+      <Text className="text-legenda text-texto-suave">{TEXTOS_DA_ATIVIDADE_STEAM.desligar}</Text>
+      {consulta.isError ? <Alerta erro={consulta.error} /> : null}
+      {mudar.isError ? <Alerta erro={mudar.error} /> : null}
+    </View>
+  );
+}
+
 function Conectar({ integracao }: { integracao: Integracao }) {
   const [identificador, setIdentificador] = useState('');
   const conectar = useConectar(integracao.plataforma);
@@ -213,7 +247,7 @@ function Conectar({ integracao }: { integracao: Integracao }) {
   );
 }
 
-function Conectada({ integracao }: { integracao: Integracao }) {
+function Conectada({ integracao, socialAtivo }: { integracao: Integracao; socialAtivo: boolean }) {
   const [previa, setPrevia] = useState<PreviaImportacao | null>(null);
   const [importado, setImportado] = useState<ResultadoImportacao | null>(null);
   const gerar = useGerarPrevia(integracao.plataforma);
@@ -277,11 +311,12 @@ function Conectada({ integracao }: { integracao: Integracao }) {
         <NaoEncontrados resultado={integracao.ultimo_resultado} plataforma={integracao.plataforma} />
       ) : null}
       {erro ? <Alerta erro={erro} /> : null}
+      {integracao.plataforma === 'steam' && socialAtivo ? <AtividadeSteam /> : null}
     </View>
   );
 }
 
-function Plataforma({ integracao }: { integracao: Integracao }) {
+function Plataforma({ integracao, socialAtivo }: { integracao: Integracao; socialAtivo: boolean }) {
   return (
     <View accessibilityLabel={integracao.rotulo} className="gap-3 rounded-md border border-borda p-4">
       <Text accessibilityRole="header" className="text-corpo font-bold text-texto-forte">
@@ -290,7 +325,7 @@ function Plataforma({ integracao }: { integracao: Integracao }) {
       {!integracao.disponivel ? (
         <Text className="text-corpo text-texto-suave">{textos.indisponivel}</Text>
       ) : integracao.conectada ? (
-        <Conectada integracao={integracao} />
+        <Conectada integracao={integracao} socialAtivo={socialAtivo} />
       ) : (
         <Conectar integracao={integracao} />
       )}
@@ -298,8 +333,11 @@ function Plataforma({ integracao }: { integracao: Integracao }) {
   );
 }
 
-/** O conteúdo da seção Integrações do Perfil; um erro aqui não esconde o resto do Perfil. */
-export function IntegracoesPerfil() {
+/**
+ * O conteúdo da seção Integrações do Perfil; um erro aqui não esconde o resto do Perfil. `socialAtivo`: o
+ * `social_ativo` do Perfil; com ele, a Steam conectada mostra o interruptor da Atividade Steam.
+ */
+export function IntegracoesPerfil({ socialAtivo = false }: { socialAtivo?: boolean }) {
   const cores = useCores();
   const consulta = useIntegracoes();
   if (!consulta.data) {
@@ -313,7 +351,7 @@ export function IntegracoesPerfil() {
     <View className="gap-3">
       <Text className="text-corpo text-texto-suave">{textos.intro}</Text>
       {consulta.data.map((i) => (
-        <Plataforma key={i.plataforma} integracao={i} />
+        <Plataforma key={i.plataforma} integracao={i} socialAtivo={socialAtivo} />
       ))}
     </View>
   );

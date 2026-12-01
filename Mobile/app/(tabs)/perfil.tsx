@@ -131,7 +131,7 @@ export default function Perfil() {
       <EstatisticasPerfil />
       <ConquistasPerfil />
       <Secao titulo="Integrações">
-        <IntegracoesPerfil />
+        <IntegracoesPerfil socialAtivo={socialAtivo} />
       </Secao>
       <VersaoDoApp />
       {botaoSair}

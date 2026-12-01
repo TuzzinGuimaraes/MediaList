@@ -43,6 +43,7 @@ export type PaginaDeAtividade = Esquemas['PaginaDeAtividade'];
 
 /** GET /ping: `social_ativo` antes do login, para o cadastro. */
 export type Ping = Esquemas['Ping'];
+export type AtividadeSteam = Esquemas['AtividadeSteam'];
 
 // Perfil social (spec perfil-social)
 

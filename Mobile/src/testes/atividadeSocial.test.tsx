@@ -88,6 +88,22 @@ describe('Atividade no Início', () => {
     await waitFor(() => expect(screen).toHavePathname('/u/bruno'));
   });
 
+  it('entrada da Steam diz o delta desde a última sincronização, com o título levando à Mídia', async () => {
+    simularFetch(
+      inicio({
+        'GET /atividade/todos': pagina([
+          entrada('S1', { tipo: 'horas', tipo_midia: 'jogo', status_consumo: 'jogando', progresso_de: 40, progresso_para: 43, titulo: 'Hades' }),
+        ]),
+      }),
+    );
+
+    await abrirLogado();
+
+    const atividade = await bloco();
+    expect(await atividade.findByText('· Steam registrou +3 h em Hades desde a última sincronização')).toBeOnTheScreen();
+    expect(atividade.getByRole('link', { name: 'Hades' })).toBeOnTheScreen();
+  });
+
   it('"Ver toda a atividade" abre Todos, e Só eu troca para o histórico próprio', async () => {
     simularFetch(
       inicio({
