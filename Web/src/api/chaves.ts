@@ -64,6 +64,14 @@ export const chaves = {
     perfil: ['usuario', 'perfil'] as const,
     estatisticas: ['usuario', 'estatisticas'] as const,
   },
+  /** Perfil social: a identidade da conta, a busca por @ e o Perfil de visitante. */
+  social: {
+    identidade: ['social', 'identidade'] as const,
+    busca: (prefixo: string) => ['social', 'busca', prefixo] as const,
+    perfil: (arroba: string) => ['social', 'perfil', arroba] as const,
+  },
+  /** GET /ping: se o social está ligado, antes do login (cadastro). */
+  ping: ['ping'] as const,
   notificacoes: ['notificacoes'] as const,
   /** GET /integracoes: as plataformas e as contas conectadas. */
   integracoes: ['integracoes'] as const,

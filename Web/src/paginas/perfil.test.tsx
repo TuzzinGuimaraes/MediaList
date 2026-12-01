@@ -22,6 +22,7 @@ const perfil: Esquemas['Perfil'] = {
   total_mangas: 1,
   total_jogos: 1,
   total_favoritos: 2,
+  social_ativo: false,
 };
 
 const estatisticas: Esquemas['RespostaEstatisticas'] = {

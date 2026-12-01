@@ -7,6 +7,7 @@ import { mostraDestaquesNoPerfil, TEXTOS_DAS_CONQUISTAS } from '@dominio/conquis
 import { inicialDoNome, rotuloNivelAcesso } from '@dominio/conta';
 import { formatarData } from '@dominio/datas';
 import { formatarMedia } from '@dominio/estatisticas';
+import { TEXTOS_SOCIAIS } from '@dominio/social';
 
 import { chaves } from '../api/chaves';
 import { exigir } from '../api/cliente';
@@ -22,6 +23,7 @@ import { EstatisticasPerfil } from './EstatisticasPerfil';
 import { IntegracoesPerfil } from './IntegracoesPerfil';
 import { useLista } from './lista/api';
 import { NotificacoesPerfil } from './NotificacoesPerfil';
+import { IdentidadeSocial } from './social/IdentidadeSocial';
 
 const MAX_FAVORITOS = 12;
 
@@ -143,6 +145,11 @@ export function Perfil() {
       </div>
 
       <div className="flex flex-col gap-6">
+        {perfil.data?.social_ativo ? (
+          <Secao titulo={TEXTOS_SOCIAIS.secao}>
+            <IdentidadeSocial />
+          </Secao>
+        ) : null}
         <Secao titulo="Aparência">
           <SeletorTema />
         </Secao>

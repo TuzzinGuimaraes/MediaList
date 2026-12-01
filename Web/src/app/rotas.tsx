@@ -23,6 +23,7 @@ import { Lista } from '../paginas/lista/Lista';
 import { validarBuscaLista } from '../paginas/lista/preferencias';
 import { NaoEncontrada } from '../paginas/NaoEncontrada';
 import { Registro } from '../paginas/Registro';
+import { PerfilVisitante } from '../paginas/social/PerfilVisitante';
 import { validarBuscaTemporada } from '../paginas/temporada/busca';
 import { Temporada } from '../paginas/temporada/Temporada';
 import { ehAdmin, type EstadoSessao } from '../sessao/sessao';
@@ -127,6 +128,8 @@ const midia = createRoute({
 const noticias = createRoute({ getParentRoute: () => autenticado, path: '/noticias', component: Noticias });
 const noticia = createRoute({ getParentRoute: () => autenticado, path: '/noticias/$id', component: NoticiaUnica });
 const perfil = createRoute({ getParentRoute: () => autenticado, path: '/perfil', component: Perfil });
+/** Perfil de visitante pelo @ (spec perfil-social): sem sessão, a guarda leva ao login e volta aqui. */
+const perfilVisitante = createRoute({ getParentRoute: () => autenticado, path: '/u/$arroba', component: PerfilVisitante });
 
 /** Guarda de admin (`nivel_acesso`, ADR 0012): quem não é admin volta ao Início. */
 const admin = createRoute({
@@ -142,7 +145,7 @@ const admin = createRoute({
 const arvore = raiz.addChildren([
   entrar,
   registro,
-  autenticado.addChildren([inicio, explorar, temporada, lista, midia, noticias, noticia, perfil, admin]),
+  autenticado.addChildren([inicio, explorar, temporada, lista, midia, noticias, noticia, perfil, perfilVisitante, admin]),
 ]);
 
 export function criarRoteador(contexto: ContextoRotas, historico?: RouterHistory) {

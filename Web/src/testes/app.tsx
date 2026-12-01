@@ -47,6 +47,8 @@ export function rotasDaSessao(usuario: UsuarioDaSessao = usuarioAna): Rotas {
     'GET /auth/me': { status: 200, corpo: me },
     'GET /usuario/permissoes': { status: 200, corpo: permissoes },
     'POST /auth/logout': { status: 200, corpo: { mensagem: 'Logout realizado com sucesso' } },
+    // O cadastro pergunta se o social está ligado (desligado por padrão nos testes).
+    'GET /ping': { status: 200, corpo: { status: 'ok', social_ativo: false } },
     // O sino da nav busca as Notificações em toda tela autenticada.
     'GET /notificacoes': { status: 200, corpo: { notificacoes: [] } },
   };
