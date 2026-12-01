@@ -291,10 +291,16 @@ def _concluido_segue_o_progresso(
 class ListaPessoal:
     """Operações de escrita sobre os Itens da Lista pessoal de um Usuário."""
 
-    def __init__(self, itens, catalogo):
-        """`itens` grava e lê os Itens (`ItensLista`); `catalogo.obter` dá o Tipo e o total da Mídia."""
+    def __init__(self, itens, catalogo, atividade=None):
+        """`itens` grava e lê os Itens (`ItensLista`); `catalogo.obter` dá o Tipo e o total da Mídia.
+
+        `atividade` (`dominio.atividade.Atividade`, na mesma transação de `itens`) registra o
+        histórico próprio; só a escrita manual da rota da Lista a passa. Sem ela (Integrações,
+        importações, `SOCIAL_ATIVO` desligada), nada é registrado.
+        """
         self._lista = itens
         self._catalogo = catalogo
+        self._atividade = atividade
 
     def adicionar(self, id_usuario: str, payload: dict[str, Any] | None, *, hoje: date | None = None) -> Resultado:
         """Põe uma Mídia na Lista do Usuário. Item já existente é conflito.
@@ -336,6 +342,8 @@ class ListaPessoal:
         if id_lista is None:
             return _invalido('id_midia', 'Mídia já está na lista do usuário')
 
+        if self._atividade:
+            self._atividade.adicao(id_usuario, id_lista, campos, tipo)
         return Resultado(OK, id_lista=id_lista)
 
     def atualizar(
@@ -377,6 +385,8 @@ class ListaPessoal:
 
         if campos:
             self._lista.atualizar_campos(id_lista, campos)
+            if self._atividade:
+                self._atividade.edicao(id_usuario, id_lista, item, {**item, **campos}, tipo, hoje)
 
         return Resultado(OK)
 

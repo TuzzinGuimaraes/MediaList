@@ -5,6 +5,7 @@ from flask import Blueprint
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from spectree import Response
 
+import config
 from banco import consultar, consultar_um
 from contrato import (
     AUTENTICADO,
@@ -67,7 +68,7 @@ def obter_perfil():
     perfil = consultar_um("SELECT * FROM vw_perfil_usuario WHERE id_usuario = %s", (get_jwt_identity(),))
     if not perfil:
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, 'Perfil não encontrado')
-    return {'perfil': perfil}
+    return {'perfil': {**perfil, 'social_ativo': config.SOCIAL_ATIVO}}
 
 
 @usuario_bp.route('/permissoes', methods=['GET'])

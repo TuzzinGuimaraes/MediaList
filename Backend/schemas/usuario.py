@@ -37,6 +37,7 @@ class Perfil(BaseModel):
     nota_media_usuario: Nota | None = Field(description='Média das Notas pessoais; nula sem nenhuma')
     total_favoritos: int
     nivel_acesso: NivelAcesso
+    social_ativo: bool = Field(description='Recursos sociais (Atividade) ligados no servidor (`SOCIAL_ATIVO`)')
 
 
 class RespostaPerfil(BaseModel):

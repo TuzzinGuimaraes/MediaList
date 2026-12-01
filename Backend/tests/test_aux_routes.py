@@ -34,7 +34,7 @@ def test_get_usuario_perfil_retorna_dados(client, auth_headers, monkeypatch):
 
     assert response.status_code == 200
     assert response.get_json() == {'perfil': {
-        **PERFIL, 'data_cadastro': '2026-11-13T10:30:00Z', 'nota_media_usuario': 8.5,
+        **PERFIL, 'data_cadastro': '2026-11-13T10:30:00Z', 'nota_media_usuario': 8.5, 'social_ativo': False,
     }}
 
 
