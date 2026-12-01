@@ -8,6 +8,7 @@ import { useSugestoes } from '@/api/sugestoes';
 import type { ItemLista, Midia } from '@/api/tipos';
 import { FaixaAssistirAgora } from '@/components/AssistirAgora';
 import { AtalhoTemporada } from '@/components/AtalhoTemporada';
+import { AtividadeDoInicio } from '@/components/AtividadeAutorizada';
 import { CardInfo } from '@/components/CardMidia';
 import { Carrossel, Fileira, Top10 } from '@/components/Carrossel';
 import { Destaques } from '@/components/Destaques';
@@ -113,6 +114,7 @@ export default function Inicio() {
           chave={(i) => i.id_lista}
           renderizar={(i) => <CardInfo midia={i} largura={LARGURA_CONTINUAR} />}
         />
+        <AtividadeDoInicio />
         <FaixaSugestoes sugestoes={sugestoes.sugestoes} />
         <Carrossel titulo={textos.emAlta} midias={emAlta.data} />
         <Top10 titulo={textos.top10} midias={top10} />

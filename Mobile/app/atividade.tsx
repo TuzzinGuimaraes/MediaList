@@ -1,21 +1,22 @@
 // Atividade: o histórico próprio das mudanças confirmadas na Lista (spec perfil-social, ticket 02),
-// 20 por página, aberto pelo Perfil. Só eu; Todos chega com o Início social. Entrada oculta fica
-// marcada "Só você".
-import { Redirect, useRouter } from 'expo-router';
+// 20 por página, aberto pelo Perfil. Só eu, com ocultar; Todos (ticket 05, `?escopo=todos`, o "Ver toda a
+// atividade" do Início) junta a de quem a pessoa segue. Entrada que só o dono vê fica marcada "Só você".
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAlternarOculta, useHistorico } from '@/api/atividade';
+import { useAlternarOculta, useAtividadeAutorizada, useHistorico } from '@/api/atividade';
 import { mensagemDeErro } from '@/api/erros';
 import type { EntradaHistorico } from '@/api/tipos';
 import { useSessao } from '@/auth/SessaoContext';
+import { LinhaDaAtividade } from '@/components/AtividadeAutorizada';
 import { Botao } from '@/components/Botao';
 import { Carregando, Falha, FalhaParcial, Vazio } from '@/components/EstadoTela';
 import { Toque } from '@/components/Toque';
 import { Voltar } from '@/components/TopoDetalhe';
 import { rotaDaMidia } from '@/rotas';
 import { useCores } from '@/tema/TemaContext';
-import { fraseDaAtividade, quandoRegistrou } from '@dominio/historico';
+import { fraseDaAtividade, quandoRegistrou, TEXTOS_DA_ATIVIDADE } from '@dominio/historico';
 
 /** Fora das abas, a tela precisa do próprio guard: um deep link pode abrir sem sessão. */
 export default function TelaAtividade() {
@@ -68,57 +69,110 @@ function Entrada({ entrada }: { entrada: EntradaHistorico }) {
   );
 }
 
+type Consulta = ReturnType<typeof useHistorico> | ReturnType<typeof useAtividadeAutorizada>;
+
+/** Carregando, erro, vazio ou a lista com "Carregar mais". */
+function Paginas<T extends { id_atividade: string }>({
+  consulta,
+  itens,
+  vazio,
+  renderizar,
+}: {
+  consulta: Consulta;
+  itens: T[] | undefined;
+  vazio: string;
+  renderizar(item: T): React.ReactElement;
+}) {
+  const cores = useCores();
+  if (!itens) {
+    return consulta.isError ? (
+      <Falha erro={consulta.error} tentarDeNovo={() => consulta.refetch()} />
+    ) : (
+      <Carregando rotulo="Carregando atividade" />
+    );
+  }
+  if (!itens.length) return <Vazio mensagem={vazio} />;
+  return (
+    <FlatList
+      accessibilityLabel="Atividade"
+      data={itens}
+      keyExtractor={(e) => e.id_atividade}
+      renderItem={({ item }) => renderizar(item)}
+      ItemSeparatorComponent={() => <View className="h-px bg-borda" />}
+      contentContainerClassName="px-4 pb-10"
+      ListFooterComponent={
+        consulta.isFetchingNextPage ? (
+          <ActivityIndicator color={cores['marca-texto']} />
+        ) : consulta.isFetchNextPageError ? (
+          <FalhaParcial erro={consulta.error} tentarDeNovo={() => consulta.fetchNextPage()} />
+        ) : consulta.hasNextPage ? (
+          <Botao titulo="Carregar mais" variante="secundario" onPress={() => consulta.fetchNextPage()} />
+        ) : undefined
+      }
+    />
+  );
+}
+
+function SoEu() {
+  const historico = useHistorico();
+  return (
+    <Paginas
+      consulta={historico}
+      itens={historico.data}
+      vazio="Nenhuma atividade ainda. Suas próximas mudanças na Lista aparecem aqui."
+      renderizar={(e) => <Entrada entrada={e} />}
+    />
+  );
+}
+
+function Todos() {
+  const todos = useAtividadeAutorizada();
+  return (
+    <Paginas
+      consulta={todos}
+      itens={todos.data}
+      vazio={TEXTOS_DA_ATIVIDADE.vazioTodos}
+      renderizar={(e) => <LinhaDaAtividade entrada={e} />}
+    />
+  );
+}
+
 function Atividade() {
   const router = useRouter();
-  const cores = useCores();
-  const historico = useHistorico();
+  const { escopo } = useLocalSearchParams<{ escopo?: string }>();
+  const todos = escopo === 'todos';
   const voltar = () => (router.canGoBack() ? router.back() : router.replace('/perfil'));
-
-  const corpo = () => {
-    if (!historico.data) {
-      return historico.isError ? (
-        <Falha erro={historico.error} tentarDeNovo={() => historico.refetch()} />
-      ) : (
-        <Carregando rotulo="Carregando atividade" />
-      );
-    }
-    if (!historico.data.length) {
-      return <Vazio mensagem="Nenhuma atividade ainda. Suas próximas mudanças na Lista aparecem aqui." />;
-    }
-    return (
-      <FlatList
-        accessibilityLabel="Atividade"
-        data={historico.data}
-        keyExtractor={(e) => e.id_atividade}
-        renderItem={({ item }) => <Entrada entrada={item} />}
-        ItemSeparatorComponent={() => <View className="h-px bg-borda" />}
-        contentContainerClassName="px-4 pb-10"
-        ListFooterComponent={
-          historico.isFetchingNextPage ? (
-            <ActivityIndicator color={cores['marca-texto']} />
-          ) : historico.isFetchNextPageError ? (
-            <FalhaParcial erro={historico.error} tentarDeNovo={() => historico.fetchNextPage()} />
-          ) : historico.hasNextPage ? (
-            <Botao titulo="Carregar mais" variante="secundario" onPress={() => historico.fetchNextPage()} />
-          ) : undefined
-        }
-      />
-    );
-  };
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-fundo">
       <Voltar aoVoltar={voltar} />
       <View className="gap-2 border-b border-borda px-4 pb-3">
         <Text accessibilityRole="header" className="text-titulo-secao font-bold text-texto-forte">
-          Atividade
+          {TEXTOS_DA_ATIVIDADE.titulo}
         </Text>
-        <Text className="self-start rounded-full bg-marca px-3 py-1 text-legenda font-bold text-sobre-marca">Só eu</Text>
+        <View className="flex-row gap-2">
+          {([[true, TEXTOS_DA_ATIVIDADE.todos], [false, TEXTOS_DA_ATIVIDADE.soEu]] as const).map(([deTodos, rotulo]) => (
+            <Toque
+              key={rotulo}
+              accessibilityRole="tab"
+              accessibilityLabel={rotulo}
+              accessibilityState={{ selected: deTodos === todos }}
+              onPress={() => router.setParams({ escopo: deTodos ? 'todos' : undefined })}
+              className={`min-h-[44px] justify-center rounded-full px-4 ${deTodos === todos ? 'bg-marca' : 'bg-superficie-alta'}`}
+            >
+              <Text className={`text-legenda font-bold ${deTodos === todos ? 'text-sobre-marca' : 'text-texto-forte'}`}>
+                {rotulo}
+              </Text>
+            </Toque>
+          ))}
+        </View>
         <Text className="text-legenda text-texto-suave">
-          Mudanças que você confirmou na Lista, pela hora em que foram registradas.
+          {todos
+            ? 'Suas mudanças e as de quem você segue, pela hora em que foram registradas.'
+            : 'Mudanças que você confirmou na Lista, pela hora em que foram registradas.'}
         </Text>
       </View>
-      {corpo()}
+      {todos ? <Todos /> : <SoEu />}
     </SafeAreaView>
   );
 }
