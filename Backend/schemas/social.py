@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, Field
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from contrato import Id, Instante, TipoDeMidia
 
@@ -35,9 +35,41 @@ class NovaIdentidade(BaseModel):
 
 
 class EdicaoIdentidade(BaseModel):
-    """Só o nome muda; o @ é estável."""
+    """O nome e a audiência mudam; o @ é estável. Só o nome: a audiência fica como está."""
 
-    nome_exibicao: NomeExibicao
+    nome_exibicao: NomeExibicao | None = None
+    visibilidade: Visibilidade | None = Field(
+        default=None, description='Fechar (`privado`) ou publicar (`publico`) o perfil (ticket 04)',
+    )
+    manter: list[Annotated[str, BeforeValidator(normalizar_arroba)]] = Field(
+        default_factory=list, max_length=10000,
+        description='Ao fechar: os @ dos seguidores que continuam; todo outro vínculo aceito é apagado',
+    )
+    pendentes_vistos: int | None = Field(
+        default=None, ge=0,
+        description='Ao publicar: obrigatório, a quantidade da prévia; se mudou, 409 e o cliente confirma de novo',
+    )
+
+    @model_validator(mode='after')
+    def _algo_muda(self):
+        if self.nome_exibicao is None and self.visibilidade is None:
+            raise ValueError('Informe o nome de exibição ou a visibilidade')
+        if self.visibilidade == 'publico' and self.pendentes_vistos is None:
+            raise ValueError('Publicar exige a quantidade de pedidos pendentes vista na confirmação')
+        return self
+
+
+class Pessoa(BaseModel):
+    arroba: str
+    nome_exibicao: str
+
+
+class RespostaPessoas(BaseModel):
+    pessoas: list[Pessoa] = Field(description='Só do dono, do mais recente ao mais antigo; sem total')
+
+
+class RespostaPublicacao(BaseModel):
+    pendentes: int = Field(description='Pedidos pendentes que viram seguidores, a partir de agora, ao publicar')
 
 
 class ConsultaBusca(BaseModel):

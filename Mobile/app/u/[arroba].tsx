@@ -1,21 +1,32 @@
-// Perfil de visitante (spec perfil-social, tickets 01 e 03): identidade mínima e a ação contextual sempre;
-// a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio.
+// Perfil de visitante (spec perfil-social, tickets 01, 03 e 04): identidade mínima e a ação contextual sempre;
+// a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio. Bloquear (com confirmação)
+// troca a tela pelo aviso: o perfil bloqueado responde como inexistente.
 import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErroApi, mensagemDeErro } from '@/api/erros';
-import { usePerfilVisitado, useRelacao } from '@/api/social';
+import { useBloquear, usePerfilVisitado, useRelacao } from '@/api/social';
 import type { ItemVisivel, RespostaPerfilVisitado } from '@/api/tipos';
 import { useSessao } from '@/auth/SessaoContext';
+import { BottomSheet } from '@/components/BottomSheet';
 import { Botao } from '@/components/Botao';
 import { Carregando, Falha, Vazio } from '@/components/EstadoTela';
 import { Secao } from '@/components/Secao';
 import { Voltar } from '@/components/TopoDetalhe';
 import { rotaDaMidia } from '@/rotas';
 import { nomeDoTipo } from '@dominio/estadoConsumo';
-import { acaoDoPerfil, caminhoDoPerfil, resumoDoItemVisivel, rotuloDaVisibilidade, TEXTOS_SOCIAIS } from '@dominio/social';
+import {
+  acaoDoPerfil,
+  caminhoDoPerfil,
+  resumoDoItemVisivel,
+  rotuloDaVisibilidade,
+  TEXTOS_SOCIAIS,
+  textoDoBloqueado,
+  tituloDoBloqueio,
+} from '@dominio/social';
 
 /** Fora das abas, a tela precisa do próprio guard: o link abre sem sessão, e o login volta para cá. */
 export default function TelaPerfilVisitante() {
@@ -31,11 +42,18 @@ export default function TelaPerfilVisitante() {
 
 function PerfilVisitante({ arroba }: { arroba: string }) {
   const router = useRouter();
-  const consulta = usePerfilVisitado(arroba);
+  const [bloqueado, setBloqueado] = useState<string | null>(null);
+  const consulta = usePerfilVisitado(arroba, bloqueado !== arroba);
   const voltar = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   let corpo;
-  if (consulta.isError) {
+  if (bloqueado === arroba) {
+    corpo = (
+      <Text accessibilityLiveRegion="polite" className="p-6 text-corpo text-texto-forte">
+        {textoDoBloqueado(arroba)}
+      </Text>
+    );
+  } else if (consulta.isError) {
     corpo =
       consulta.error instanceof ErroApi && consulta.error.status === 404 ? (
         <View className="gap-2 p-6">
@@ -62,7 +80,7 @@ function PerfilVisitante({ arroba }: { arroba: string }) {
           <Text className="text-corpo text-texto-suave">
             @{perfil.arroba} · {rotuloDaVisibilidade(perfil.visibilidade)}
           </Text>
-          <AcaoDoPerfil perfil={perfil} />
+          <AcaoDoPerfil perfil={perfil} aoBloquear={() => setBloqueado(perfil.arroba)} />
         </View>
         {lista === null ? (
           <Secao titulo={TEXTOS_SOCIAIS.privado}>
@@ -85,10 +103,13 @@ function PerfilVisitante({ arroba }: { arroba: string }) {
   );
 }
 
-/** Seguir (público) ou Solicitar (privado); Solicitado com Cancelar pedido; Seguindo sem ação (ticket 04). */
-function AcaoDoPerfil({ perfil }: { perfil: RespostaPerfilVisitado['perfil'] }) {
-  const { seguir, cancelar } = useRelacao(perfil.arroba);
-  const falha = seguir.error ?? cancelar.error;
+/** Seguir (público) ou Solicitar (privado); Solicitado com Cancelar pedido; Seguindo com Deixar de seguir.
+ *  Bloquear sempre, com confirmação. */
+function AcaoDoPerfil({ perfil, aoBloquear }: { perfil: RespostaPerfilVisitado['perfil']; aoBloquear(): void }) {
+  const { seguir, cancelar, deixar } = useRelacao(perfil.arroba);
+  const bloquear = useBloquear(perfil.arroba);
+  const [confirmarBloqueio, setConfirmarBloqueio] = useState(false);
+  const falha = seguir.error ?? cancelar.error ?? deixar.error;
   const texto = acaoDoPerfil(perfil.relacao, perfil.visibilidade);
   return (
     <View className="mt-2 gap-2">
@@ -116,6 +137,44 @@ function AcaoDoPerfil({ perfil }: { perfil: RespostaPerfilVisitado['perfil'] }) 
             cancelar.mutate();
           }}
         />
+      ) : null}
+      {perfil.relacao === 'seguindo' ? (
+        <Botao
+          titulo={TEXTOS_SOCIAIS.deixarDeSeguir}
+          variante="secundario"
+          carregando={deixar.isPending}
+          onPress={() => deixar.mutate()}
+        />
+      ) : null}
+      <Botao titulo={TEXTOS_SOCIAIS.bloquear} variante="secundario" onPress={() => setConfirmarBloqueio(true)} />
+      {confirmarBloqueio ? (
+        <BottomSheet
+          rotulo={tituloDoBloqueio(perfil.arroba)}
+          aoFechar={() => setConfirmarBloqueio(false)}
+          cabecalho={
+            <Text accessibilityRole="header" className="text-titulo-secao font-bold text-texto-forte">
+              {tituloDoBloqueio(perfil.arroba)}
+            </Text>
+          }
+          rodape={
+            <View className="gap-2">
+              <Botao
+                titulo={TEXTOS_SOCIAIS.bloquear}
+                rotulo={`${TEXTOS_SOCIAIS.bloquear} @${perfil.arroba}`}
+                carregando={bloquear.isPending}
+                onPress={() => bloquear.mutate(undefined, { onSuccess: aoBloquear })}
+              />
+              <Botao titulo={TEXTOS_SOCIAIS.cancelar} variante="secundario" onPress={() => setConfirmarBloqueio(false)} />
+            </View>
+          }
+        >
+          <Text className="text-corpo text-texto-suave">{TEXTOS_SOCIAIS.bloquearTexto}</Text>
+          {bloquear.isError ? (
+            <Text accessibilityRole="alert" className="text-corpo text-erro">
+              {mensagemDeErro(bloquear.error)}
+            </Text>
+          ) : null}
+        </BottomSheet>
       ) : null}
       {falha ? (
         <Text accessibilityRole="alert" className="text-corpo text-erro">

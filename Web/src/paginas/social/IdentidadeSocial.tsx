@@ -1,5 +1,5 @@
 // Perfil social no Perfil próprio (spec perfil-social, ticket 01): sem identidade, a adesão (nome,
-// @ e audiência); com ela, o @ e o link, o nome editável e a busca de pessoas pelo @.
+// @ e audiência); com ela, o @ e o link, o nome editável, a busca de pessoas pelo @ e a Privacidade (ticket 04).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
@@ -23,6 +23,7 @@ import { Campo } from '../../componentes/Campo';
 import { Carregando, ErroTela } from '../../componentes/Estados';
 import { useApi } from '../../sessao/SessaoContext';
 import { EscolhaDeAudiencia } from './EscolhaDeAudiencia';
+import { Privacidade } from './Privacidade';
 
 type Identidade = Esquemas['Identidade'];
 
@@ -125,6 +126,7 @@ function ComIdentidade({ identidade }: { identidade: Identidade }) {
         </Botao>
       </form>
       <BuscaDePessoas />
+      <Privacidade identidade={identidade} />
     </div>
   );
 }

@@ -2294,18 +2294,63 @@
         "type": "object"
       },
       "EdicaoIdentidade": {
-        "description": "Só o nome muda; o @ é estável.",
+        "description": "O nome e a audiência mudam; o @ é estável. Só o nome: a audiência fica como está.",
         "properties": {
+          "manter": {
+            "description": "Ao fechar: os @ dos seguidores que continuam; todo outro vínculo aceito é apagado",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "title": "Manter",
+            "type": "array"
+          },
           "nome_exibicao": {
-            "maxLength": 50,
-            "minLength": 1,
-            "title": "Nome Exibicao",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nome Exibicao"
+          },
+          "pendentes_vistos": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ao publicar: obrigatório, a quantidade da prévia; se mudou, 409 e o cliente confirma de novo",
+            "title": "Pendentes Vistos"
+          },
+          "visibilidade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publico",
+                  "privado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Fechar (`privado`) ou publicar (`publico`) o perfil (ticket 04)",
+            "title": "Visibilidade"
           }
         },
-        "required": [
-          "nome_exibicao"
-        ],
         "title": "EdicaoIdentidade",
         "type": "object"
       },
@@ -5832,6 +5877,24 @@
         "title": "Permissoes",
         "type": "object"
       },
+      "Pessoa": {
+        "properties": {
+          "arroba": {
+            "title": "Arroba",
+            "type": "string"
+          },
+          "nome_exibicao": {
+            "title": "Nome Exibicao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arroba",
+          "nome_exibicao"
+        ],
+        "title": "Pessoa",
+        "type": "object"
+      },
       "Ping": {
         "properties": {
           "social_ativo": {
@@ -6571,6 +6634,23 @@
         "title": "RespostaPermissoes",
         "type": "object"
       },
+      "RespostaPessoas": {
+        "properties": {
+          "pessoas": {
+            "description": "Só do dono, do mais recente ao mais antigo; sem total",
+            "items": {
+              "$ref": "#/components/schemas/Pessoa"
+            },
+            "title": "Pessoas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pessoas"
+        ],
+        "title": "RespostaPessoas",
+        "type": "object"
+      },
       "RespostaPopulares": {
         "properties": {
           "midias": {
@@ -6597,6 +6677,20 @@
           "preferencias"
         ],
         "title": "RespostaPreferencias",
+        "type": "object"
+      },
+      "RespostaPublicacao": {
+        "properties": {
+          "pendentes": {
+            "description": "Pedidos pendentes que viram seguidores, a partir de agora, ao publicar",
+            "title": "Pendentes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pendentes"
+        ],
+        "title": "RespostaPublicacao",
         "type": "object"
       },
       "RespostaRefresh": {
@@ -13163,6 +13257,248 @@
         ]
       }
     },
+    "/api/social/bloqueios": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_bloqueios",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPessoas"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Quem quem está logado bloqueou (nome e @). Só do dono.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/bloqueios/{arroba}": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_social_bloqueios_{arroba}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Desbloquear: nada é restaurado. Sem bloqueio seu: 404.",
+        "tags": [
+          "social"
+        ]
+      },
+      "post": {
+        "description": "",
+        "operationId": "post__api_social_bloqueios_{arroba}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bloquear: desfaz vínculos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro. Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/api/social/identidade": {
       "get": {
         "description": "",
@@ -13231,7 +13567,7 @@
         ]
       },
       "patch": {
-        "description": "",
+        "description": "Fechar: só os seguidores em `manter` continuam. Publicar: `pendentes_vistos` é a quantidade da prévia (`GET /identidade/publicacao`); se mudou, 409 e nada muda.",
         "operationId": "patch__api_social_identidade",
         "parameters": [],
         "requestBody": {
@@ -13295,6 +13631,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -13311,7 +13657,7 @@
             "bearer": []
           }
         ],
-        "summary": "Mudar o nome de exibição; o @ e o link continuam os mesmos.",
+        "summary": "Mudar o nome de exibição (o @ e o link continuam os mesmos) e/ou a audiência.",
         "tags": [
           "social"
         ]
@@ -13398,6 +13744,74 @@
           }
         ],
         "summary": "Aderir: confirmar nome de exibição, @ e visibilidade. @ em uso ou segunda adesão: 409.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/identidade/publicacao": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_identidade_publicacao",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPublicacao"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A prévia de publicar: quantos pedidos pendentes viram seguidores. Volta no `PATCH` como `pendentes_vistos`.",
         "tags": [
           "social"
         ]
@@ -13746,8 +14160,94 @@
       }
     },
     "/api/social/perfis/{arroba}/seguir": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_social_perfis_{arroba}_seguir",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaRelacao"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem vínculo: 404.",
+        "tags": [
+          "social"
+        ]
+      },
       "post": {
-        "description": "Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.",
+        "description": "Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê. Bloqueio em qualquer sentido: 404, como o @ inexistente.",
         "operationId": "post__api_social_perfis_{arroba}_seguir",
         "parameters": [
           {
@@ -13843,6 +14343,230 @@
         ]
       }
     },
+    "/api/social/seguidores": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_seguidores",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPessoas"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Quem segue quem está logado (nome e @). Só do dono: não há lista nem total alheio.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/seguidores/{arroba}": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_social_seguidores_{arroba}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "O dono remove um seguidor. No público, a pessoa ainda visita e pode voltar a seguir; no privado, perde o acesso. Quem não segue (inclusive pedido pendente): 404.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/seguindo": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_seguindo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPessoas"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Quem quem está logado segue (nome e @). Só do dono.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/api/social/usuarios": {
       "get": {
         "description": "",
@@ -13919,7 +14643,7 @@
             "bearer": []
           }
         ],
-        "summary": "Buscar pelo começo do @: só contas com identidade, até 10, só nome, @ e visibilidade.",
+        "summary": "Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e visibilidade.",
         "tags": [
           "social"
         ]

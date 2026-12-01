@@ -919,6 +919,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/social/bloqueios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem quem está logado bloqueou (nome e @). Só do dono. */
+        get: operations["get__api_social_bloqueios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/bloqueios/{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bloquear: desfaz vínculos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro. Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404. */
+        post: operations["post__api_social_bloqueios_{arroba}"];
+        /** Desbloquear: nada é restaurado. Sem bloqueio seu: 404. */
+        delete: operations["delete__api_social_bloqueios_{arroba}"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/social/identidade": {
         parameters: {
             query?: never;
@@ -934,8 +969,28 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mudar o nome de exibição; o @ e o link continuam os mesmos. */
+        /**
+         * Mudar o nome de exibição (o @ e o link continuam os mesmos) e/ou a audiência.
+         * @description Fechar: só os seguidores em `manter` continuam. Publicar: `pendentes_vistos` é a quantidade da prévia (`GET /identidade/publicacao`); se mudou, 409 e nada muda.
+         */
         patch: operations["patch__api_social_identidade"];
+        trace?: never;
+    };
+    "/api/social/identidade/publicacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A prévia de publicar: quantos pedidos pendentes viram seguidores. Volta no `PATCH` como `pendentes_vistos`. */
+        get: operations["get__api_social_identidade_publicacao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/social/pedidos": {
@@ -1020,9 +1075,61 @@ export interface paths {
         put?: never;
         /**
          * Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.
-         * @description Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.
+         * @description Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê. Bloqueio em qualquer sentido: 404, como o @ inexistente.
          */
         post: operations["post__api_social_perfis_{arroba}_seguir"];
+        /** O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem vínculo: 404. */
+        delete: operations["delete__api_social_perfis_{arroba}_seguir"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/seguidores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem segue quem está logado (nome e @). Só do dono: não há lista nem total alheio. */
+        get: operations["get__api_social_seguidores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/seguidores/{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** O dono remove um seguidor. No público, a pessoa ainda visita e pode voltar a seguir; no privado, perde o acesso. Quem não segue (inclusive pedido pendente): 404. */
+        delete: operations["delete__api_social_seguidores_{arroba}"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/seguindo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem quem está logado segue (nome e @). Só do dono. */
+        get: operations["get__api_social_seguindo"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1036,7 +1143,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Buscar pelo começo do @: só contas com identidade, até 10, só nome, @ e visibilidade. */
+        /** Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e visibilidade. */
         get: operations["get__api_social_usuarios"];
         put?: never;
         post?: never;
@@ -2174,11 +2281,31 @@ export interface components {
         };
         /**
          * EdicaoIdentidade
-         * @description Só o nome muda; o @ é estável.
+         * @description O nome e a audiência mudam; o @ é estável. Só o nome: a audiência fica como está.
          */
         EdicaoIdentidade: {
-            /** Nome Exibicao */
-            nome_exibicao: string;
+            /**
+             * Manter
+             * @description Ao fechar: os @ dos seguidores que continuam; todo outro vínculo aceito é apagado
+             */
+            manter?: string[];
+            /**
+             * Nome Exibicao
+             * @default null
+             */
+            nome_exibicao?: string | null;
+            /**
+             * Pendentes Vistos
+             * @description Ao publicar: obrigatório, a quantidade da prévia; se mudou, 409 e o cliente confirma de novo
+             * @default null
+             */
+            pendentes_vistos?: number | null;
+            /**
+             * Visibilidade
+             * @description Fechar (`privado`) ou publicar (`publico`) o perfil (ticket 04)
+             * @default null
+             */
+            visibilidade?: ("publico" | "privado") | null;
         };
         /**
          * EdicaoItemLista
@@ -3353,6 +3480,13 @@ export interface components {
              */
             nivel_acesso: "usuario" | "admin";
         };
+        /** Pessoa */
+        Pessoa: {
+            /** Arroba */
+            arroba: string;
+            /** Nome Exibicao */
+            nome_exibicao: string;
+        };
         /** Ping */
         Ping: {
             /**
@@ -3671,6 +3805,14 @@ export interface components {
         RespostaPermissoes: {
             permissoes: components["schemas"]["Permissoes"];
         };
+        /** RespostaPessoas */
+        RespostaPessoas: {
+            /**
+             * Pessoas
+             * @description Só do dono, do mais recente ao mais antigo; sem total
+             */
+            pessoas: components["schemas"]["Pessoa"][];
+        };
         /** RespostaPopulares */
         RespostaPopulares: {
             /** Midias */
@@ -3679,6 +3821,14 @@ export interface components {
         /** RespostaPreferencias */
         RespostaPreferencias: {
             preferencias: components["schemas"]["Preferencias"];
+        };
+        /** RespostaPublicacao */
+        RespostaPublicacao: {
+            /**
+             * Pendentes
+             * @description Pedidos pendentes que viram seguidores, a partir de agora, ao publicar
+             */
+            pendentes: number;
         };
         /** RespostaRefresh */
         RespostaRefresh: {
@@ -7801,6 +7951,196 @@ export interface operations {
             };
         };
     };
+    get__api_social_bloqueios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaPessoas"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "post__api_social_bloqueios_{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "delete__api_social_bloqueios_{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     get__api_social_identidade: {
         parameters: {
             query?: never;
@@ -7977,6 +8317,71 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_social_identidade_publicacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaPublicacao"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8314,6 +8719,252 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "delete__api_social_perfis_{arroba}_seguir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaRelacao"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_social_seguidores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaPessoas"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "delete__api_social_seguidores_{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_social_seguindo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaPessoas"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,6 +1,8 @@
 """
-Blueprint social (spec `perfil-social`, tickets 01 e 03): adesão à identidade, busca por @, Perfil de visitante,
-seguir/solicitar e os pedidos recebidos.
+Blueprint social (spec `perfil-social`, tickets 01, 03 e 04): adesão à identidade, busca por @, Perfil de
+visitante, seguir/solicitar, os pedidos recebidos e a revogação (deixar de seguir, remover, bloquear, fechar e
+publicar). Toda checagem de acesso a um perfil passa por `social.acesso`; bloqueio, em qualquer sentido, é
+o mesmo 404 do @ inexistente.
 
 Tudo exige login. Com `config.SOCIAL_ATIVO` desligado, toda rota daqui responde 404. A leitura do
 visitante é própria (`repositories.social`): nada da rota ou da consulta do dono, nenhum campo para o
@@ -26,6 +28,8 @@ from schemas.social import (
     RespostaIdentidade,
     RespostaPedidos,
     RespostaPerfilVisitado,
+    RespostaPessoas,
+    RespostaPublicacao,
     RespostaRelacao,
     normalizar_arroba,
 )
@@ -39,6 +43,11 @@ ERRO_SEGUIR_SEM_IDENTIDADE = 'Crie sua identidade social no Perfil para seguir p
 #: Recusa recente: texto neutro, a recusa não é anunciada.
 ERRO_SOLICITAR_AGORA = 'Não é possível solicitar acesso agora.'
 ERRO_NAO_PENDENTE = 'Este pedido não está mais pendente.'
+ERRO_NAO_SEGUE = 'Você não segue este perfil.'
+ERRO_NAO_SEGUIDOR = 'Esta pessoa não segue você.'
+ERRO_NAO_BLOQUEADO = 'Esta pessoa não está bloqueada.'
+ERRO_BLOQUEAR_A_SI = 'Não é possível bloquear a si mesmo.'
+ERRO_PENDENTES_MUDARAM = 'Os pedidos pendentes mudaram. Confirme de novo.'
 #: O mesmo para @ inexistente, de conta sem identidade e de conta desativada.
 ERRO_PERFIL = 'Perfil não encontrado'
 #: A restrição do @ único; a da conta já aderida é a chave primária.
@@ -85,26 +94,47 @@ def aderir(json: NovaIdentidade):
 @social_bp.route('/identidade', methods=['PATCH'])
 @jwt_required()
 @contrato.validate(
-    resp=Response(HTTP_200=RespostaIdentidade, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
+    resp=Response(HTTP_200=RespostaIdentidade, HTTP_400=Erro, HTTP_404=Erro, HTTP_409=Erro, **ERROS_AUTENTICADA),
     tags=['social'], security=AUTENTICADO,
 )
-def renomear(json: EdicaoIdentidade):
-    """Mudar o nome de exibição; o @ e o link continuam os mesmos."""
-    identidade = social.renomear(get_jwt_identity(), json.nome_exibicao)
+def editar_identidade(json: EdicaoIdentidade):
+    """Mudar o nome de exibição (o @ e o link continuam os mesmos) e/ou a audiência.
+
+    Fechar: só os seguidores em `manter` continuam. Publicar: `pendentes_vistos` é a quantidade da prévia
+    (`GET /identidade/publicacao`); se mudou, 409 e nada muda.
+    """
+    id_usuario = get_jwt_identity()
+    if json.visibilidade:
+        try:
+            if not social.mudar_visibilidade(id_usuario, json.visibilidade, json.manter, json.pendentes_vistos):
+                return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_SEM_IDENTIDADE)
+        except social.PendentesMudaram:
+            return resposta_erro(409, CodigoErro.CONFLITO, ERRO_PENDENTES_MUDARAM)
+    identidade = social.renomear(id_usuario, json.nome_exibicao) if json.nome_exibicao else social.da_conta(id_usuario)
     if not identidade:
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_SEM_IDENTIDADE)
     return {'identidade': identidade}
+
+
+@social_bp.route('/identidade/publicacao', methods=['GET'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=RespostaPublicacao, **ERROS_AUTENTICADA), tags=['social'],
+                   security=AUTENTICADO)
+def previa_da_publicacao():
+    """A prévia de publicar: quantos pedidos pendentes viram seguidores. Volta no `PATCH` como `pendentes_vistos`."""
+    return {'pendentes': social.pendentes(get_jwt_identity())}
 
 
 @social_bp.route('/usuarios', methods=['GET'])
 @jwt_required()
 @contrato.validate(resp=Response(HTTP_200=RespostaBusca, **ERROS_AUTENTICADA), tags=['social'], security=AUTENTICADO)
 def buscar(query: ConsultaBusca):
-    """Buscar pelo começo do @: só contas com identidade, até 10, só nome, @ e visibilidade."""
+    """Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e
+    visibilidade."""
     prefixo = normalizar_arroba(query.busca)
     if not re.fullmatch(r'[a-z0-9_]{1,20}', prefixo):
         return {'usuarios': []}
-    return {'usuarios': social.buscar(prefixo)}
+    return {'usuarios': social.buscar(prefixo, get_jwt_identity())}
 
 
 @social_bp.route('/perfis/<arroba>', methods=['GET'])
@@ -120,7 +150,10 @@ def obter_perfil(arroba):
     if not dono:
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
     id_dono = dono.pop('id_usuario')
-    relacao, ve_a_lista = social.acesso(get_jwt_identity(), id_dono, dono['visibilidade'])
+    acesso = social.acesso(get_jwt_identity(), id_dono, dono['visibilidade'])
+    if acesso is None:
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
+    relacao, ve_a_lista = acesso
     lista = social.lista_visivel(id_dono) if ve_a_lista else None
     return {'perfil': {**dono, 'proprio': id_dono == get_jwt_identity(), 'relacao': relacao}, 'lista': lista}
 
@@ -141,6 +174,7 @@ def seguir(arroba):
     """Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.
 
     Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.
+    Bloqueio em qualquer sentido: 404, como o @ inexistente.
     """
     id_visitante = get_jwt_identity()
     alvo = _perfil_alvo(arroba)
@@ -148,7 +182,9 @@ def seguir(arroba):
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
     if not social.da_conta(id_visitante):
         return resposta_erro(403, CodigoErro.ACESSO_NEGADO, ERRO_SEGUIR_SEM_IDENTIDADE)
-    estado = social.seguir(id_visitante, alvo['id_usuario'], alvo['visibilidade'] == 'publico')
+    estado = social.seguir(id_visitante, alvo['id_usuario'])
+    if estado is None:
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
     if estado not in social.RELACAO:
         return resposta_erro(409, CodigoErro.CONFLITO, ERRO_SOLICITAR_AGORA)
     return {'relacao': social.RELACAO[estado]}
@@ -190,3 +226,83 @@ def decidir_pedido(arroba, json: Decisao):
     if not social.decidir(get_jwt_identity(), normalizar_arroba(arroba), aceitar):
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_PENDENTE)
     return {'mensagem': 'Pedido aceito' if aceitar else 'Pedido recusado'}
+
+
+@social_bp.route('/perfis/<arroba>/seguir', methods=['DELETE'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=RespostaRelacao, HTTP_404=Erro, **ERROS_AUTENTICADA), tags=['social'],
+                   security=AUTENTICADO)
+def deixar_de_seguir(arroba):
+    """O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem vínculo: 404."""
+    alvo = _perfil_alvo(arroba)
+    if not alvo or not social.deixar_de_seguir(get_jwt_identity(), alvo['id_usuario']):
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_SEGUE)
+    return {'relacao': 'nenhuma'}
+
+
+@social_bp.route('/seguidores/<arroba>', methods=['DELETE'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=Mensagem, HTTP_404=Erro, **ERROS_AUTENTICADA), tags=['social'],
+                   security=AUTENTICADO)
+def remover_seguidor(arroba):
+    """O dono remove um seguidor. No público, a pessoa ainda visita e pode voltar a seguir; no privado, perde o
+    acesso. Quem não segue (inclusive pedido pendente): 404."""
+    if not social.remover_seguidor(get_jwt_identity(), normalizar_arroba(arroba)):
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_SEGUIDOR)
+    return {'mensagem': 'Seguidor removido'}
+
+
+@social_bp.route('/bloqueios/<arroba>', methods=['POST'])
+@jwt_required()
+@contrato.validate(
+    resp=Response(HTTP_200=Mensagem, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
+    tags=['social'], security=AUTENTICADO,
+)
+def bloquear(arroba):
+    """Bloquear: desfaz vínculos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro.
+    Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404."""
+    id_autor = get_jwt_identity()
+    alvo = _perfil_alvo(arroba)
+    if alvo and str(alvo['id_usuario']) == str(id_autor):
+        return resposta_erro(400, CodigoErro.REQUISICAO_INVALIDA, ERRO_BLOQUEAR_A_SI)
+    if not alvo or not social.bloquear(id_autor, alvo['id_usuario']):
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
+    return {'mensagem': 'Perfil bloqueado'}
+
+
+@social_bp.route('/bloqueios/<arroba>', methods=['DELETE'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=Mensagem, HTTP_404=Erro, **ERROS_AUTENTICADA), tags=['social'],
+                   security=AUTENTICADO)
+def desbloquear(arroba):
+    """Desbloquear: nada é restaurado. Sem bloqueio seu: 404."""
+    if not social.desbloquear(get_jwt_identity(), normalizar_arroba(arroba)):
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_BLOQUEADO)
+    return {'mensagem': 'Perfil desbloqueado'}
+
+
+_LISTA = dict(resp=Response(HTTP_200=RespostaPessoas, **ERROS_AUTENTICADA), tags=['social'], security=AUTENTICADO)
+
+
+@social_bp.route('/seguidores', methods=['GET'])
+@jwt_required()
+@contrato.validate(**_LISTA)
+def listar_seguidores():
+    """Quem segue quem está logado (nome e @). Só do dono: não há lista nem total alheio."""
+    return {'pessoas': social.pessoas(get_jwt_identity(), 'seguidores')}
+
+
+@social_bp.route('/seguindo', methods=['GET'])
+@jwt_required()
+@contrato.validate(**_LISTA)
+def listar_seguindo():
+    """Quem quem está logado segue (nome e @). Só do dono."""
+    return {'pessoas': social.pessoas(get_jwt_identity(), 'seguindo')}
+
+
+@social_bp.route('/bloqueios', methods=['GET'])
+@jwt_required()
+@contrato.validate(**_LISTA)
+def listar_bloqueios():
+    """Quem quem está logado bloqueou (nome e @). Só do dono."""
+    return {'pessoas': social.pessoas(get_jwt_identity(), 'bloqueios')}

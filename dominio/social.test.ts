@@ -1,4 +1,4 @@
-import { acaoDoPerfil, normalizarArroba, resumoDoIndicador, resumoDoItemVisivel, validarArroba, validarIdentidade } from './social';
+import { acaoDoPerfil, textoDaPublicacao, normalizarArroba, resumoDoIndicador, resumoDoItemVisivel, validarArroba, validarIdentidade } from './social';
 
 describe('identidade social', () => {
   it('normaliza o @ como o servidor', () => {
@@ -45,5 +45,14 @@ describe('ação do Perfil de visitante', () => {
     expect(acaoDoPerfil('nenhuma', 'privado')).toBe('Solicitar');
     expect(acaoDoPerfil('solicitado', 'privado')).toBe('Solicitado');
     expect(acaoDoPerfil('seguindo', 'privado')).toBe('Seguindo');
+  });
+});
+
+describe('publicar o perfil', () => {
+  it('diz quantos pedidos viram seguidores a partir de agora', () => {
+    expect(textoDaPublicacao(0)).toContain('Não há pedidos pendentes.');
+    expect(textoDaPublicacao(1)).toContain('1 pedido pendente vira seguidor a partir de agora.');
+    expect(textoDaPublicacao(3)).toContain('3 pedidos pendentes viram seguidores a partir de agora.');
+    expect(textoDaPublicacao(3)).toContain('Nada do que você registrou enquanto o perfil era privado fica público.');
   });
 });

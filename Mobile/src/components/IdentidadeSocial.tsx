@@ -1,5 +1,5 @@
 // Perfil social no Perfil próprio (spec perfil-social, ticket 01): sem identidade, a adesão (nome, @ e
-// audiência); com ela, o @ e o link, o nome editável e a busca de pessoas pelo @.
+// audiência); com ela, o @ e o link, o nome editável, a busca de pessoas pelo @ e a Privacidade (ticket 04).
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -22,6 +22,7 @@ import {
 import { Botao } from './Botao';
 import { Campo } from './Campo';
 import { Carregando, FalhaParcial } from './EstadoTela';
+import { Privacidade } from './PrivacidadeSocial';
 import { Secao } from './Secao';
 import { useValorAtrasado } from './useValorAtrasado';
 
@@ -134,6 +135,7 @@ function ComIdentidade({ identidade }: { identidade: Identidade }) {
         }}
       />
       <BuscaDePessoas />
+      <Privacidade identidade={identidade} />
     </View>
   );
 }

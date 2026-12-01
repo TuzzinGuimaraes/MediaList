@@ -55,6 +55,12 @@ export type RespostaRelacao = Esquemas['RespostaRelacao'];
 /** GET /social/pedidos: os pendentes recebidos, fora das Notificações. */
 export type RespostaPedidos = Esquemas['RespostaPedidos'];
 export type Pedido = Esquemas['Pedido'];
+/** GET /social/{seguidores,seguindo,bloqueios}: as listas do dono (ticket 04). */
+export type RespostaPessoas = Esquemas['RespostaPessoas'];
+export type Pessoa = Esquemas['Pessoa'];
+/** GET /social/identidade/publicacao: quantos pedidos pendentes viram seguidores ao publicar. */
+export type RespostaPublicacao = Esquemas['RespostaPublicacao'];
+export type EdicaoIdentidade = Esquemas['EdicaoIdentidade'];
 
 // Mídias
 
