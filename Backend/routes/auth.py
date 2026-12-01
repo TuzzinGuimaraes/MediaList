@@ -13,10 +13,12 @@ from flask_jwt_extended import create_access_token, get_jwt, get_jwt_identity, j
 from spectree import Response
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import config
 from banco import Conflito, consultar_um, executar, transacao
 from config import APP_ENV, EM_PRODUCAO, REFRESH_TOKEN_EXPIRES
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
-from repositories import AcessoRepository, RefreshTokenRepository
+from repositories import AcessoRepository, RefreshTokenRepository, social
+from routes.social import RESTRICAO_ARROBA, erro_do_conflito
 from schemas.auth import (
     CorpoEsqueciSenha,
     CorpoLogin,
@@ -140,17 +142,23 @@ def registro(json: CorpoRegistro):
         json.biografia,
     )
 
-    # O Nível de acesso fica no padrão da coluna (`usuario`).
+    # O Nível de acesso fica no padrão da coluna (`usuario`). A conta e a identidade social, quando
+    # veio, numa transação: @ em uso não deixa conta criada.
     try:
-        user_id = consultar_um(
-            """
-            INSERT INTO usuarios (nome_completo, email, senha_hash, data_nascimento, biografia)
-            VALUES (%s, %s, %s, %s, %s)
-            RETURNING id_usuario
-            """,
-            params,
-        )['id_usuario']
-    except Conflito:
+        with transacao() as t:
+            user_id = t.consultar_um(
+                """
+                INSERT INTO usuarios (nome_completo, email, senha_hash, data_nascimento, biografia)
+                VALUES (%s, %s, %s, %s, %s)
+                RETURNING id_usuario
+                """,
+                params,
+            )['id_usuario']
+            if config.SOCIAL_ATIVO and json.arroba:
+                social.criar(user_id, json.arroba, json.nome_exibicao, json.visibilidade, executor=t)
+    except Conflito as conflito:
+        if conflito.restricao == RESTRICAO_ARROBA:
+            return erro_do_conflito(conflito)
         return resposta_erro(409, CodigoErro.CONFLITO, 'Email já cadastrado')
 
     return {'mensagem': 'Usuário criado com sucesso!', 'id_usuario': user_id}, 201
