@@ -1,4 +1,4 @@
-import { normalizarArroba, resumoDoItemVisivel, validarArroba, validarIdentidade } from './social';
+import { acaoDoPerfil, normalizarArroba, resumoDoIndicador, resumoDoItemVisivel, validarArroba, validarIdentidade } from './social';
 
 describe('identidade social', () => {
   it('normaliza o @ como o servidor', () => {
@@ -26,5 +26,24 @@ describe('item do visitante', () => {
     expect(resumoDoItemVisivel({ tipo: 'jogo', total: null, status_consumo: 'na_fila', progresso_atual: 0 })).toBe(
       'Planejado',
     );
+  });
+});
+
+
+describe('indicador das Notificações', () => {
+  it('separa não lidas de pedidos, sem somar os conceitos no texto', () => {
+    expect(resumoDoIndicador(0, 0)).toBe('');
+    expect(resumoDoIndicador(1, 0)).toBe('1 não lida');
+    expect(resumoDoIndicador(0, 1)).toBe('1 pedido');
+    expect(resumoDoIndicador(2, 3)).toBe('2 não lidas, 3 pedidos');
+  });
+});
+
+describe('ação do Perfil de visitante', () => {
+  it('segue o público, solicita o privado e mostra o estado real', () => {
+    expect(acaoDoPerfil('nenhuma', 'publico')).toBe('Seguir');
+    expect(acaoDoPerfil('nenhuma', 'privado')).toBe('Solicitar');
+    expect(acaoDoPerfil('solicitado', 'privado')).toBe('Solicitado');
+    expect(acaoDoPerfil('seguindo', 'privado')).toBe('Seguindo');
   });
 });

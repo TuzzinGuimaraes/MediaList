@@ -50,6 +50,11 @@ export type RespostaBusca = Esquemas['RespostaBusca'];
 /** GET /social/perfis/<arroba>: identidade mínima e, no público, os Itens não privados. */
 export type RespostaPerfilVisitado = Esquemas['RespostaPerfilVisitado'];
 export type ItemVisivel = Esquemas['ItemVisivel'];
+/** POST /social/perfis/<arroba>/seguir e DELETE .../pedido: a relação do visitante depois da ação. */
+export type RespostaRelacao = Esquemas['RespostaRelacao'];
+/** GET /social/pedidos: os pendentes recebidos, fora das Notificações. */
+export type RespostaPedidos = Esquemas['RespostaPedidos'];
+export type Pedido = Esquemas['Pedido'];
 
 // Mídias
 

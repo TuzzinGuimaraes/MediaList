@@ -1,20 +1,21 @@
-// Perfil de visitante (spec perfil-social, ticket 01): só leitura. Identidade mínima sempre; no público,
-// a Lista que o servidor projetou. O @ próprio abre o Perfil próprio.
+// Perfil de visitante (spec perfil-social, tickets 01 e 03): identidade mínima e a ação contextual sempre;
+// a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio.
 import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ErroApi } from '@/api/erros';
-import { usePerfilVisitado } from '@/api/social';
-import type { ItemVisivel } from '@/api/tipos';
+import { ErroApi, mensagemDeErro } from '@/api/erros';
+import { usePerfilVisitado, useRelacao } from '@/api/social';
+import type { ItemVisivel, RespostaPerfilVisitado } from '@/api/tipos';
 import { useSessao } from '@/auth/SessaoContext';
+import { Botao } from '@/components/Botao';
 import { Carregando, Falha, Vazio } from '@/components/EstadoTela';
 import { Secao } from '@/components/Secao';
 import { Voltar } from '@/components/TopoDetalhe';
 import { rotaDaMidia } from '@/rotas';
 import { nomeDoTipo } from '@dominio/estadoConsumo';
-import { caminhoDoPerfil, resumoDoItemVisivel, rotuloDaVisibilidade, TEXTOS_SOCIAIS } from '@dominio/social';
+import { acaoDoPerfil, caminhoDoPerfil, resumoDoItemVisivel, rotuloDaVisibilidade, TEXTOS_SOCIAIS } from '@dominio/social';
 
 /** Fora das abas, a tela precisa do próprio guard: o link abre sem sessão, e o login volta para cá. */
 export default function TelaPerfilVisitante() {
@@ -61,6 +62,7 @@ function PerfilVisitante({ arroba }: { arroba: string }) {
           <Text className="text-corpo text-texto-suave">
             @{perfil.arroba} · {rotuloDaVisibilidade(perfil.visibilidade)}
           </Text>
+          <AcaoDoPerfil perfil={perfil} />
         </View>
         {lista === null ? (
           <Secao titulo={TEXTOS_SOCIAIS.privado}>
@@ -80,6 +82,47 @@ function PerfilVisitante({ arroba }: { arroba: string }) {
       <Voltar aoVoltar={voltar} />
       {corpo}
     </SafeAreaView>
+  );
+}
+
+/** Seguir (público) ou Solicitar (privado); Solicitado com Cancelar pedido; Seguindo sem ação (ticket 04). */
+function AcaoDoPerfil({ perfil }: { perfil: RespostaPerfilVisitado['perfil'] }) {
+  const { seguir, cancelar } = useRelacao(perfil.arroba);
+  const falha = seguir.error ?? cancelar.error;
+  const texto = acaoDoPerfil(perfil.relacao, perfil.visibilidade);
+  return (
+    <View className="mt-2 gap-2">
+      {perfil.relacao === 'nenhuma' ? (
+        <Botao
+          titulo={texto}
+          carregando={seguir.isPending}
+          onPress={() => {
+            cancelar.reset();
+            seguir.mutate();
+          }}
+        />
+      ) : (
+        <Text accessibilityLiveRegion="polite" className="text-corpo font-semibold text-texto-forte">
+          {texto}
+        </Text>
+      )}
+      {perfil.relacao === 'solicitado' ? (
+        <Botao
+          titulo={TEXTOS_SOCIAIS.cancelarPedido}
+          variante="secundario"
+          carregando={cancelar.isPending}
+          onPress={() => {
+            seguir.reset();
+            cancelar.mutate();
+          }}
+        />
+      ) : null}
+      {falha ? (
+        <Text accessibilityRole="alert" className="text-corpo text-erro">
+          {mensagemDeErro(falha)}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

@@ -2263,6 +2263,23 @@
         "title": "CorpoTrocarSenha",
         "type": "object"
       },
+      "Decisao": {
+        "properties": {
+          "decisao": {
+            "enum": [
+              "aceitar",
+              "recusar"
+            ],
+            "title": "Decisao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decisao"
+        ],
+        "title": "Decisao",
+        "type": "object"
+      },
       "EdicaoHistorico": {
         "properties": {
           "oculta": {
@@ -5619,6 +5636,31 @@
         "title": "Pagina[VinculoAdmin]",
         "type": "object"
       },
+      "Pedido": {
+        "description": "Pedido pendente para seguir o perfil privado de quem está logado.",
+        "properties": {
+          "arroba": {
+            "title": "Arroba",
+            "type": "string"
+          },
+          "nome_exibicao": {
+            "title": "Nome Exibicao",
+            "type": "string"
+          },
+          "pedido_em": {
+            "format": "date-time",
+            "title": "Pedido Em",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arroba",
+          "nome_exibicao",
+          "pedido_em"
+        ],
+        "title": "Pedido",
+        "type": "object"
+      },
       "Perfil": {
         "description": "Linha de `vw_perfil_usuario`.",
         "properties": {
@@ -5743,6 +5785,16 @@
             "title": "Proprio",
             "type": "boolean"
           },
+          "relacao": {
+            "description": "Do visitante com o perfil; `nenhuma` também depois de uma recusa",
+            "enum": [
+              "nenhuma",
+              "solicitado",
+              "seguindo"
+            ],
+            "title": "Relacao",
+            "type": "string"
+          },
           "visibilidade": {
             "enum": [
               "publico",
@@ -5756,7 +5808,8 @@
           "arroba",
           "nome_exibicao",
           "visibilidade",
-          "proprio"
+          "proprio",
+          "relacao"
         ],
         "title": "PerfilVisitado",
         "type": "object"
@@ -6449,6 +6502,23 @@
         "title": "RespostaNotificacoes",
         "type": "object"
       },
+      "RespostaPedidos": {
+        "properties": {
+          "pedidos": {
+            "description": "Todos os pendentes, do mais recente ao mais antigo; não são Notificações",
+            "items": {
+              "$ref": "#/components/schemas/Pedido"
+            },
+            "title": "Pedidos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pedidos"
+        ],
+        "title": "RespostaPedidos",
+        "type": "object"
+      },
       "RespostaPerfil": {
         "properties": {
           "perfil": {
@@ -6475,7 +6545,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nula no perfil privado; no público, só os Itens não privados",
+            "description": "Nula no perfil privado sem aprovação; senão, só os Itens não privados",
             "title": "Lista"
           },
           "perfil": {
@@ -6553,6 +6623,24 @@
           "refresh_token"
         ],
         "title": "RespostaRefresh",
+        "type": "object"
+      },
+      "RespostaRelacao": {
+        "properties": {
+          "relacao": {
+            "enum": [
+              "nenhuma",
+              "solicitado",
+              "seguindo"
+            ],
+            "title": "Relacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relacao"
+        ],
+        "title": "RespostaRelacao",
         "type": "object"
       },
       "RespostaRelacoes": {
@@ -13315,6 +13403,172 @@
         ]
       }
     },
+    "/api/social/pedidos": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_pedidos",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPedidos"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Os pedidos pendentes para seguir quem está logado. Não são Notificações: marcar lidas não os resolve.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/pedidos/{arroba}": {
+      "post": {
+        "description": "Cancelado, já decidido ou de outra pessoa: 404.",
+        "operationId": "post__api_social_pedidos_{arroba}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decisao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Aceitar ou recusar o pedido de `arroba`. Só o destinatário; sem aviso a ninguém.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/api/social/perfis/{arroba}": {
       "get": {
         "description": "",
@@ -13397,7 +13651,193 @@
             "bearer": []
           }
         ],
-        "summary": "Perfil pelo @: a identidade mínima sempre; no público, os Itens não privados da Lista.",
+        "summary": "Perfil pelo @: a identidade mínima e a relação do visitante sempre; a Lista atual não privada só para quem tem acesso (`social.acesso`).",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/perfis/{arroba}/pedido": {
+      "delete": {
+        "description": "",
+        "operationId": "delete__api_social_perfis_{arroba}_pedido",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaRelacao"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "O solicitante cancela o pedido pendente; pode pedir de novo na hora. Sem pedido pendente: 404.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/perfis/{arroba}/seguir": {
+      "post": {
+        "description": "Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.",
+        "operationId": "post__api_social_perfis_{arroba}_seguir",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaRelacao"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.",
         "tags": [
           "social"
         ]

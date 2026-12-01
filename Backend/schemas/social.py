@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, Field
 
-from contrato import Id, TipoDeMidia
+from contrato import Id, Instante, TipoDeMidia
 
 Visibilidade = Literal['publico', 'privado']
 
@@ -58,8 +58,35 @@ class RespostaBusca(BaseModel):
     usuarios: list[Identidade] = Field(description='Até 10, em ordem do @')
 
 
+#: A relação de quem visita com o perfil (ticket 03). O recusado aparece como `nenhuma`: a recusa não é anunciada.
+Relacao = Literal['nenhuma', 'solicitado', 'seguindo']
+
+
 class PerfilVisitado(Identidade):
     proprio: bool = Field(description='O @ é de quem está logado: o cliente abre o Perfil próprio')
+    relacao: Relacao = Field(description='Do visitante com o perfil; `nenhuma` também depois de uma recusa')
+
+
+class RespostaRelacao(BaseModel):
+    relacao: Relacao
+
+
+class Pedido(BaseModel):
+    """Pedido pendente para seguir o perfil privado de quem está logado."""
+
+    arroba: str
+    nome_exibicao: str
+    pedido_em: Instante
+
+
+class RespostaPedidos(BaseModel):
+    pedidos: list[Pedido] = Field(
+        description='Todos os pendentes, do mais recente ao mais antigo; não são Notificações',
+    )
+
+
+class Decisao(BaseModel):
+    decisao: Literal['aceitar', 'recusar']
 
 
 class ItemVisivel(BaseModel):
@@ -77,4 +104,6 @@ class ItemVisivel(BaseModel):
 
 class RespostaPerfilVisitado(BaseModel):
     perfil: PerfilVisitado
-    lista: list[ItemVisivel] | None = Field(description='Nula no perfil privado; no público, só os Itens não privados')
+    lista: list[ItemVisivel] | None = Field(
+        description='Nula no perfil privado sem aprovação; senão, só os Itens não privados',
+    )

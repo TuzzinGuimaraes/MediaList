@@ -45,7 +45,7 @@ const identidadeAna: Esquemas['Identidade'] = { arroba: 'ana_souza', nome_exibic
 
 function visitado(dados: Partial<Esquemas['RespostaPerfilVisitado']> = {}): Esquemas['RespostaPerfilVisitado'] {
   return {
-    perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'publico', proprio: false },
+    perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'publico', proprio: false, relacao: 'nenhuma' },
     lista: [
       {
         id_midia: 'MID-1', titulo: 'Frieren', tipo: 'anime', capa: null, total: 28,
@@ -59,6 +59,8 @@ function visitado(dados: Partial<Esquemas['RespostaPerfilVisitado']> = {}): Esqu
     ...dados,
   };
 }
+
+const perfilPrivado = { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'privado', proprio: false } as const;
 
 const secaoSocial = () => screen.findByRole('region', { name: 'Perfil social' });
 
@@ -165,7 +167,7 @@ describe('Perfil social no Perfil próprio', () => {
 });
 
 describe('Perfil de visitante', () => {
-  it('público mostra a Lista visível com estado, progresso e favorito, sem ações', async () => {
+  it('público mostra a Lista visível com estado, progresso e favorito', async () => {
     await abrirLogado('/u/bruno', { rotas: { 'GET /social/perfis/bruno': { status: 200, corpo: visitado() } } });
 
     expect(await screen.findByRole('heading', { name: 'Bruno Lima', level: 1 })).toBeInTheDocument();
@@ -177,7 +179,6 @@ describe('Perfil de visitante', () => {
     expect(within(frieren!).getByRole('link', { name: 'Frieren' })).toHaveAttribute('href', '/midia/MID-1');
     expect(hades).toHaveTextContent('Jogo · Em progresso · 40 h');
     expect(hades).not.toHaveTextContent('Favorito');
-    expect(screen.queryByRole('button', { name: /Seguir|Solicitar/ })).not.toBeInTheDocument();
   });
 
   it('privado mostra só a identidade mínima', async () => {
@@ -185,7 +186,7 @@ describe('Perfil de visitante', () => {
       rotas: {
         'GET /social/perfis/bruno': {
           status: 200,
-          corpo: visitado({ perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'privado', proprio: false }, lista: null }),
+          corpo: visitado({ perfil: { ...perfilPrivado, relacao: 'nenhuma' }, lista: null }),
         },
       },
     });
@@ -209,7 +210,7 @@ describe('Perfil de visitante', () => {
       rotas: rotasDoPerfil(false, {
         'GET /social/perfis/ana_souza': {
           status: 200,
-          corpo: visitado({ perfil: { ...identidadeAna, proprio: true } }),
+          corpo: visitado({ perfil: { ...identidadeAna, proprio: true, relacao: 'nenhuma' } }),
         },
       }),
     });
@@ -229,6 +230,96 @@ describe('Perfil de visitante', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bruno Lima', level: 1 })).toBeInTheDocument();
     expect(historico.location.pathname).toBe('/u/bruno');
+  });
+});
+
+describe('Seguir e solicitar no Perfil de visitante', () => {
+  type Relacao = Esquemas['PerfilVisitado']['relacao'];
+
+  /** GET do perfil que reflete o estado atual da relação, como o servidor. */
+  function rotasDaRelacao(visibilidade: 'publico' | 'privado', inicial: Relacao, extra: (r: { relacao: Relacao }) => Rotas) {
+    const estado = { relacao: inicial };
+    return {
+      'GET /social/perfis/bruno': () => ({
+        status: 200,
+        corpo: visitado({
+          perfil: { ...perfilPrivado, visibilidade, relacao: estado.relacao },
+          lista: visibilidade === 'publico' || estado.relacao === 'seguindo' ? visitado().lista : null,
+        }),
+      }),
+      ...extra(estado),
+    };
+  }
+
+  it('segue o público na hora e passa a mostrar Seguindo, sem ação de deixar de seguir', async () => {
+    const { user, api } = await abrirLogado('/u/bruno', {
+      rotas: rotasDaRelacao('publico', 'nenhuma', (estado) => ({
+        'POST /social/perfis/bruno/seguir': () => {
+          estado.relacao = 'seguindo';
+          return { status: 200, corpo: { relacao: 'seguindo' } };
+        },
+      })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Seguir' }));
+
+    expect(await screen.findByText('Seguindo')).toBeInTheDocument();
+    expect(api.para('POST /social/perfis/bruno/seguir')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Seguir|Deixar/ })).not.toBeInTheDocument();
+  });
+
+  it('solicita o privado, mostra Solicitado e cancela', async () => {
+    const { user, api } = await abrirLogado('/u/bruno', {
+      rotas: rotasDaRelacao('privado', 'nenhuma', (estado) => ({
+        'POST /social/perfis/bruno/seguir': () => {
+          estado.relacao = 'solicitado';
+          return { status: 200, corpo: { relacao: 'solicitado' } };
+        },
+        'DELETE /social/perfis/bruno/pedido': () => {
+          estado.relacao = 'nenhuma';
+          return { status: 200, corpo: { relacao: 'nenhuma' } };
+        },
+      })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Solicitar' }));
+    expect(await screen.findByText('Solicitado')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Perfil privado' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar pedido' }));
+
+    expect(await screen.findByRole('button', { name: 'Solicitar' })).toBeInTheDocument();
+    expect(api.para('DELETE /social/perfis/bruno/pedido')).toHaveLength(1);
+  });
+
+  it('nova tentativa negada mostra o texto neutro do servidor e continua em Solicitar', async () => {
+    const { user } = await abrirLogado('/u/bruno', {
+      rotas: rotasDaRelacao('privado', 'nenhuma', () => ({
+        'POST /social/perfis/bruno/seguir': erro(409, 'conflito', 'Não é possível solicitar acesso agora.'),
+      })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Solicitar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não é possível solicitar acesso agora.');
+    expect(screen.getByRole('button', { name: 'Solicitar' })).toBeEnabled();
+  });
+
+  it('cancelar um pedido já aceito avisa e mostra o estado real', async () => {
+    const { user } = await abrirLogado('/u/bruno', {
+      rotas: rotasDaRelacao('privado', 'solicitado', (estado) => ({
+        'DELETE /social/perfis/bruno/pedido': () => {
+          estado.relacao = 'seguindo';
+          return erro(404, 'nao_encontrado', 'Este pedido não está mais pendente.');
+        },
+      })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Cancelar pedido' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido não está mais pendente.');
+    expect(await screen.findByText('Seguindo')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Lista' })).toBeInTheDocument();
   });
 });
 

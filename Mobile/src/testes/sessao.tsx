@@ -16,9 +16,10 @@ export async function abrirLogado(url = '/') {
   return renderRouter(APP, { initialUrl: url });
 }
 
-/** Botão da barra de abas (o React Navigation rotula como "Perfil, tab, 5 of 5"). */
+/** Botão da barra de abas (o React Navigation rotula como "Perfil, tab, 5 of 5"; a de Notícias com o que
+ *  o badge sinaliza, "Notícias, 2 não lidas, 1 pedido"). */
 export function aba(nome: string) {
-  return screen.findByRole('button', { name: new RegExp(`^${nome}, tab`) });
+  return screen.findByRole('button', { name: new RegExp(`^${nome}, (tab|\\d)`) });
 }
 
 /** Preenche a tela de login e toca em Entrar. */

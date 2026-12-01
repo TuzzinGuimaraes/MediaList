@@ -1,16 +1,17 @@
-// Perfil de visitante (`/u/<arroba>`, spec perfil-social, ticket 01): só leitura. Identidade mínima
-// sempre; no público, a Lista visível que o servidor projetou. O @ próprio abre o Perfil próprio.
-import { useQuery } from '@tanstack/react-query';
+// Perfil de visitante (`/u/<arroba>`, spec perfil-social, tickets 01 e 03). Identidade mínima e a ação
+// contextual sempre; a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from '@tanstack/react-router';
 
 import { inicialDoNome } from '@dominio/conta';
 import { nomeDoTipo } from '@dominio/estadoConsumo';
-import { resumoDoItemVisivel, rotuloDaVisibilidade, TEXTOS_SOCIAIS } from '@dominio/social';
+import { acaoDoPerfil, resumoDoItemVisivel, rotuloDaVisibilidade, TEXTOS_SOCIAIS } from '@dominio/social';
 
 import { chaves } from '../../api/chaves';
 import { exigir } from '../../api/cliente';
-import { ErroApi } from '../../api/erros';
+import { ErroApi, mensagemDeErro } from '../../api/erros';
 import type { Esquemas } from '../../api/tipos';
+import { Botao } from '../../componentes/Botao';
 import { Carregando, ErroTela, Vazio } from '../../componentes/Estados';
 import { useApi } from '../../sessao/SessaoContext';
 
@@ -52,6 +53,7 @@ export function PerfilVisitante() {
             <span>@{perfil.arroba}</span>
             <span>{rotuloDaVisibilidade(perfil.visibilidade)}</span>
           </p>
+          <AcaoDoPerfil perfil={perfil} />
         </div>
       </header>
 
@@ -79,6 +81,65 @@ export function PerfilVisitante() {
         </section>
       )}
     </main>
+  );
+}
+
+/**
+ * A ação contextual (ticket 03): Seguir no público, Solicitar no privado; Solicitado com Cancelar pedido;
+ * Seguindo sem ação (deixar de seguir é do ticket 04). Toda resposta, inclusive erro, relê o perfil: o
+ * botão mostra o estado do servidor, não o presumido.
+ */
+function AcaoDoPerfil({ perfil }: { perfil: Esquemas['PerfilVisitado'] }) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const path = { arroba: perfil.arroba };
+  const reler = () => queryClient.invalidateQueries({ queryKey: chaves.social.perfil(perfil.arroba) });
+  const seguir = useMutation({
+    mutationFn: () => exigir(api.POST('/api/social/perfis/{arroba}/seguir', { params: { path } })),
+    onSettled: reler,
+  });
+  const cancelar = useMutation({
+    mutationFn: () => exigir(api.DELETE('/api/social/perfis/{arroba}/pedido', { params: { path } })),
+    onSettled: reler,
+  });
+  const falha = seguir.error ?? cancelar.error;
+  const texto = acaoDoPerfil(perfil.relacao, perfil.visibilidade);
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      {perfil.relacao === 'nenhuma' ? (
+        <Botao
+          carregando={seguir.isPending}
+          onClick={() => {
+            cancelar.reset();
+            seguir.mutate();
+          }}
+        >
+          {texto}
+        </Botao>
+      ) : (
+        <p aria-live="polite" className="rounded-md bg-superficie-alta px-3 py-2 text-[14px] font-bold text-texto-forte">
+          {texto}
+        </p>
+      )}
+      {perfil.relacao === 'solicitado' ? (
+        <Botao
+          variante="secundario"
+          carregando={cancelar.isPending}
+          onClick={() => {
+            seguir.reset();
+            cancelar.mutate();
+          }}
+        >
+          {TEXTOS_SOCIAIS.cancelarPedido}
+        </Botao>
+      ) : null}
+      {falha ? (
+        <p role="alert" className="w-full text-[14px] text-erro">
+          {mensagemDeErro(falha)}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

@@ -245,7 +245,7 @@ def test_perfil_publico_mostra_so_itens_visiveis_com_a_projecao_do_visitante(cli
     assert resposta.status_code == 200
     corpo = resposta.get_json()
     assert corpo['perfil'] == {'arroba': arroba, 'nome_exibicao': 'Ana Souza', 'visibilidade': 'publico',
-                               'proprio': False}
+                               'proprio': False, 'relacao': 'nenhuma'}
     por_midia = {i['id_midia']: i for i in corpo['lista']}
     assert set(por_midia) == {anime, jogo}
     assert set(corpo) == {'perfil', 'lista'}
@@ -271,7 +271,7 @@ def test_perfil_privado_so_revela_identidade_minima(client, ator, pg):
     corpo = client.get(f'{PERFIS}/{arroba}', headers=bruno).get_json()
 
     assert corpo == {'perfil': {'arroba': arroba, 'nome_exibicao': 'Ana Souza', 'visibilidade': 'privado',
-                                'proprio': False}, 'lista': None}
+                                'proprio': False, 'relacao': 'nenhuma'}, 'lista': None}
 
 
 def test_proprio_arroba_e_marcado(client, ator):
