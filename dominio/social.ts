@@ -68,7 +68,34 @@ export const TEXTOS_SOCIAIS = {
   favorito: 'Favorito',
   publicoCurto: 'Público',
   privadoCurto: 'Privado',
+  cancelarPedido: 'Cancelar pedido',
+  pedidos: 'Pedidos para seguir',
+  aceitar: 'Aceitar',
+  recusar: 'Recusar',
+  naoPendente: 'Este pedido não está mais pendente.',
 } as const;
+
+/** A relação do visitante com o perfil, como o servidor devolve (recusado aparece como `nenhuma`). */
+export type Relacao = 'nenhuma' | 'solicitado' | 'seguindo';
+
+/** O texto da ação contextual do Perfil de visitante: o botão em `nenhuma`, o estado nas outras. */
+export function acaoDoPerfil(relacao: Relacao, visibilidade: Visibilidade): string {
+  if (relacao === 'seguindo') return 'Seguindo';
+  if (relacao === 'solicitado') return 'Solicitado';
+  return visibilidade === 'publico' ? 'Seguir' : 'Solicitar';
+}
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** O que o indicador das Notificações sinaliza, com não lidas e pedidos separados ("2 não lidas, 1 pedido"). */
+export function resumoDoIndicador(naoLidas: number, pedidos: number): string {
+  return [
+    naoLidas ? plural(naoLidas, 'não lida', 'não lidas') : '',
+    pedidos ? plural(pedidos, 'pedido', 'pedidos') : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
 
 export function rotuloDaVisibilidade(v: Visibilidade): string {
   return v === 'publico' ? TEXTOS_SOCIAIS.publicoCurto : TEXTOS_SOCIAIS.privadoCurto;

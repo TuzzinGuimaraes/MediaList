@@ -69,6 +69,8 @@ export const chaves = {
     identidade: ['social', 'identidade'] as const,
     busca: (prefixo: string) => ['social', 'busca', prefixo] as const,
     perfil: (arroba: string) => ['social', 'perfil', arroba] as const,
+    /** Os pedidos pendentes recebidos (GET /social/pedidos), no topo do sino. */
+    pedidos: ['social', 'pedidos'] as const,
   },
   /** GET /ping: se o social está ligado, antes do login (cadastro). */
   ping: ['ping'] as const,
