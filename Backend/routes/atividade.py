@@ -14,7 +14,13 @@ from spectree import Response
 import config
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
 from repositories.atividades import POR_PAGINA, Atividades
-from schemas.atividade import ConsultaHistorico, EdicaoHistorico, RespostaHistorico
+from schemas.atividade import (
+    ConsultaHistorico,
+    ConsultaPagina,
+    EdicaoHistorico,
+    PaginaDeAtividade,
+    RespostaHistorico,
+)
 
 atividade_bp = Blueprint('atividade', __name__)
 
@@ -53,10 +59,40 @@ def listar_atividade(query: ConsultaHistorico):
         if depois_de is None:
             return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, 'Cursor inválido', {'cursor': 'Valor inválido'})
     linhas = atividades.listar(get_jwt_identity(), depois_de)
+    return pagina(linhas)
+
+
+def pagina(linhas):
+    """A página de 20 de uma leitura que trouxe até 21 linhas, com o cursor da seguinte."""
     itens, mais = linhas[:POR_PAGINA], len(linhas) > POR_PAGINA
     ultima = itens[-1] if mais else None
     proximo = f"{ultima['registrado_em'].isoformat()}|{ultima['id_atividade']}" if ultima else None
     return {'itens': itens, 'proximo': proximo}
+
+
+ERRO_CURSOR = (400, CodigoErro.DADOS_INVALIDOS, 'Cursor inválido', {'cursor': 'Valor inválido'})
+
+
+def autorizadas(id_leitor: str, cursor: str | None, id_autor: str | None = None):
+    """A página das entradas que o leitor pode ver (Início ou, com `id_autor`, Perfil); 400 no cursor ruim."""
+    depois_de = None
+    if cursor:
+        depois_de = _cursor(cursor)
+        if depois_de is None:
+            return resposta_erro(*ERRO_CURSOR)
+    return pagina(atividades.autorizadas(id_leitor, depois_de, id_autor=id_autor))
+
+
+@atividade_bp.route('/todos', methods=['GET'])
+@jwt_required()
+@contrato.validate(
+    resp=Response(HTTP_200=PaginaDeAtividade, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
+    tags=['atividade'], security=AUTENTICADO,
+)
+def listar_todos(query: ConsultaPagina):
+    """Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o vínculo,
+    20 por página. A audiência é reavaliada a cada página."""
+    return autorizadas(get_jwt_identity(), query.cursor)
 
 
 @atividade_bp.route('/<string:id_atividade>', methods=['PUT'])

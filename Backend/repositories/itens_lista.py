@@ -143,6 +143,10 @@ class ItensLista:
             f"UPDATE lista_usuarios SET {', '.join(f'{c} = %s' for c in gravados)} WHERE id_lista = %s",
             (*valores.values(), id_lista),
         )
+        if valores.get('privado'):
+            # Privar a obra oculta dos outros toda a Atividade dela; reabrir não a republica (ticket 05).
+            self._db.executar('UPDATE atividades SET item_compartilhavel = false '
+                              'WHERE id_lista = %s AND item_compartilhavel', (id_lista,))
         return True
 
     def remover_item(self, id_lista: str, id_usuario: str) -> bool:
