@@ -9,14 +9,14 @@ from contrato import Id, Instante, TextoOpcional, TipoDeMidia
 from schemas.estado_consumo import RotuloDeEstado
 
 
-class ConsultaAtividade(BaseModel):
+class ConsultaHistorico(BaseModel):
     """`?escopo=eu&cursor=`: o histórico próprio, 20 por página."""
 
     escopo: Literal['eu'] = Field(description='Só eu; Todos é do Início social')
     cursor: TextoOpcional = Field(default=None, description='O `proximo` da página anterior')
 
 
-class EntradaAtividade(BaseModel):
+class EntradaHistorico(BaseModel):
     """Uma mudança confirmada na Lista: adição, mudança de estado, avanço ou conclusão."""
 
     id_atividade: Id
@@ -34,10 +34,10 @@ class EntradaAtividade(BaseModel):
     poster_url: str | None
 
 
-class RespostaAtividade(BaseModel):
-    itens: list[EntradaAtividade] = Field(description='Da mais recente; empates pelo id')
+class RespostaHistorico(BaseModel):
+    itens: list[EntradaHistorico] = Field(description='Da mais recente; empates pelo id')
     proximo: str | None = Field(description='Cursor da página seguinte; nulo na última')
 
 
-class EdicaoAtividade(BaseModel):
+class EdicaoHistorico(BaseModel):
     oculta: bool

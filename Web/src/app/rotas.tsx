@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 
 import { Casca } from '../layout/Casca';
+import { Atividade } from '../paginas/Atividade';
 import { Entrar } from '../paginas/Entrar';
 import { Admin } from '../paginas/admin/Admin';
 import { Explorar } from '../paginas/explorar/Explorar';
@@ -127,6 +128,7 @@ const midia = createRoute({
 const noticias = createRoute({ getParentRoute: () => autenticado, path: '/noticias', component: Noticias });
 const noticia = createRoute({ getParentRoute: () => autenticado, path: '/noticias/$id', component: NoticiaUnica });
 const perfil = createRoute({ getParentRoute: () => autenticado, path: '/perfil', component: Perfil });
+const atividade = createRoute({ getParentRoute: () => autenticado, path: '/perfil/atividade', component: Atividade });
 
 /** Guarda de admin (`nivel_acesso`, ADR 0012): quem não é admin volta ao Início. */
 const admin = createRoute({
@@ -142,7 +144,7 @@ const admin = createRoute({
 const arvore = raiz.addChildren([
   entrar,
   registro,
-  autenticado.addChildren([inicio, explorar, temporada, lista, midia, noticias, noticia, perfil, admin]),
+  autenticado.addChildren([inicio, explorar, temporada, lista, midia, noticias, noticia, perfil, atividade, admin]),
 ]);
 
 export function criarRoteador(contexto: ContextoRotas, historico?: RouterHistory) {

@@ -14,7 +14,7 @@ from spectree import Response
 import config
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
 from repositories.atividades import POR_PAGINA, Atividades
-from schemas.atividade import ConsultaAtividade, EdicaoAtividade, RespostaAtividade
+from schemas.atividade import ConsultaHistorico, EdicaoHistorico, RespostaHistorico
 
 atividade_bp = Blueprint('atividade', __name__)
 
@@ -42,10 +42,10 @@ def _cursor(texto: str) -> tuple[datetime, str] | None:
 @atividade_bp.route('', methods=['GET'])
 @jwt_required()
 @contrato.validate(
-    resp=Response(HTTP_200=RespostaAtividade, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
+    resp=Response(HTTP_200=RespostaHistorico, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
     tags=['atividade'], security=AUTENTICADO,
 )
-def listar_atividade(query: ConsultaAtividade):
+def listar_atividade(query: ConsultaHistorico):
     """Histórico próprio (Só eu), 20 por página, do registro mais recente; empates pelo id."""
     depois_de = None
     if query.cursor:
@@ -65,7 +65,7 @@ def listar_atividade(query: ConsultaAtividade):
     resp=Response(HTTP_200=Mensagem, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
     tags=['atividade'], security=AUTENTICADO,
 )
-def editar_atividade(id_atividade, json: EdicaoAtividade):
+def editar_atividade(id_atividade, json: EdicaoHistorico):
     """Ocultar (`oculta: true`) ou reexibir uma entrada própria. De outro autor, 404."""
     try:
         uuid.UUID(id_atividade)

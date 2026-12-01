@@ -72,3 +72,7 @@ export type Sugestao = Esquemas['Sugestao'];
 
 /** Por que a obra é Sugestão: a Nota pessoal ou o Favorito de uma semente, ou o Em alta. */
 export type MotivoDaSugestao = Esquemas['MotivoDaSugestao'];
+
+
+/** Uma entrada do histórico próprio (GET /atividade?escopo=eu). */
+export type EntradaHistorico = Esquemas['EntradaHistorico'];

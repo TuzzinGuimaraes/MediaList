@@ -1,6 +1,7 @@
 // Perfil: dados da conta, resumo e estatísticas da Lista pessoal, favoritos do catálogo,
 // as Conquistas em destaque, o seletor de tema (Resolution do 29), as Integrações e as Notificações.
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { mostraDestaquesNoPerfil, TEXTOS_DAS_CONQUISTAS } from '@dominio/conquistas';
@@ -79,6 +80,11 @@ export function Perfil() {
               <span>{rotuloNivelAcesso(perfil.data.nivel_acesso)}</span>
               {desde ? <span>Membro desde {desde}</span> : null}
             </p>
+          ) : null}
+          {perfil.data?.social_ativo ? (
+            <Link to="/perfil/atividade" className="w-fit text-[14px] font-bold text-marca-texto hover:underline">
+              Ver minha atividade
+            </Link>
           ) : null}
         </div>
       </header>
