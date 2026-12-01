@@ -37,6 +37,9 @@ function rotasDoPerfil(social_ativo: boolean, extra: Rotas = {}): Rotas {
       status: 200,
       corpo: { destaques: [], automaticos: true, total: { conquistas: 0, jogos: 0 } },
     },
+    'GET /social/seguidores': { status: 200, corpo: { pessoas: [] } },
+    'GET /social/seguindo': { status: 200, corpo: { pessoas: [] } },
+    'GET /social/bloqueios': { status: 200, corpo: { pessoas: [] } },
     ...extra,
   };
 }
@@ -251,7 +254,7 @@ describe('Seguir e solicitar no Perfil de visitante', () => {
     };
   }
 
-  it('segue o público na hora e passa a mostrar Seguindo, sem ação de deixar de seguir', async () => {
+  it('segue o público na hora e passa a mostrar Seguindo', async () => {
     const { user, api } = await abrirLogado('/u/bruno', {
       rotas: rotasDaRelacao('publico', 'nenhuma', (estado) => ({
         'POST /social/perfis/bruno/seguir': () => {
@@ -265,7 +268,7 @@ describe('Seguir e solicitar no Perfil de visitante', () => {
 
     expect(await screen.findByText('Seguindo')).toBeInTheDocument();
     expect(api.para('POST /social/perfis/bruno/seguir')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /Seguir|Deixar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Seguir' })).not.toBeInTheDocument();
   });
 
   it('solicita o privado, mostra Solicitado e cancela', async () => {
@@ -361,5 +364,165 @@ describe('Cadastro', () => {
 
     expect(screen.queryByRole('radio', { name: /Público/ })).not.toBeInTheDocument();
     expect(api.para('POST /auth/registro')[0]?.corpo).not.toHaveProperty('arroba');
+  });
+});
+
+
+describe('Privacidade no Perfil próprio (ticket 04)', () => {
+  const pessoa = (arroba: string, nome: string) => ({ arroba, nome_exibicao: nome });
+
+  it('separa a privacidade do perfil, do Item e da atividade', async () => {
+    await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil(true, { 'GET /social/identidade': { status: 200, corpo: { identidade: identidadeAna } } }),
+    });
+
+    const privacidade = await screen.findByRole('region', { name: 'Privacidade' });
+    expect(within(privacidade).getByText(/O perfil decide quem vê sua Lista/)).toHaveTextContent(
+      /Item marcado como privado.*ocultar uma entrada/,
+    );
+  });
+
+  it('fechar mantém só quem o dono marca, com ninguém marcado de início', async () => {
+    const identidade = { ...identidadeAna };
+    const { user, api } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil(true, {
+        'GET /social/identidade': () => ({ status: 200, corpo: { identidade } }),
+        'GET /social/seguidores': { status: 200, corpo: { pessoas: [pessoa('bruno', 'Bruno'), pessoa('carla', 'Carla')] } },
+        'PATCH /social/identidade': ({ corpo }) => {
+          Object.assign(identidade, { visibilidade: (corpo as { visibilidade: string }).visibilidade });
+          return { status: 200, corpo: { identidade } };
+        },
+      }),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Tornar privado' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Tornar o perfil privado' });
+    expect(within(dialogo).getByText(/Os outros perdem o acesso agora/)).toBeInTheDocument();
+    const bruno = await within(dialogo).findByRole('checkbox', { name: /Bruno/ });
+    expect(bruno).not.toBeChecked();
+    expect(within(dialogo).getByRole('checkbox', { name: /Carla/ })).not.toBeChecked();
+    await user.click(bruno);
+    await user.click(within(dialogo).getByRole('button', { name: 'Tornar privado' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.para('PATCH /social/identidade')[0]?.corpo).toEqual({ visibilidade: 'privado', manter: ['bruno'] });
+    expect(await screen.findByRole('button', { name: 'Tornar público' })).toBeInTheDocument();
+  });
+
+  it('publicar mostra quantos pedidos viram seguidores e, se o número mudou, pede nova confirmação', async () => {
+    const identidade = { ...identidadeAna, visibilidade: 'privado' as const };
+    const previa = { pendentes: 2 };
+    const { user, api } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil(true, {
+        'GET /social/identidade': { status: 200, corpo: { identidade } },
+        'GET /social/identidade/publicacao': () => ({ status: 200, corpo: { ...previa } }),
+        'PATCH /social/identidade': ({ corpo }) => {
+          if ((corpo as { pendentes_vistos: number }).pendentes_vistos !== previa.pendentes) {
+            return erro(409, 'conflito', 'Os pedidos pendentes mudaram. Confirme de novo.');
+          }
+          return { status: 200, corpo: { identidade: { ...identidade, visibilidade: 'publico' } } };
+        },
+      }),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Tornar público' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Tornar o perfil público' });
+    expect(await within(dialogo).findByText(/2 pedidos pendentes viram seguidores a partir de agora/)).toHaveTextContent(
+      /sua Lista atual.*Nada do que você registrou enquanto o perfil era privado fica público/,
+    );
+    // Um pedido novo chega com a confirmação aberta.
+    previa.pendentes = 3;
+    await user.click(within(dialogo).getByRole('button', { name: 'Tornar público' }));
+
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Os pedidos pendentes mudaram.');
+    expect(await within(dialogo).findByText(/3 pedidos pendentes viram seguidores/)).toBeInTheDocument();
+    await user.click(within(dialogo).getByRole('button', { name: 'Tornar público' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.para('PATCH /social/identidade').map((c) => c.corpo)).toEqual([
+      { visibilidade: 'publico', pendentes_vistos: 2 },
+      { visibilidade: 'publico', pendentes_vistos: 3 },
+    ]);
+    expect(await screen.findByRole('button', { name: 'Tornar privado' })).toBeInTheDocument();
+  });
+
+  it('remove seguidor, deixa de seguir e desbloqueia pelas listas do dono', async () => {
+    const listas = {
+      seguidores: [pessoa('bruno', 'Bruno')],
+      seguindo: [pessoa('carla', 'Carla')],
+      bloqueios: [pessoa('davi', 'Davi')],
+    };
+    const tirar = (qual: keyof typeof listas) => () => {
+      listas[qual] = [];
+      return { status: 200, corpo: { mensagem: 'ok' } };
+    };
+    const { user, api } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil(true, {
+        'GET /social/identidade': { status: 200, corpo: { identidade: identidadeAna } },
+        'GET /social/seguidores': () => ({ status: 200, corpo: { pessoas: listas.seguidores } }),
+        'GET /social/seguindo': () => ({ status: 200, corpo: { pessoas: listas.seguindo } }),
+        'GET /social/bloqueios': () => ({ status: 200, corpo: { pessoas: listas.bloqueios } }),
+        'DELETE /social/seguidores/bruno': tirar('seguidores'),
+        'DELETE /social/perfis/carla/seguir': tirar('seguindo'),
+        'DELETE /social/bloqueios/davi': tirar('bloqueios'),
+      }),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Remover @bruno' }));
+    await user.click(await screen.findByRole('button', { name: 'Deixar de seguir @carla' }));
+    await user.click(await screen.findByRole('button', { name: 'Desbloquear @davi' }));
+
+    expect(await screen.findByText('Ninguém segue você.')).toBeInTheDocument();
+    expect(await screen.findByText('Você não segue ninguém.')).toBeInTheDocument();
+    expect(await screen.findByText('Ninguém bloqueado.')).toBeInTheDocument();
+    expect(api.para('DELETE /social/seguidores/bruno')).toHaveLength(1);
+    expect(api.para('DELETE /social/perfis/carla/seguir')).toHaveLength(1);
+    expect(api.para('DELETE /social/bloqueios/davi')).toHaveLength(1);
+  });
+});
+
+describe('Deixar de seguir e bloquear no Perfil de visitante (ticket 04)', () => {
+  it('Seguindo tem Deixar de seguir, e o botão volta a Seguir', async () => {
+    const estado = { relacao: 'seguindo' as Esquemas['PerfilVisitado']['relacao'] };
+    const { user, api } = await abrirLogado('/u/bruno', {
+      rotas: {
+        'GET /social/perfis/bruno': () => ({
+          status: 200,
+          corpo: visitado({ perfil: { ...visitado().perfil, relacao: estado.relacao } }),
+        }),
+        'DELETE /social/perfis/bruno/seguir': () => {
+          estado.relacao = 'nenhuma';
+          return { status: 200, corpo: { relacao: 'nenhuma' } };
+        },
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Deixar de seguir' }));
+
+    expect(await screen.findByRole('button', { name: 'Seguir' })).toBeInTheDocument();
+    expect(api.para('DELETE /social/perfis/bruno/seguir')).toHaveLength(1);
+  });
+
+  it('bloquear pede confirmação; cancelar não bloqueia e confirmar troca o perfil pelo aviso', async () => {
+    const { user, api } = await abrirLogado('/u/bruno', {
+      rotas: {
+        'GET /social/perfis/bruno': { status: 200, corpo: visitado() },
+        'POST /social/bloqueios/bruno': { status: 200, corpo: { mensagem: 'Perfil bloqueado' } },
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Bloquear' }));
+    let dialogo = await screen.findByRole('dialog', { name: 'Bloquear @bruno?' });
+    expect(dialogo).toHaveTextContent('Desbloquear depois não refaz os vínculos.');
+    await user.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
+    expect(api.para('POST /social/bloqueios/bruno')).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Bloquear' }));
+    dialogo = await screen.findByRole('dialog', { name: 'Bloquear @bruno?' });
+    await user.click(within(dialogo).getByRole('button', { name: 'Bloquear' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Você bloqueou @bruno.');
+    expect(screen.queryByText('Frieren')).not.toBeInTheDocument();
+    expect(api.para('POST /social/bloqueios/bruno')).toHaveLength(1);
   });
 });

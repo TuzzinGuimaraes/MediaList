@@ -1,17 +1,27 @@
-// Perfil de visitante (`/u/<arroba>`, spec perfil-social, tickets 01 e 03). Identidade mínima e a ação
+// Perfil de visitante (`/u/<arroba>`, spec perfil-social, tickets 01, 03 e 04). Identidade mínima e a ação
 // contextual sempre; a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio.
+// Bloquear (com confirmação) troca a tela pelo aviso: o perfil bloqueado responde como inexistente.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from '@tanstack/react-router';
+import { useState } from 'react';
 
 import { inicialDoNome } from '@dominio/conta';
 import { nomeDoTipo } from '@dominio/estadoConsumo';
-import { acaoDoPerfil, resumoDoItemVisivel, rotuloDaVisibilidade, TEXTOS_SOCIAIS } from '@dominio/social';
+import {
+  acaoDoPerfil,
+  resumoDoItemVisivel,
+  rotuloDaVisibilidade,
+  TEXTOS_SOCIAIS,
+  textoDoBloqueado,
+  tituloDoBloqueio,
+} from '@dominio/social';
 
 import { chaves } from '../../api/chaves';
 import { exigir } from '../../api/cliente';
 import { ErroApi, mensagemDeErro } from '../../api/erros';
 import type { Esquemas } from '../../api/tipos';
 import { Botao } from '../../componentes/Botao';
+import { Modal } from '../../componentes/Camada';
 import { Carregando, ErroTela, Vazio } from '../../componentes/Estados';
 import { useApi } from '../../sessao/SessaoContext';
 
@@ -20,10 +30,22 @@ type ItemVisivel = Esquemas['ItemVisivel'];
 export function PerfilVisitante() {
   const api = useApi();
   const { arroba } = useParams({ from: '/autenticado/u/$arroba' });
+  const [bloqueado, setBloqueado] = useState<string | null>(null);
   const consulta = useQuery({
     queryKey: chaves.social.perfil(arroba),
     queryFn: () => exigir(api.GET('/api/social/perfis/{arroba}', { params: { path: { arroba } } })),
+    enabled: bloqueado !== arroba,
   });
+
+  if (bloqueado === arroba) {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-6 py-10">
+        <p role="status" className="text-texto-forte">
+          {textoDoBloqueado(arroba)}
+        </p>
+      </main>
+    );
+  }
 
   if (consulta.isError) {
     if (consulta.error instanceof ErroApi && consulta.error.status === 404) {
@@ -53,7 +75,7 @@ export function PerfilVisitante() {
             <span>@{perfil.arroba}</span>
             <span>{rotuloDaVisibilidade(perfil.visibilidade)}</span>
           </p>
-          <AcaoDoPerfil perfil={perfil} />
+          <AcaoDoPerfil perfil={perfil} aoBloquear={() => setBloqueado(perfil.arroba)} />
         </div>
       </header>
 
@@ -85,11 +107,11 @@ export function PerfilVisitante() {
 }
 
 /**
- * A ação contextual (ticket 03): Seguir no público, Solicitar no privado; Solicitado com Cancelar pedido;
- * Seguindo sem ação (deixar de seguir é do ticket 04). Toda resposta, inclusive erro, relê o perfil: o
- * botão mostra o estado do servidor, não o presumido.
+ * A ação contextual: Seguir no público, Solicitar no privado; Solicitado com Cancelar pedido; Seguindo com
+ * Deixar de seguir. Bloquear sempre, com confirmação. Toda resposta, inclusive erro, relê o perfil: o botão
+ * mostra o estado do servidor, não o presumido.
  */
-function AcaoDoPerfil({ perfil }: { perfil: Esquemas['PerfilVisitado'] }) {
+function AcaoDoPerfil({ perfil, aoBloquear }: { perfil: Esquemas['PerfilVisitado']; aoBloquear(): void }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const path = { arroba: perfil.arroba };
@@ -102,7 +124,21 @@ function AcaoDoPerfil({ perfil }: { perfil: Esquemas['PerfilVisitado'] }) {
     mutationFn: () => exigir(api.DELETE('/api/social/perfis/{arroba}/pedido', { params: { path } })),
     onSettled: reler,
   });
-  const falha = seguir.error ?? cancelar.error;
+  const deixar = useMutation({
+    mutationFn: () => exigir(api.DELETE('/api/social/perfis/{arroba}/seguir', { params: { path } })),
+    onSettled: reler,
+  });
+  const [confirmarBloqueio, setConfirmarBloqueio] = useState(false);
+  const bloquear = useMutation({
+    mutationFn: () => exigir(api.POST('/api/social/bloqueios/{arroba}', { params: { path } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: chaves.social.perfil(perfil.arroba) });
+      void queryClient.invalidateQueries({ queryKey: ['social', 'contatos'] });
+      void queryClient.invalidateQueries({ queryKey: chaves.social.pedidos });
+      aoBloquear();
+    },
+  });
+  const falha = seguir.error ?? cancelar.error ?? deixar.error;
   const texto = acaoDoPerfil(perfil.relacao, perfil.visibilidade);
 
   return (
@@ -134,6 +170,36 @@ function AcaoDoPerfil({ perfil }: { perfil: Esquemas['PerfilVisitado'] }) {
           {TEXTOS_SOCIAIS.cancelarPedido}
         </Botao>
       ) : null}
+      {perfil.relacao === 'seguindo' ? (
+        <Botao variante="secundario" carregando={deixar.isPending} onClick={() => deixar.mutate()}>
+          {TEXTOS_SOCIAIS.deixarDeSeguir}
+        </Botao>
+      ) : null}
+      <Botao variante="fantasma" onClick={() => setConfirmarBloqueio(true)}>
+        {TEXTOS_SOCIAIS.bloquear}
+      </Botao>
+      <Modal
+        titulo={tituloDoBloqueio(perfil.arroba)}
+        aberto={confirmarBloqueio}
+        fechar={() => setConfirmarBloqueio(false)}
+        rodape={
+          <>
+            <Botao variante="secundario" onClick={() => setConfirmarBloqueio(false)}>
+              {TEXTOS_SOCIAIS.cancelar}
+            </Botao>
+            <Botao carregando={bloquear.isPending} onClick={() => bloquear.mutate()}>
+              {TEXTOS_SOCIAIS.bloquear}
+            </Botao>
+          </>
+        }
+      >
+        <p className="text-texto-suave">{TEXTOS_SOCIAIS.bloquearTexto}</p>
+        {bloquear.isError ? (
+          <p role="alert" className="mt-3 text-[14px] text-erro">
+            {mensagemDeErro(bloquear.error)}
+          </p>
+        ) : null}
+      </Modal>
       {falha ? (
         <p role="alert" className="w-full text-[14px] text-erro">
           {mensagemDeErro(falha)}

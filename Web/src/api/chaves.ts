@@ -71,6 +71,10 @@ export const chaves = {
     perfil: (arroba: string) => ['social', 'perfil', arroba] as const,
     /** Os pedidos pendentes recebidos (GET /social/pedidos), no topo do sino. */
     pedidos: ['social', 'pedidos'] as const,
+    /** Seguidores, Seguindo e Bloqueados do dono (ticket 04). */
+    contatos: (qual: 'seguidores' | 'seguindo' | 'bloqueios') => ['social', 'contatos', qual] as const,
+    /** A prévia de publicar: quantos pedidos pendentes viram seguidores. */
+    publicacao: ['social', 'publicacao'] as const,
   },
   /** GET /ping: se o social está ligado, antes do login (cadastro). */
   ping: ['ping'] as const,

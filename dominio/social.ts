@@ -47,6 +47,8 @@ export const AUDIENCIAS: readonly { valor: Visibilidade; titulo: string; descric
   },
 ];
 
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
 export const TEXTOS_SOCIAIS = {
   secao: 'Perfil social',
   convite: 'Escolha um nome e um @ para que outras pessoas encontrem você. Até lá, sua conta fica privada e fora da busca.',
@@ -73,7 +75,46 @@ export const TEXTOS_SOCIAIS = {
   aceitar: 'Aceitar',
   recusar: 'Recusar',
   naoPendente: 'Este pedido não está mais pendente.',
+  // Ticket 04: audiência, contatos e bloqueio.
+  privacidade: 'Privacidade',
+  privacidadeTexto:
+    'O perfil decide quem vê sua Lista. Um Item marcado como privado no editor fica só seu em qualquer audiência. Na sua atividade, ocultar uma entrada a deixa só para você.',
+  tornarPrivado: 'Tornar privado',
+  tornarPublico: 'Tornar público',
+  fecharTitulo: 'Tornar o perfil privado',
+  fecharTexto:
+    'Só você e os seguidores marcados abaixo continuam vendo sua Lista e sua atividade. Os outros perdem o acesso agora e precisam pedir de novo, inclusive quem começar a seguir você com esta janela aberta.',
+  fecharSemSeguidores: 'Ninguém segue você agora. Depois de fechar, quem quiser ver sua Lista precisa pedir.',
+  manterAcesso: 'Quem mantém o acesso',
+  publicarTitulo: 'Tornar o perfil público',
+  pendentesMudaram: 'Os pedidos pendentes mudaram. Confira o número e confirme de novo.',
+  seguidores: 'Seguidores',
+  seguindo: 'Seguindo',
+  bloqueados: 'Bloqueados',
+  semSeguidores: 'Ninguém segue você.',
+  semSeguindo: 'Você não segue ninguém.',
+  semBloqueados: 'Ninguém bloqueado.',
+  remover: 'Remover',
+  deixarDeSeguir: 'Deixar de seguir',
+  bloquear: 'Bloquear',
+  desbloquear: 'Desbloquear',
+  cancelar: 'Cancelar',
+  bloquearTexto:
+    'Vocês deixam de se seguir e os pedidos entre vocês são desfeitos. Nenhum dos dois encontra o outro na busca nem abre o perfil do outro. Desbloquear depois não refaz os vínculos.',
 } as const;
+
+export const tituloDoBloqueio = (arroba: string) => `Bloquear @${arroba}?`;
+
+export const textoDoBloqueado = (arroba: string) =>
+  `Você bloqueou @${arroba}. Para desbloquear, abra Perfil social → Bloqueados no seu Perfil.`;
+
+/** A confirmação de publicar: a audiência e quantos pedidos pendentes viram seguidores (a prévia do servidor). */
+export function textoDaPublicacao(pendentes: number): string {
+  const pedidos = pendentes
+    ? `${plural(pendentes, 'pedido pendente vira seguidor', 'pedidos pendentes viram seguidores')} a partir de agora.`
+    : 'Não há pedidos pendentes.';
+  return `Quem tem conta no MediaList passa a ver sua Lista atual (sem os Itens privados) e sua atividade daqui em diante. Nada do que você registrou enquanto o perfil era privado fica público. ${pedidos} Bloqueios continuam valendo.`;
+}
 
 /** A relação do visitante com o perfil, como o servidor devolve (recusado aparece como `nenhuma`). */
 export type Relacao = 'nenhuma' | 'solicitado' | 'seguindo';
@@ -84,8 +125,6 @@ export function acaoDoPerfil(relacao: Relacao, visibilidade: Visibilidade): stri
   if (relacao === 'solicitado') return 'Solicitado';
   return visibilidade === 'publico' ? 'Seguir' : 'Solicitar';
 }
-
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /** O que o indicador das Notificações sinaliza, com não lidas e pedidos separados ("2 não lidas, 1 pedido"). */
 export function resumoDoIndicador(naoLidas: number, pedidos: number): string {
