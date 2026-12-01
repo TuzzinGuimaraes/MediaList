@@ -160,7 +160,7 @@ export function Perfil() {
           <SeletorTema />
         </Secao>
         <Secao titulo="Integrações">
-          <IntegracoesPerfil />
+          <IntegracoesPerfil socialAtivo={perfil.data?.social_ativo === true} />
         </Secao>
         <Secao titulo="Notificações">
           <NotificacoesPerfil />

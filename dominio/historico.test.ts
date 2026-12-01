@@ -29,6 +29,10 @@ describe('fraseDaAtividade', () => {
     [{ tipo: 'avanco', tipo_midia: 'manga', status_consumo: 'lendo', progresso_de: 0, progresso_para: 1 }, 'Avançou do capítulo 0 ao 1'],
     [{ tipo: 'conclusao', status_consumo: 'completo', progresso_de: 11, progresso_para: 12 }, 'Concluiu'],
     [{ tipo: 'estado', status_consumo: 'pausado', progresso_para: null }, 'Mudou para Pausado'],
+    [
+      { tipo: 'horas', tipo_midia: 'jogo', status_consumo: 'jogando', progresso_de: 40, progresso_para: 43, titulo: 'Hades' },
+      'Steam registrou +3 h em Hades desde a última sincronização',
+    ],
   ])('%j', (extra, frase) => {
     expect(fraseDaAtividade(entrada(extra))).toBe(frase);
   });

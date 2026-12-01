@@ -70,6 +70,23 @@ describe('Atividade no Início', () => {
     );
   });
 
+  it('entrada da Steam diz o delta desde a última sincronização, sem sessão nem conta Steam', async () => {
+    await abrirLogado('/', {
+      rotas: {
+        ...rotasDoInicio({ emAlta: [frieren] }),
+        ...ligado,
+        'GET /atividade/todos': pagina([
+          entrada('S1', { tipo: 'horas', tipo_midia: 'jogo', status_consumo: 'jogando', progresso_de: 40, progresso_para: 43, titulo: 'Hades' }),
+        ]),
+      },
+    });
+
+    const [linha] = await within(await blocoDoInicio()).findAllByRole('listitem');
+    expect(linha).toHaveTextContent('Bruno Lima · Steam registrou +3 h em Hades desde a última sincronização');
+    expect(within(linha!).getByRole('link', { name: 'Hades' })).toHaveAttribute('href', '/midia/M-S1');
+    expect(linha).not.toHaveTextContent(/sessão/i);
+  });
+
   it('vazio diz que a própria atividade e a dos seguidos aparecem ali', async () => {
     await abrirLogado('/', {
       rotas: { ...rotasDoInicio({ emAlta: [frieren] }), ...ligado, 'GET /atividade/todos': pagina([]) },

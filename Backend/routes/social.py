@@ -1,8 +1,8 @@
 """
-Blueprint social (spec `perfil-social`, tickets 01, 03 e 04): adesão à identidade, busca por @, Perfil de
-visitante, seguir/solicitar, os pedidos recebidos e a revogação (deixar de seguir, remover, bloquear, fechar e
-publicar). Toda checagem de acesso a um perfil passa por `social.acesso`; bloqueio, em qualquer sentido, é
-o mesmo 404 do @ inexistente.
+Blueprint social (spec `perfil-social`, tickets 01, 03, 04 e 06): adesão à identidade, busca por @, Perfil de
+visitante, seguir/solicitar, os pedidos recebidos, a revogação (deixar de seguir, remover, bloquear, fechar e
+publicar) e o consentimento da Atividade Steam. Toda checagem de acesso a um perfil passa por
+`social.acesso`; bloqueio, em qualquer sentido, é o mesmo 404 do @ inexistente.
 
 Tudo exige login. Com `config.SOCIAL_ATIVO` desligado, toda rota daqui responde 404. A leitura do
 visitante é própria (`repositories.social`): nada da rota ou da consulta do dono, nenhum campo para o
@@ -17,11 +17,13 @@ from spectree import Response
 import config
 from banco import Conflito
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
+from integracoes import atividade_steam
 from repositories import social
 from routes.atividade import autorizadas
 from schemas.atividade import ConsultaPagina, PaginaDeAtividade
 from schemas.social import (
     PADRAO_ARROBA,
+    AtividadeSteam,
     ConsultaBusca,
     Decisao,
     EdicaoIdentidade,
@@ -328,3 +330,35 @@ def listar_seguindo():
 def listar_bloqueios():
     """Quem quem está logado bloqueou (nome e @). Só do dono."""
     return {'pessoas': social.pessoas(get_jwt_identity(), 'bloqueios')}
+
+
+
+ERRO_SEM_STEAM = 'Conecte a Steam antes de compartilhar a atividade dela.'
+
+
+@social_bp.route('/atividade-steam', methods=['GET'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=AtividadeSteam, **ERROS_AUTENTICADA), tags=['social'], security=AUTENTICADO)
+def obter_atividade_steam():
+    """Se a Atividade Steam está ligada para a conta Steam conectada agora."""
+    return {'ativa': atividade_steam.ativa(get_jwt_identity())}
+
+
+@social_bp.route('/atividade-steam', methods=['PUT'])
+@jwt_required()
+@contrato.validate(
+    resp=Response(HTTP_200=AtividadeSteam, HTTP_409=Erro, **ERROS_AUTENTICADA), tags=['social'], security=AUTENTICADO,
+)
+def mudar_atividade_steam(json: AtividadeSteam):
+    """Ligar: a próxima leitura de cada jogo só marca a referência; depois, o que subiu entre sincronizações.
+    Desligar esconde as entradas Steam antigas de quem não é o dono; religar começa outra referência.
+    Ligar sem a Steam conectada: 409."""
+    id_usuario = get_jwt_identity()
+    if not json.ativa:
+        atividade_steam.desligar(id_usuario)
+        return {'ativa': False}
+    try:
+        atividade_steam.consentir(id_usuario)
+    except atividade_steam.SemSteam:
+        return resposta_erro(409, CodigoErro.CONFLITO, ERRO_SEM_STEAM)
+    return {'ativa': True}

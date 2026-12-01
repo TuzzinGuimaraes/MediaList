@@ -20,7 +20,8 @@ class EntradaHistorico(BaseModel):
     """Uma mudança confirmada na Lista: adição, mudança de estado, avanço ou conclusão."""
 
     id_atividade: Id
-    tipo: Literal['adicao', 'estado', 'avanco', 'conclusao']
+    tipo: Literal['adicao', 'estado', 'avanco', 'conclusao', 'horas'] = Field(
+        description='`horas`: delta de horas entre duas leituras da Steam (de→para), só com consentimento')
     status_consumo: RotuloDeEstado = Field(description='O Rótulo de estado depois da mudança')
     progresso_de: int | None = Field(description='Avanço e conclusão: o Progresso antes')
     progresso_para: int | None = Field(description='Avanço, conclusão e adição: o Progresso depois; nulo em jogo')
@@ -60,7 +61,8 @@ class EntradaAtividade(BaseModel):
     autor: Autor | None = Field(description='Nulo só na entrada própria de quem ainda não tem identidade social')
     proprio: bool = Field(description='Entrada de quem está logado')
     so_voce: bool = Field(description='Própria e ninguém mais a vê (ocultada ou do Item privado)')
-    tipo: Literal['adicao', 'estado', 'avanco', 'conclusao']
+    tipo: Literal['adicao', 'estado', 'avanco', 'conclusao', 'horas'] = Field(
+        description='`horas`: delta de horas entre duas leituras da Steam (de→para), só com consentimento')
     status_consumo: RotuloDeEstado
     progresso_de: int | None
     progresso_para: int | None

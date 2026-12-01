@@ -6,9 +6,10 @@ import type { EntradaAtividade, EntradaHistorico } from './tipos';
 
 const UNIDADE: Record<string, string> = { anime: 'episódio', manga: 'capítulo' };
 
-type Frase = Pick<EntradaHistorico, 'tipo' | 'status_consumo' | 'progresso_de' | 'progresso_para' | 'tipo_midia'>;
+type Frase = Pick<EntradaHistorico, 'tipo' | 'status_consumo' | 'progresso_de' | 'progresso_para' | 'tipo_midia' | 'titulo'>;
 
-/** "Adicionou como Em progresso", "Mudou para Pausado", "Avançou do episódio 3 ao 6", "Concluiu". */
+/** "Adicionou como Em progresso", "Mudou para Pausado", "Avançou do episódio 3 ao 6", "Concluiu" e, da Steam
+ * autorizada (ticket 06), "Steam registrou +3 h em Hades desde a última sincronização" (um delta, não uma sessão). */
 export function fraseDaAtividade(e: Frase): string {
   const rotulo = nomeDoRotulo(e.status_consumo, e.tipo_midia);
   const unidade = UNIDADE[e.tipo_midia];
@@ -19,6 +20,8 @@ export function fraseDaAtividade(e: Frase): string {
       return `Avançou do ${unidade} ${e.progresso_de ?? 0} ao ${e.progresso_para ?? 0}`;
     case 'conclusao':
       return 'Concluiu';
+    case 'horas':
+      return `Steam registrou +${(e.progresso_para ?? 0) - (e.progresso_de ?? 0)} h em ${e.titulo} desde a última sincronização`;
     default:
       return `Mudou para ${rotulo}`;
   }

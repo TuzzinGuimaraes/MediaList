@@ -3,7 +3,7 @@
 // API registra (GET /integracoes), então o MAL e a Steam entram sem mudar esta tela; o que é
 // próprio de uma plataforma (o XML do MAL, o "Sincronizar agora" da Steam) vai em `extras`.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 
 import { formatarData } from '@dominio/datas';
 import {
@@ -14,6 +14,7 @@ import {
   resumoDaImportacao,
   SINCRONIZA_SEM_PREVIA,
   temOQueConfirmar,
+  TEXTOS_DA_ATIVIDADE_STEAM,
   textoDePendentes,
   vinculavel,
 } from '@dominio/integracoes';
@@ -66,9 +67,60 @@ function SincronizarSteam() {
   );
 }
 
+/**
+ * Atividade Steam autorizada (spec perfil-social, ticket 06): desligada por padrão. Só muda o que os outros veem
+ * na Atividade; o vínculo, as horas e as conquistas da Lista ficam como estão.
+ */
+function AtividadeSteam() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const consulta = useQuery({
+    queryKey: chaves.social.atividadeSteam,
+    queryFn: () => exigir(api.GET('/api/social/atividade-steam')),
+    select: (r) => r.ativa,
+  });
+  const mudar = useMutation({
+    mutationFn: (ativa: boolean) => exigir(api.PUT('/api/social/atividade-steam', { body: { ativa } })),
+    onSuccess: (r) => {
+      queryClient.setQueryData(chaves.social.atividadeSteam, r);
+      void queryClient.invalidateQueries({ queryKey: chaves.atividade.todas });
+    },
+  });
+  const ativa = mudar.isPending ? mudar.variables : consulta.data;
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-borda pt-3">
+      <label className="flex min-h-10 items-center gap-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={ativa === true}
+          disabled={consulta.data === undefined || mudar.isPending}
+          onChange={(e) => mudar.mutate(e.target.checked)}
+          aria-describedby={id}
+          className="h-5 w-5"
+        />
+        <span className="font-semibold text-texto-forte">{TEXTOS_DA_ATIVIDADE_STEAM.rotulo}</span>
+      </label>
+      <div id={id} className="flex flex-col gap-1 text-[13px] text-texto-suave">
+        <p>{TEXTOS_DA_ATIVIDADE_STEAM.explicacao}</p>
+        <p>{TEXTOS_DA_ATIVIDADE_STEAM.desligar}</p>
+      </div>
+      {consulta.isError ? <Alerta erro={consulta.error} /> : null}
+      {mudar.isError ? <Alerta erro={mudar.error} /> : null}
+    </div>
+  );
+}
+
 /** Conteúdo a mais por plataforma, abaixo dos botões (os tickets do MAL e da Steam somam aqui). */
-const EXTRAS: Partial<Record<NomePlataforma, (i: Integracao) => ReactNode>> = {
-  steam: () => <SincronizarSteam />,
+const EXTRAS: Partial<Record<NomePlataforma, (i: Integracao, socialAtivo: boolean) => ReactNode>> = {
+  steam: (_i, socialAtivo) => (
+    <>
+      <SincronizarSteam />
+      {socialAtivo ? <AtividadeSteam /> : null}
+    </>
+  ),
 };
 
 function Alerta({ erro }: { erro: unknown }) {
@@ -216,7 +268,7 @@ function Conectar({ integracao }: { integracao: Integracao }) {
   );
 }
 
-function Conectada({ integracao }: { integracao: Integracao }) {
+function Conectada({ integracao, socialAtivo }: { integracao: Integracao; socialAtivo: boolean }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [previa, setPrevia] = useState<Previa | null>(null);
@@ -279,7 +331,7 @@ function Conectada({ integracao }: { integracao: Integracao }) {
         <NaoEncontrados resultado={integracao.ultimo_resultado} plataforma={integracao.plataforma} />
       ) : null}
       {erro ? <Alerta erro={erro} /> : null}
-      {EXTRAS[integracao.plataforma]?.(integracao)}
+      {EXTRAS[integracao.plataforma]?.(integracao, socialAtivo)}
     </div>
   );
 }
@@ -357,14 +409,14 @@ function XmlDoMal() {
   );
 }
 
-function Plataforma({ integracao }: { integracao: Integracao }) {
+function Plataforma({ integracao, socialAtivo }: { integracao: Integracao; socialAtivo: boolean }) {
   return (
     <li aria-label={integracao.rotulo} className="flex flex-col gap-3 rounded-lg border border-borda p-4">
       <h3 className="font-bold text-texto-forte">{integracao.rotulo}</h3>
       {!integracao.disponivel ? (
         <p className="text-[14px] text-texto-suave">Indisponível no momento.</p>
       ) : integracao.conectada ? (
-        <Conectada integracao={integracao} />
+        <Conectada integracao={integracao} socialAtivo={socialAtivo} />
       ) : (
         <Conectar integracao={integracao} />
       )}
@@ -373,7 +425,8 @@ function Plataforma({ integracao }: { integracao: Integracao }) {
   );
 }
 
-export function IntegracoesPerfil() {
+/** `socialAtivo`: o `social_ativo` do Perfil; com ele, a Steam conectada mostra o interruptor da Atividade Steam. */
+export function IntegracoesPerfil({ socialAtivo = false }: { socialAtivo?: boolean }) {
   const api = useApi();
   const consulta = useQuery({
     queryKey: chaves.integracoes,
@@ -395,7 +448,7 @@ export function IntegracoesPerfil() {
       </p>
       <ul className="flex flex-col gap-3">
         {consulta.data.map((i) => (
-          <Plataforma key={i.plataforma} integracao={i} />
+          <Plataforma key={i.plataforma} integracao={i} socialAtivo={socialAtivo} />
         ))}
       </ul>
     </div>
