@@ -11,7 +11,8 @@ na rota da Lista), no máximo uma entrada por obra:
 - **mudança de estado**, quando o Rótulo muda sem conclusão nem avanço.
 
 Nota, datas, favorito, comentário e privado não geram entrada. Integrações e importações usam
-`ListaPessoal` sem `atividade` e não registram nada.
+`ListaPessoal` sem `atividade` e não registram nada; a única exceção é o delta de horas da Steam com
+consentimento (`HORAS`, `integracoes.atividade_steam`, ticket 06), que nunca agrupa com outra entrada.
 
 Agrupamento: um avanço da mesma obra, até 10 min do primeiro avanço do grupo e sem outra entrada
 do autor no meio, atualiza o `para` da entrada aberta. Entrada oculta nunca é reaberta.
@@ -50,6 +51,8 @@ ADICAO = 'adicao'
 ESTADO = 'estado'
 AVANCO = 'avanco'
 CONCLUSAO = 'conclusao'
+#: Delta de horas entre duas leituras da Steam (`integracoes.atividade_steam`), nunca de uma escrita manual.
+HORAS = 'horas'
 
 
 @dataclass(frozen=True)

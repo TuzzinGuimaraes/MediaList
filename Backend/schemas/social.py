@@ -139,3 +139,10 @@ class RespostaPerfilVisitado(BaseModel):
     lista: list[ItemVisivel] | None = Field(
         description='Nula no perfil privado sem aprovação; senão, só os Itens não privados',
     )
+
+
+
+class AtividadeSteam(BaseModel):
+    """O consentimento da Atividade Steam (ticket 06): desligado por padrão."""
+
+    ativa: bool = Field(description='Vale para a conta Steam conectada agora; trocar de conta desliga')

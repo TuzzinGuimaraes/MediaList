@@ -45,13 +45,22 @@ AUDIENCIA_DE_AGORA = """
 #: Vínculo aceito do leitor com o autor, de antes da entrada ser aberta (`registrado_em`).
 _DESDE_O_VINCULO = 'v.aceito_em IS NOT NULL AND a.registrado_em >= v.aceito_em'
 
+#: Entrada Steam (`horas`, ticket 06) de quem tem consentimento válido hoje (para a conta Steam conectada
+#: agora) e registrada desde ele: desligar ou trocar de conta esconde as antigas de quem não é o autor.
+STEAM_AUTORIZADA = """(a.tipo <> 'horas' OR EXISTS (
+    SELECT 1 FROM atividade_steam s
+    JOIN integracoes ig ON ig.id_usuario = s.id_usuario AND ig.plataforma = 'steam' AND ig.identificador = s.steamid
+    WHERE s.id_usuario = a.id_usuario AND a.registrado_em >= s.desde
+))"""
+
 #: A regra de audiência de quem lê sem ser o autor, para Perfil e Início. A entrada não está oculta, era
 #: compartilhável e o Item continua não privado; o autor tem identidade, conta ativa e nenhum bloqueio com
-#: o leitor; e a janela: no Perfil, o autor hoje Público com a entrada registrada Pública, ou o vínculo
-#: anterior a ela; no Início, só o vínculo. Vai no WHERE, antes do LIMIT e do cursor.
+#: o leitor; entrada Steam, só com `STEAM_AUTORIZADA`; e a janela: no Perfil, o autor hoje Público com a
+#: entrada registrada Pública, ou o vínculo anterior a ela; no Início, só o vínculo. Vai no WHERE, antes do
+#: LIMIT e do cursor.
 _TERCEIRO = f"""
     NOT a.oculta AND a.item_compartilhavel AND NOT lu.privado AND i.id_usuario IS NOT NULL AND u.ativo
-    AND NOT {_BLOQUEIO.replace('%(b)s', 'a.id_usuario')}
+    AND {STEAM_AUTORIZADA} AND NOT {_BLOQUEIO.replace('%(b)s', 'a.id_usuario')}
 """
 _JANELA_DO_PERFIL = f"(i.visibilidade = 'publico' AND a.perfil_publico) OR ({_DESDE_O_VINCULO})"
 
@@ -157,7 +166,8 @@ class Atividades:
                    CASE WHEN i.id_usuario IS NOT NULL
                         THEN json_build_object('arroba', i.arroba, 'nome_exibicao', i.nome_exibicao) END AS autor,
                    a.id_usuario = %(a)s AS proprio,
-                   a.id_usuario = %(a)s AND (a.oculta OR NOT a.item_compartilhavel OR lu.privado) AS so_voce
+                   a.id_usuario = %(a)s AND (a.oculta OR NOT a.item_compartilhavel OR lu.privado
+                                             OR NOT {STEAM_AUTORIZADA}) AS so_voce
             FROM atividades a
             JOIN lista_usuarios lu ON lu.id_lista = a.id_lista
             JOIN midias m ON m.id_midia = lu.id_midia
