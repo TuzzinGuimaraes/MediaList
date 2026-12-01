@@ -305,7 +305,8 @@ describe('criar conta', () => {
     await preencherRegistro({ nome: 'Ana', email: 'ana@exemplo.com', senha: 'segredo1', confirmacao: 'outra' });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('As senhas não conferem.');
-    expect(api.chamadas).toHaveLength(0);
+    // Só o GET /ping do social (sem rota, fica desligado); nenhum registro.
+    expect(api.chamadas.filter((c) => c.caminho !== '/ping')).toHaveLength(0);
   });
 
   it('com email já usado, mostra a mensagem da API', async () => {

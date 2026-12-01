@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text, type TextInputInstance } from 'react-native';
 
@@ -6,8 +6,11 @@ import { mensagemDeErro } from '@/api/erros';
 import { useSessao } from '@/auth/SessaoContext';
 import { Botao } from '@/components/Botao';
 import { Campo, CampoSenha, type CampoSenhaRef } from '@/components/Campo';
+import { EscolhaDeAudiencia } from '@/components/IdentidadeSocial';
+import { useSocialNoCadastro } from '@/api/social';
 import { TelaFormulario } from '@/components/Tela';
 import { type FormularioRegistro, validarRegistro } from '@dominio/conta';
+import { corpoDaIdentidade, TEXTOS_SOCIAIS, validarIdentidade, type Visibilidade } from '@dominio/social';
 
 const textos = {
   titulo: 'Criar conta',
@@ -21,6 +24,12 @@ const textos = {
 
 export default function Registro() {
   const { registrar } = useSessao();
+  const { voltar } = useLocalSearchParams<{ voltar?: string }>();
+  const social = useSocialNoCadastro();
+  const [nomeExibicao, setNomeExibicao] = useState('');
+  const [arroba, setArroba] = useState('');
+  // Público pré-selecionado no cadastro novo (Q248); Privado ao lado, com a mesma explicação.
+  const [visibilidade, setVisibilidade] = useState<Visibilidade>('publico');
   const [form, setForm] = useState<FormularioRegistro>({
     nome: '',
     email: '',
@@ -39,12 +48,18 @@ export default function Registro() {
   async function enviar() {
     campoSenha.current?.ocultar();
     campoConfirmacao.current?.ocultar();
-    const invalido = validarRegistro(form);
+    const identidade = { nome: nomeExibicao, arroba, visibilidade };
+    const invalido = validarRegistro(form) ?? (social ? validarIdentidade(identidade) : null);
     if (invalido) return setErro(invalido);
     setErro(null);
     setEnviando(true);
     try {
-      await registrar({ nome_completo: form.nome.trim(), email: form.email.trim(), senha: form.senha });
+      await registrar({
+        nome_completo: form.nome.trim(),
+        email: form.email.trim(),
+        senha: form.senha,
+        ...(social ? corpoDaIdentidade(identidade) : {}),
+      });
     } catch (e) {
       setErro(mensagemDeErro(e));
       setEnviando(false);
@@ -94,13 +109,27 @@ export default function Registro() {
         returnKeyType="go"
         onSubmitEditing={enviar}
       />
+      {social ? (
+        <>
+          <Campo rotulo={TEXTOS_SOCIAIS.nome} value={nomeExibicao} maxLength={50} onChangeText={setNomeExibicao} />
+          <Campo
+            rotulo={TEXTOS_SOCIAIS.arroba}
+            value={arroba}
+            maxLength={21}
+            autoCapitalize="none"
+            autoCorrect={false}
+            onChangeText={setArroba}
+          />
+          <EscolhaDeAudiencia valor={visibilidade} escolher={setVisibilidade} />
+        </>
+      ) : null}
       {erro ? (
         <Text accessibilityRole="alert" className="text-corpo text-erro">
           {erro}
         </Text>
       ) : null}
       <Botao titulo={textos.criar} onPress={enviar} carregando={enviando} />
-      <Link href="/login" replace className="text-center text-corpo text-marca-texto">
+      <Link href={{ pathname: '/login', params: voltar ? { voltar } : {} }} replace className="text-center text-corpo text-marca-texto">
         {textos.temConta}
       </Link>
     </TelaFormulario>

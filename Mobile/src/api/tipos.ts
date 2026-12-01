@@ -26,12 +26,27 @@ export type UsuarioSessao = Esquemas['UsuarioDaSessao'];
 export type RespostaLogin = Esquemas['RespostaLogin'];
 export type RespostaRefresh = Esquemas['RespostaRefresh'];
 /** O que o formulário de registro do app manda em POST /auth/registro. */
-export type DadosRegistro = Pick<Esquemas['CorpoRegistro'], 'nome_completo' | 'email' | 'senha'>;
+export type DadosRegistro = Pick<Esquemas['CorpoRegistro'], 'nome_completo' | 'email' | 'senha'> &
+  Partial<Pick<Esquemas['CorpoRegistro'], 'arroba' | 'nome_exibicao' | 'visibilidade'>>;
 export type RespostaRegistro = Esquemas['UsuarioCriado'];
 export type RespostaMe = Esquemas['RespostaMe'];
 export type RespostaPermissoes = Esquemas['RespostaPermissoes'];
 /** GET /usuario/estatisticas: uma linha por Tipo de mídia presente na Lista pessoal. */
 export type RespostaEstatisticas = Esquemas['RespostaEstatisticas'];
+
+/** GET /usuario/perfil: o app só lê `social_ativo` (o resto vem do /auth/me). */
+export type RespostaPerfil = Esquemas['RespostaPerfil'];
+/** GET /ping: `social_ativo` antes do login, para o cadastro. */
+export type Ping = Esquemas['Ping'];
+
+// Perfil social (spec perfil-social)
+
+export type Identidade = Esquemas['Identidade'];
+export type RespostaIdentidade = Esquemas['RespostaIdentidade'];
+export type RespostaBusca = Esquemas['RespostaBusca'];
+/** GET /social/perfis/<arroba>: identidade mínima e, no público, os Itens não privados. */
+export type RespostaPerfilVisitado = Esquemas['RespostaPerfilVisitado'];
+export type ItemVisivel = Esquemas['ItemVisivel'];
 
 // Mídias
 
