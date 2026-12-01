@@ -728,6 +728,22 @@
         "title": "ConquistaEmDestaque",
         "type": "object"
       },
+      "ConsultaBusca": {
+        "properties": {
+          "busca": {
+            "description": "Começo do @, com ou sem `@`",
+            "maxLength": 21,
+            "minLength": 1,
+            "title": "Busca",
+            "type": "string"
+          }
+        },
+        "required": [
+          "busca"
+        ],
+        "title": "ConsultaBusca",
+        "type": "object"
+      },
       "ConsultaCalendario": {
         "description": "`GET /midias/calendario?de=&ate=`: instantes com fuso; `ate` depois de `de`, até 8 dias.",
         "properties": {
@@ -2092,6 +2108,18 @@
       },
       "CorpoRegistro": {
         "properties": {
+          "arroba": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Arroba"
+          },
           "biografia": {
             "anyOf": [
               {
@@ -2127,10 +2155,40 @@
             "title": "Nome Completo",
             "type": "string"
           },
+          "nome_exibicao": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nome Exibicao"
+          },
           "senha": {
             "minLength": 1,
             "title": "Senha",
             "type": "string"
+          },
+          "visibilidade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publico",
+                  "privado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Visibilidade"
           }
         },
         "required": [
@@ -2174,6 +2232,22 @@
           "nova_senha"
         ],
         "title": "CorpoTrocarSenha",
+        "type": "object"
+      },
+      "EdicaoIdentidade": {
+        "description": "Só o nome muda; o @ é estável.",
+        "properties": {
+          "nome_exibicao": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Nome Exibicao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome_exibicao"
+        ],
+        "title": "EdicaoIdentidade",
         "type": "object"
       },
       "EdicaoItemLista": {
@@ -2502,6 +2576,33 @@
           "aplicavel_a"
         ],
         "title": "Genero",
+        "type": "object"
+      },
+      "Identidade": {
+        "properties": {
+          "arroba": {
+            "title": "Arroba",
+            "type": "string"
+          },
+          "nome_exibicao": {
+            "title": "Nome Exibicao",
+            "type": "string"
+          },
+          "visibilidade": {
+            "enum": [
+              "publico",
+              "privado"
+            ],
+            "title": "Visibilidade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arroba",
+          "nome_exibicao",
+          "visibilidade"
+        ],
+        "title": "Identidade",
         "type": "object"
       },
       "Integracao": {
@@ -3204,6 +3305,75 @@
           "data_atualizacao"
         ],
         "title": "ItemLista",
+        "type": "object"
+      },
+      "ItemVisivel": {
+        "description": "Item não privado da Lista de um perfil público.",
+        "properties": {
+          "capa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capa"
+          },
+          "favorito": {
+            "title": "Favorito",
+            "type": "boolean"
+          },
+          "id_midia": {
+            "title": "Id Midia",
+            "type": "string"
+          },
+          "progresso_atual": {
+            "title": "Progresso Atual",
+            "type": "integer"
+          },
+          "status_consumo": {
+            "title": "Status Consumo",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "anime",
+              "manga",
+              "jogo"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Episódios ou capítulos da Mídia; nulo no jogo",
+            "title": "Total"
+          }
+        },
+        "required": [
+          "id_midia",
+          "titulo",
+          "tipo",
+          "capa",
+          "total",
+          "status_consumo",
+          "progresso_atual",
+          "favorito"
+        ],
+        "title": "ItemVisivel",
         "type": "object"
       },
       "JogoComConquistas": {
@@ -4903,6 +5073,36 @@
         "title": "Notificacao",
         "type": "object"
       },
+      "NovaIdentidade": {
+        "properties": {
+          "arroba": {
+            "description": "Único e estável: 3 a 20 letras minúsculas, dígitos ou `_`",
+            "title": "Arroba",
+            "type": "string"
+          },
+          "nome_exibicao": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Nome Exibicao",
+            "type": "string"
+          },
+          "visibilidade": {
+            "enum": [
+              "publico",
+              "privado"
+            ],
+            "title": "Visibilidade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arroba",
+          "nome_exibicao",
+          "visibilidade"
+        ],
+        "title": "NovaIdentidade",
+        "type": "object"
+      },
       "NovoItemLista": {
         "description": "Corpo de POST /lista e /lista/adicionar.",
         "properties": {
@@ -5314,6 +5514,11 @@
             "description": "Média das Notas pessoais; nula sem nenhuma",
             "title": "Nota Media Usuario"
           },
+          "social_ativo": {
+            "description": "Perfil social ligado no servidor; desligado, o cliente esconde o social",
+            "title": "Social Ativo",
+            "type": "boolean"
+          },
           "total_animes": {
             "title": "Total Animes",
             "type": "integer"
@@ -5348,9 +5553,43 @@
           "total_jogos",
           "nota_media_usuario",
           "total_favoritos",
-          "nivel_acesso"
+          "nivel_acesso",
+          "social_ativo"
         ],
         "title": "Perfil",
+        "type": "object"
+      },
+      "PerfilVisitado": {
+        "properties": {
+          "arroba": {
+            "title": "Arroba",
+            "type": "string"
+          },
+          "nome_exibicao": {
+            "title": "Nome Exibicao",
+            "type": "string"
+          },
+          "proprio": {
+            "description": "O @ é de quem está logado: o cliente abre o Perfil próprio",
+            "title": "Proprio",
+            "type": "boolean"
+          },
+          "visibilidade": {
+            "enum": [
+              "publico",
+              "privado"
+            ],
+            "title": "Visibilidade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arroba",
+          "nome_exibicao",
+          "visibilidade",
+          "proprio"
+        ],
+        "title": "PerfilVisitado",
         "type": "object"
       },
       "Permissoes": {
@@ -5373,6 +5612,11 @@
       },
       "Ping": {
         "properties": {
+          "social_ativo": {
+            "description": "O perfil social está ligado: o cadastro mostra a escolha de identidade",
+            "title": "Social Ativo",
+            "type": "boolean"
+          },
           "status": {
             "const": "ok",
             "title": "Status",
@@ -5380,7 +5624,8 @@
           }
         },
         "required": [
-          "status"
+          "status",
+          "social_ativo"
         ],
         "title": "Ping",
         "type": "object"
@@ -5667,6 +5912,23 @@
         "title": "RespostaAvaliacoesModeracao",
         "type": "object"
       },
+      "RespostaBusca": {
+        "properties": {
+          "usuarios": {
+            "description": "Até 10, em ordem do @",
+            "items": {
+              "$ref": "#/components/schemas/Identidade"
+            },
+            "title": "Usuarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "usuarios"
+        ],
+        "title": "RespostaBusca",
+        "type": "object"
+      },
       "RespostaCalendario": {
         "properties": {
           "episodios": {
@@ -5817,6 +6079,26 @@
           "generos"
         ],
         "title": "RespostaGeneros",
+        "type": "object"
+      },
+      "RespostaIdentidade": {
+        "properties": {
+          "identidade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Identidade"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nula enquanto a conta não aderiu: privada e fora da busca"
+          }
+        },
+        "required": [
+          "identidade"
+        ],
+        "title": "RespostaIdentidade",
         "type": "object"
       },
       "RespostaIntegracoes": {
@@ -5978,6 +6260,34 @@
           "perfil"
         ],
         "title": "RespostaPerfil",
+        "type": "object"
+      },
+      "RespostaPerfilVisitado": {
+        "properties": {
+          "lista": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemVisivel"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nula no perfil privado; no público, só os Itens não privados",
+            "title": "Lista"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilVisitado"
+          }
+        },
+        "required": [
+          "perfil",
+          "lista"
+        ],
+        "title": "RespostaPerfilVisitado",
         "type": "object"
       },
       "RespostaPermissoes": {
@@ -12358,6 +12668,416 @@
         ]
       }
     },
+    "/api/social/identidade": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_identidade",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaIdentidade"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A identidade social de quem está logado, ou nula.",
+        "tags": [
+          "social"
+        ]
+      },
+      "patch": {
+        "description": "",
+        "operationId": "patch__api_social_identidade",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoIdentidade"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaIdentidade"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mudar o nome de exibição; o @ e o link continuam os mesmos.",
+        "tags": [
+          "social"
+        ]
+      },
+      "post": {
+        "description": "",
+        "operationId": "post__api_social_identidade",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaIdentidade"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaIdentidade"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Aderir: confirmar nome de exibição, @ e visibilidade. @ em uso ou segunda adesão: 409.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/perfis/{arroba}": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_perfis_{arroba}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaPerfilVisitado"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Perfil pelo @: a identidade mínima sempre; no público, os Itens não privados da Lista.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/usuarios": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_usuarios",
+        "parameters": [
+          {
+            "description": "Começo do @, com ou sem `@`",
+            "in": "query",
+            "name": "busca",
+            "required": true,
+            "schema": {
+              "description": "Começo do @, com ou sem `@`",
+              "maxLength": 21,
+              "minLength": 1,
+              "title": "Busca",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaBusca"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Buscar pelo começo do @: só contas com identidade, até 10, só nome, @ e visibilidade.",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/api/sugestoes": {
       "get": {
         "description": "",
@@ -13204,6 +13924,9 @@
     },
     {
       "name": "admin"
+    },
+    {
+      "name": "social"
     },
     {
       "name": "utils"
