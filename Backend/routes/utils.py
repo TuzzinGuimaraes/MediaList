@@ -11,6 +11,7 @@ from flask import Blueprint
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from spectree import Response
 
+import config
 from banco import consultar_um
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, Mensagem, contrato
 from repositories.atualizacoes import Atualizacoes
@@ -64,7 +65,7 @@ def marcar_todas_lidas():
 @contrato.validate(resp=Response(HTTP_200=Ping), tags=['utils'])
 def ping():
     """Responde se a API está de pé, sem tocar no banco (monitor externo, ADR-0013)."""
-    return {'status': 'ok'}
+    return {'status': 'ok', 'social_ativo': config.SOCIAL_ATIVO}
 
 
 @utils_bp.route('/health', methods=['GET'])

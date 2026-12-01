@@ -33,6 +33,7 @@ from routes import (
     noticias_bp,
     preferencias_bp,
     push_bp,
+    social_bp,
     sugestoes_bp,
     usuario_bp,
     utils_bp,
@@ -128,6 +129,7 @@ app.register_blueprint(preferencias_bp, url_prefix='/api/preferencias')
 app.register_blueprint(push_bp, url_prefix='/api/push')
 app.register_blueprint(integracoes_bp, url_prefix='/api/integracoes')
 app.register_blueprint(admin_bp, url_prefix='/api/admin')
+app.register_blueprint(social_bp, url_prefix='/api/social')
 app.register_blueprint(utils_bp, url_prefix='/api')
 
 # Depois dos blueprints: o OpenAPI é gerado a partir das rotas registradas.

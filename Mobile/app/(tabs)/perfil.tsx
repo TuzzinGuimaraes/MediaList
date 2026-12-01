@@ -8,6 +8,7 @@ import { Botao } from '@/components/Botao';
 import { ConquistasPerfil } from '@/components/ConquistasPerfil';
 import { Carregando, Falha } from '@/components/EstadoTela';
 import { EstatisticasPerfil } from '@/components/EstatisticasPerfil';
+import { IdentidadeSocial } from '@/components/IdentidadeSocial';
 import { IntegracoesPerfil } from '@/components/IntegracoesPerfil';
 import { Secao } from '@/components/Secao';
 import { VersaoDoApp } from '@/components/VersaoDoApp';
@@ -114,6 +115,7 @@ export default function Perfil() {
         <Linha rotulo={textos.email} valor={usuario.data.email} />
         <Linha rotulo={textos.nivel} valor={rotuloNivelAcesso(permissoes.data.nivel_acesso)} />
       </View>
+      <IdentidadeSocial />
       <SeletorTema />
       <AvisosPerfil />
       <EstatisticasPerfil />

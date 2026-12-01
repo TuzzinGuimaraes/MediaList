@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from contrato import Data, Email, Id, Preenchido, VazioComoAusente
+from schemas.social import Arroba, NomeExibicao, Visibilidade
 
 #: Em ordem crescente (ADR 0012). Um Nível novo é mudança aditiva.
 NivelAcesso = Literal['usuario', 'admin']
@@ -21,6 +23,17 @@ class CorpoRegistro(BaseModel):
     senha: Preenchido
     data_nascimento: Annotated[Data | None, VazioComoAusente] = None
     biografia: str | None = ''
+    # Identidade social (spec `perfil-social`): os três juntos ou nenhum. Sem eles (cliente antigo), a
+    # conta nasce sem identidade, privada e fora da busca. Com o social desligado, são ignorados.
+    arroba: Arroba | None = None
+    nome_exibicao: NomeExibicao | None = None
+    visibilidade: Visibilidade | None = None
+
+    @model_validator(mode='after')
+    def _identidade_inteira(self):
+        if len({self.arroba is None, self.nome_exibicao is None, self.visibilidade is None}) > 1:
+            raise PydanticCustomError('identidade_incompleta', 'Informe @, nome de exibição e visibilidade juntos')
+        return self
 
 
 class CorpoLogin(BaseModel):

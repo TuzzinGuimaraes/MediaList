@@ -885,6 +885,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/social/identidade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A identidade social de quem está logado, ou nula. */
+        get: operations["get__api_social_identidade"];
+        put?: never;
+        /** Aderir: confirmar nome de exibição, @ e visibilidade. @ em uso ou segunda adesão: 409. */
+        post: operations["post__api_social_identidade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mudar o nome de exibição; o @ e o link continuam os mesmos. */
+        patch: operations["patch__api_social_identidade"];
+        trace?: never;
+    };
+    "/api/social/perfis/{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Perfil pelo @: a identidade mínima sempre; no público, os Itens não privados da Lista. */
+        get: operations["get__api_social_perfis_{arroba}"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buscar pelo começo do @: só contas com identidade, até 10, só nome, @ e visibilidade. */
+        get: operations["get__api_social_usuarios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sugestoes": {
         parameters: {
             query?: never;
@@ -1319,6 +1372,14 @@ export interface components {
             raridade: number | null;
             /** Steam Appid */
             steam_appid: number;
+        };
+        /** ConsultaBusca */
+        ConsultaBusca: {
+            /**
+             * Busca
+             * @description Começo do @, com ou sem `@`
+             */
+            busca: string;
         };
         /**
          * ConsultaCalendario
@@ -1929,6 +1990,11 @@ export interface components {
         /** CorpoRegistro */
         CorpoRegistro: {
             /**
+             * Arroba
+             * @default null
+             */
+            arroba?: string | null;
+            /**
              * Biografia
              * @default
              */
@@ -1942,8 +2008,18 @@ export interface components {
             email: string;
             /** Nome Completo */
             nome_completo: string;
+            /**
+             * Nome Exibicao
+             * @default null
+             */
+            nome_exibicao?: string | null;
             /** Senha */
             senha: string;
+            /**
+             * Visibilidade
+             * @default null
+             */
+            visibilidade?: ("publico" | "privado") | null;
         };
         /** CorpoRemoverToken */
         CorpoRemoverToken: {
@@ -1956,6 +2032,14 @@ export interface components {
             nova_senha: string;
             /** Senha Atual */
             senha_atual: string;
+        };
+        /**
+         * EdicaoIdentidade
+         * @description Só o nome muda; o @ é estável.
+         */
+        EdicaoIdentidade: {
+            /** Nome Exibicao */
+            nome_exibicao: string;
         };
         /**
          * EdicaoItemLista
@@ -2102,6 +2186,18 @@ export interface components {
             id_genero: string;
             /** Nome Genero */
             nome_genero: string;
+        };
+        /** Identidade */
+        Identidade: {
+            /** Arroba */
+            arroba: string;
+            /** Nome Exibicao */
+            nome_exibicao: string;
+            /**
+             * Visibilidade
+             * @enum {string}
+             */
+            visibilidade: "publico" | "privado";
         };
         /**
          * Integracao
@@ -2295,6 +2391,34 @@ export interface components {
              * @description Usuários com a Mídia na Lista pessoal (Popularidade)
              */
             total_usuarios: number;
+        };
+        /**
+         * ItemVisivel
+         * @description Item não privado da Lista de um perfil público.
+         */
+        ItemVisivel: {
+            /** Capa */
+            capa: string | null;
+            /** Favorito */
+            favorito: boolean;
+            /** Id Midia */
+            id_midia: string;
+            /** Progresso Atual */
+            progresso_atual: number;
+            /** Status Consumo */
+            status_consumo: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "anime" | "manga" | "jogo";
+            /** Titulo */
+            titulo: string;
+            /**
+             * Total
+             * @description Episódios ou capítulos da Mídia; nulo no jogo
+             */
+            total: number | null;
         };
         /** JogoComConquistas */
         JogoComConquistas: {
@@ -2767,6 +2891,21 @@ export interface components {
             /** Titulo */
             titulo: string;
         };
+        /** NovaIdentidade */
+        NovaIdentidade: {
+            /**
+             * Arroba
+             * @description Único e estável: 3 a 20 letras minúsculas, dígitos ou `_`
+             */
+            arroba: string;
+            /** Nome Exibicao */
+            nome_exibicao: string;
+            /**
+             * Visibilidade
+             * @enum {string}
+             */
+            visibilidade: "publico" | "privado";
+        };
         /**
          * NovoItemLista
          * @description Corpo de POST /lista e /lista/adicionar.
@@ -2951,6 +3090,11 @@ export interface components {
              * @description Média das Notas pessoais; nula sem nenhuma
              */
             nota_media_usuario: number | null;
+            /**
+             * Social Ativo
+             * @description Perfil social ligado no servidor; desligado, o cliente esconde o social
+             */
+            social_ativo: boolean;
             /** Total Animes */
             total_animes: number;
             /** Total Favoritos */
@@ -2961,6 +3105,23 @@ export interface components {
             total_mangas: number;
             /** Total Midias */
             total_midias: number;
+        };
+        /** PerfilVisitado */
+        PerfilVisitado: {
+            /** Arroba */
+            arroba: string;
+            /** Nome Exibicao */
+            nome_exibicao: string;
+            /**
+             * Proprio
+             * @description O @ é de quem está logado: o cliente abre o Perfil próprio
+             */
+            proprio: boolean;
+            /**
+             * Visibilidade
+             * @enum {string}
+             */
+            visibilidade: "publico" | "privado";
         };
         /**
          * Permissoes
@@ -2975,6 +3136,11 @@ export interface components {
         };
         /** Ping */
         Ping: {
+            /**
+             * Social Ativo
+             * @description O perfil social está ligado: o cadastro mostra a escolha de identidade
+             */
+            social_ativo: boolean;
             /**
              * Status
              * @constant
@@ -3108,6 +3274,14 @@ export interface components {
              */
             avaliacoes: components["schemas"]["AvaliacaoModeracao"][];
         };
+        /** RespostaBusca */
+        RespostaBusca: {
+            /**
+             * Usuarios
+             * @description Até 10, em ordem do @
+             */
+            usuarios: components["schemas"]["Identidade"][];
+        };
         /** RespostaCalendario */
         RespostaCalendario: {
             /**
@@ -3174,6 +3348,11 @@ export interface components {
             /** Generos */
             generos: components["schemas"]["Genero"][];
         };
+        /** RespostaIdentidade */
+        RespostaIdentidade: {
+            /** @description Nula enquanto a conta não aderiu: privada e fora da busca */
+            identidade: components["schemas"]["Identidade"] | null;
+        };
         /** RespostaIntegracoes */
         RespostaIntegracoes: {
             /** Integracoes */
@@ -3238,6 +3417,15 @@ export interface components {
         /** RespostaPerfil */
         RespostaPerfil: {
             perfil: components["schemas"]["Perfil"];
+        };
+        /** RespostaPerfilVisitado */
+        RespostaPerfilVisitado: {
+            /**
+             * Lista
+             * @description Nula no perfil privado; no público, só os Itens não privados
+             */
+            lista: components["schemas"]["ItemVisivel"][] | null;
+            perfil: components["schemas"]["PerfilVisitado"];
         };
         /** RespostaPermissoes */
         RespostaPermissoes: {
@@ -7184,6 +7372,326 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_social_identidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaIdentidade"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    post__api_social_identidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaIdentidade"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaIdentidade"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    patch__api_social_identidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoIdentidade"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaIdentidade"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "get__api_social_perfis_{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaPerfilVisitado"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_social_usuarios: {
+        parameters: {
+            query: {
+                /** @description Começo do @, com ou sem `@` */
+                busca: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaBusca"];
                 };
             };
             /** @description Bad Request */
