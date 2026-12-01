@@ -297,18 +297,20 @@ def test_edicao_recusada_nao_registra(client, catalogo, eu):  # noqa: F811
     assert _resumo(client, cabecalho) == [('adicao', 'assistindo', None, 0)]
 
 
-def test_falha_do_registro_nao_impede_salvar(client, catalogo, eu, monkeypatch):  # noqa: F811
+def test_falha_do_registro_nao_impede_salvar(client, catalogo, eu, monkeypatch, caplog):  # noqa: F811
     from repositories.atividades import Atividades
     _, cabecalho = eu
     anime = _adicionar(client, cabecalho, catalogo['anime'])
 
-    def quebrar(*_):
-        raise banco.Integridade('falha simulada')
+    def quebrar(self, *_):
+        # Erro do PostgreSQL de verdade (NOT NULL): sem o savepoint, abortaria a transação da Lista.
+        self._db.executar('INSERT INTO atividades (tipo) VALUES (%s)', ('adicao',))
 
     with monkeypatch.context() as m:
         m.setattr(Atividades, 'registrar', quebrar)
         _mais_um(client, cabecalho, anime, 2)
 
+    assert 'Atividade não registrada' in caplog.text
     assert banco.consultar_um('SELECT progresso_atual FROM lista_usuarios WHERE id_lista = %s',
                               (anime,))['progresso_atual'] == 2
     assert _resumo(client, cabecalho) == [('adicao', 'assistindo', None, 0)]
