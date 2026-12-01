@@ -1,16 +1,19 @@
-// Perfil social (spec perfil-social, tickets 01 e 03): a flag, a identidade da conta, a busca por @, o
-// Perfil de visitante, seguir/solicitar e os pedidos recebidos. A leitura do visitante é a rota própria
+// Perfil social (spec perfil-social, tickets 01, 03 e 04): a flag, a identidade da conta, a busca por @, o
+// Perfil de visitante, seguir/solicitar, os pedidos recebidos, a audiência, os contatos do dono e o bloqueio. A leitura do visitante é a rota própria
 // do servidor, nunca a Lista do dono.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSessao } from '../auth/SessaoContext';
 import type {
+  EdicaoIdentidade,
   Ping,
   RespostaBusca,
   RespostaIdentidade,
   RespostaPedidos,
   RespostaPerfil,
   RespostaPerfilVisitado,
+  RespostaPessoas,
+  RespostaPublicacao,
   RespostaRelacao,
 } from './tipos';
 
@@ -66,17 +69,18 @@ export function useBuscaDePessoas(prefixo: string) {
   });
 }
 
-export function usePerfilVisitado(arroba: string) {
+export function usePerfilVisitado(arroba: string, enabled = true) {
   const { cliente } = useSessao();
   return useQuery({
     queryKey: ['social', 'perfil', arroba],
     queryFn: () => cliente.requisitar<RespostaPerfilVisitado>(`/social/perfis/${encodeURIComponent(arroba)}`),
+    enabled,
   });
 }
 
 
-/** Seguir/solicitar (POST) e cancelar o pedido (DELETE). Toda resposta, inclusive erro, relê o perfil: o botão
- *  mostra o estado do servidor. */
+/** Seguir/solicitar (POST), cancelar o pedido e deixar de seguir (DELETE). Toda resposta, inclusive erro, relê o
+ *  perfil: o botão mostra o estado do servidor. */
 export function useRelacao(arroba: string) {
   const { cliente } = useSessao();
   const queryClient = useQueryClient();
@@ -90,7 +94,11 @@ export function useRelacao(arroba: string) {
     mutationFn: () => cliente.requisitar<RespostaRelacao>(`${caminho}/pedido`, { metodo: 'DELETE' }),
     onSettled: reler,
   });
-  return { seguir, cancelar };
+  const deixar = useMutation({
+    mutationFn: () => cliente.requisitar<RespostaRelacao>(`${caminho}/seguir`, { metodo: 'DELETE' }),
+    onSettled: reler,
+  });
+  return { seguir, cancelar, deixar };
 }
 
 const CHAVE_PEDIDOS = ['social', 'pedidos'] as const;
@@ -121,5 +129,78 @@ export function useDecidirPedido(arroba: string) {
     mutationFn: (decisao: 'aceitar' | 'recusar') =>
       cliente.requisitar(`/social/pedidos/${encodeURIComponent(arroba)}`, { metodo: 'POST', corpo: { decisao } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_PEDIDOS }),
+  });
+}
+
+// ============================================
+// Ticket 04: audiência, contatos do dono e bloqueio
+// ============================================
+
+export type Contatos = 'seguidores' | 'seguindo' | 'bloqueios';
+
+const chaveDosContatos = (qual: Contatos) => ['social', 'contatos', qual] as const;
+
+/** Seguidores, Seguindo ou Bloqueados de quem está logado. Só do dono: não há lista alheia. */
+export function usePessoas(qual: Contatos) {
+  const { cliente } = useSessao();
+  return useQuery({
+    queryKey: chaveDosContatos(qual),
+    queryFn: () => cliente.requisitar<RespostaPessoas>(`/social/${qual}`),
+    select: (r) => r.pessoas,
+  });
+}
+
+/** Remover seguidor, deixar de seguir ou desbloquear, conforme a lista. */
+export function useDesfazerContato(qual: Contatos) {
+  const { cliente } = useSessao();
+  const queryClient = useQueryClient();
+  const caminho = { seguidores: '/social/seguidores/', seguindo: '/social/perfis/', bloqueios: '/social/bloqueios/' }[qual];
+  return useMutation({
+    mutationFn: (arroba: string) =>
+      cliente.requisitar(`${caminho}${encodeURIComponent(arroba)}${qual === 'seguindo' ? '/seguir' : ''}`, { metodo: 'DELETE' }),
+    onSettled: (_r, _e, arroba) => {
+      void queryClient.invalidateQueries({ queryKey: chaveDosContatos(qual) });
+      void queryClient.invalidateQueries({ queryKey: ['social', 'perfil', arroba] });
+    },
+  });
+}
+
+/** A prévia de publicar, lida de novo a cada abertura da confirmação. */
+export function usePreviaDaPublicacao() {
+  const { cliente } = useSessao();
+  return useQuery({
+    queryKey: ['social', 'publicacao'],
+    queryFn: () => cliente.requisitar<RespostaPublicacao>('/social/identidade/publicacao'),
+    select: (r) => r.pendentes,
+    staleTime: 0,
+  });
+}
+
+/** Fechar ou publicar: a resposta é a identidade nova; seguidores e pedidos mudaram no servidor. */
+export function useMudarAudiencia() {
+  const { cliente } = useSessao();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (corpo: EdicaoIdentidade) =>
+      cliente.requisitar<RespostaIdentidade>('/social/identidade', { metodo: 'PATCH', corpo }),
+    onSuccess: (r) => {
+      queryClient.setQueryData(CHAVE_IDENTIDADE, r);
+      void queryClient.invalidateQueries({ queryKey: chaveDosContatos('seguidores') });
+      void queryClient.invalidateQueries({ queryKey: CHAVE_PEDIDOS });
+    },
+  });
+}
+
+/** Bloquear: o perfil passa a responder como inexistente; sai do cache em vez de ser relido. */
+export function useBloquear(arroba: string) {
+  const { cliente } = useSessao();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => cliente.requisitar(`/social/bloqueios/${encodeURIComponent(arroba)}`, { metodo: 'POST' }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['social', 'perfil', arroba] });
+      void queryClient.invalidateQueries({ queryKey: ['social', 'contatos'] });
+      void queryClient.invalidateQueries({ queryKey: CHAVE_PEDIDOS });
+    },
   });
 }

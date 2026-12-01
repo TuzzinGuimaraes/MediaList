@@ -55,6 +55,9 @@ function rotasDoPerfil(social_ativo: boolean, extra = {}) {
       status: 200,
       corpo: { destaques: [], automaticos: true, total: { conquistas: 0, jogos: 0 } },
     },
+    'GET /social/seguidores': { status: 200, corpo: { pessoas: [] } },
+    'GET /social/seguindo': { status: 200, corpo: { pessoas: [] } },
+    'GET /social/bloqueios': { status: 200, corpo: { pessoas: [] } },
     ...extra,
   };
 }
@@ -278,7 +281,7 @@ describe('seguir e solicitar no Perfil de visitante (ticket 03)', () => {
     });
   }
 
-  it('segue o público na hora e mostra Seguindo, sem deixar de seguir', async () => {
+  it('segue o público na hora e mostra Seguindo', async () => {
     const api = simularFetch(
       rotasDaRelacao('publico', 'nenhuma', (estado) => ({
         'POST /social/perfis/bruno/seguir': () => {
@@ -293,7 +296,7 @@ describe('seguir e solicitar no Perfil de visitante (ticket 03)', () => {
 
     expect(await screen.findByText('Seguindo')).toBeOnTheScreen();
     expect(api.para('POST /social/perfis/bruno/seguir')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /Seguir|Deixar/ })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Seguir' })).not.toBeOnTheScreen();
   });
 
   it('solicita o privado, mostra Solicitado e cancela', async () => {
@@ -417,5 +420,160 @@ describe('pedidos em Notícias → Notificações (ticket 03)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Recusar Carla' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido não está mais pendente.');
+  });
+});
+
+
+describe('Privacidade no Perfil (ticket 04)', () => {
+  const pessoa = (arroba: string, nome: string) => ({ arroba, nome_exibicao: nome });
+
+  it('separa a privacidade do perfil, do Item e da atividade', async () => {
+    simularFetch(rotasDoPerfil(true, { 'GET /social/identidade': { status: 200, corpo: { identidade: identidadeAna } } }));
+
+    await abrirPerfil();
+
+    expect(await screen.findByText(/O perfil decide quem vê sua Lista/)).toHaveTextContent(
+      /Item marcado como privado.*ocultar uma entrada/,
+    );
+  });
+
+  it('fechar mantém só quem o dono marca, com ninguém marcado de início', async () => {
+    const identidade = { ...identidadeAna };
+    const api = simularFetch(
+      rotasDoPerfil(true, {
+        'GET /social/identidade': () => ({ status: 200, corpo: { identidade } }),
+        'GET /social/seguidores': { status: 200, corpo: { pessoas: [pessoa('bruno', 'Bruno'), pessoa('carla', 'Carla')] } },
+        'PATCH /social/identidade': ({ corpo }: { corpo: { visibilidade: 'privado' } }) => {
+          identidade.visibilidade = corpo.visibilidade;
+          return { status: 200, corpo: { identidade } };
+        },
+      }),
+    );
+
+    await abrirPerfil();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tornar privado' }));
+
+    expect(await screen.findByText(/Os outros perdem o acesso agora/)).toBeOnTheScreen();
+    const bruno = await screen.findByRole('checkbox', { name: 'Bruno, @bruno' });
+    expect(bruno).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Carla, @carla' })).not.toBeChecked();
+    await fireEvent.press(bruno);
+    const botoes = screen.getAllByRole('button', { name: 'Tornar privado' });
+    await fireEvent.press(botoes[botoes.length - 1]);
+
+    expect(await screen.findByRole('button', { name: 'Tornar público' })).toBeOnTheScreen();
+    expect(api.para('PATCH /social/identidade')[0].corpo).toEqual({ visibilidade: 'privado', manter: ['bruno'] });
+  });
+
+  it('publicar mostra quantos pedidos viram seguidores e, se o número mudou, pede nova confirmação', async () => {
+    const identidade: Identidade = { ...identidadeAna, visibilidade: 'privado' };
+    const previa = { pendentes: 2 };
+    const api = simularFetch(
+      rotasDoPerfil(true, {
+        'GET /social/identidade': { status: 200, corpo: { identidade } },
+        'GET /social/identidade/publicacao': () => ({ status: 200, corpo: { ...previa } }),
+        'PATCH /social/identidade': ({ corpo }: { corpo: { pendentes_vistos: number } }) =>
+          corpo.pendentes_vistos === previa.pendentes
+            ? { status: 200, corpo: { identidade: { ...identidade, visibilidade: 'publico' } } }
+            : erro(409, 'conflito', 'Os pedidos pendentes mudaram. Confirme de novo.'),
+      }),
+    );
+
+    await abrirPerfil();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tornar público' }));
+    expect(await screen.findByText(/2 pedidos pendentes viram seguidores a partir de agora/)).toHaveTextContent(
+      /Nada do que você registrou enquanto o perfil era privado fica público/,
+    );
+    previa.pendentes = 3;
+    const confirmar = () => screen.getAllByRole('button', { name: 'Tornar público' }).at(-1)!;
+    await fireEvent.press(confirmar());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Os pedidos pendentes mudaram\./);
+    expect(await screen.findByText(/3 pedidos pendentes viram seguidores/)).toBeOnTheScreen();
+    await fireEvent.press(confirmar());
+
+    expect(await screen.findByRole('button', { name: 'Tornar privado' })).toBeOnTheScreen();
+    expect(api.para('PATCH /social/identidade').map((c) => c.corpo)).toEqual([
+      { visibilidade: 'publico', pendentes_vistos: 2 },
+      { visibilidade: 'publico', pendentes_vistos: 3 },
+    ]);
+  });
+
+  it('remove seguidor, deixa de seguir e desbloqueia pelas listas do dono', async () => {
+    const listas = {
+      seguidores: [pessoa('bruno', 'Bruno')],
+      seguindo: [pessoa('carla', 'Carla')],
+      bloqueios: [pessoa('davi', 'Davi')],
+    };
+    const tirar = (qual: keyof typeof listas) => () => {
+      listas[qual] = [];
+      return { status: 200, corpo: { mensagem: 'ok' } };
+    };
+    const api = simularFetch(
+      rotasDoPerfil(true, {
+        'GET /social/identidade': { status: 200, corpo: { identidade: identidadeAna } },
+        'GET /social/seguidores': () => ({ status: 200, corpo: { pessoas: listas.seguidores } }),
+        'GET /social/seguindo': () => ({ status: 200, corpo: { pessoas: listas.seguindo } }),
+        'GET /social/bloqueios': () => ({ status: 200, corpo: { pessoas: listas.bloqueios } }),
+        'DELETE /social/seguidores/bruno': tirar('seguidores'),
+        'DELETE /social/perfis/carla/seguir': tirar('seguindo'),
+        'DELETE /social/bloqueios/davi': tirar('bloqueios'),
+      }),
+    );
+
+    await abrirPerfil();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remover @bruno' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Deixar de seguir @carla' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Desbloquear @davi' }));
+
+    expect(await screen.findByText('Ninguém segue você.')).toBeOnTheScreen();
+    expect(await screen.findByText('Você não segue ninguém.')).toBeOnTheScreen();
+    expect(await screen.findByText('Ninguém bloqueado.')).toBeOnTheScreen();
+    expect(api.para('DELETE /social/seguidores/bruno')).toHaveLength(1);
+    expect(api.para('DELETE /social/perfis/carla/seguir')).toHaveLength(1);
+    expect(api.para('DELETE /social/bloqueios/davi')).toHaveLength(1);
+  });
+});
+
+describe('deixar de seguir e bloquear no Perfil de visitante (ticket 04)', () => {
+  it('Seguindo tem Deixar de seguir, e o botão volta a Seguir', async () => {
+    let relacao: RespostaPerfilVisitado['perfil']['relacao'] = 'seguindo';
+    const api = simularFetch(
+      rotasDoPerfil(false, {
+        'GET /social/perfis/bruno': () => visitado({ perfil: { ...visitado().corpo.perfil, relacao } }),
+        'DELETE /social/perfis/bruno/seguir': () => {
+          relacao = 'nenhuma';
+          return { status: 200, corpo: { relacao: 'nenhuma' } };
+        },
+      }),
+    );
+    await abrirLogado('/u/bruno');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Deixar de seguir' }));
+
+    expect(await screen.findByRole('button', { name: 'Seguir' })).toBeOnTheScreen();
+    expect(api.para('DELETE /social/perfis/bruno/seguir')).toHaveLength(1);
+  });
+
+  it('bloquear pede confirmação; cancelar não bloqueia e confirmar troca o perfil pelo aviso', async () => {
+    const api = simularFetch(
+      rotasDoPerfil(false, {
+        'GET /social/perfis/bruno': visitado(),
+        'POST /social/bloqueios/bruno': { status: 200, corpo: { mensagem: 'Perfil bloqueado' } },
+      }),
+    );
+    await abrirLogado('/u/bruno');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear' }));
+    expect(await screen.findByText(/Desbloquear depois não refaz os vínculos/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(api.para('POST /social/bloqueios/bruno')).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bloquear' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear @bruno' }));
+
+    expect(await screen.findByText(/Você bloqueou @bruno\./)).toBeOnTheScreen();
+    expect(screen.queryByText('Frieren')).not.toBeOnTheScreen();
+    expect(api.para('POST /social/bloqueios/bruno')).toHaveLength(1);
   });
 });
