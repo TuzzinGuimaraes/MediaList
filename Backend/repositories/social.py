@@ -76,3 +76,90 @@ def lista_visivel(id_usuario: str) -> list[dict[str, Any]]:
         (id_usuario,),
     )
     return sorted(linhas, key=lambda linha: (linha['titulo'].casefold(), linha['id_midia']))
+
+
+
+# ============================================
+# Vínculos (ticket 03): uma linha por par em `vinculos`
+# ============================================
+
+#: Do estado da linha para a relação que o visitante vê. Recusado vira `nenhuma`: a recusa não é anunciada.
+RELACAO = {'aceito': 'seguindo', 'pendente': 'solicitado'}
+
+
+def relacao(id_visitante: str, id_dono: str) -> str:
+    linha = banco.consultar_um('SELECT estado FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s',
+                               (id_visitante, id_dono))
+    return RELACAO.get(linha and linha['estado'], 'nenhuma')
+
+
+def acesso(id_visitante: str, id_dono: str, visibilidade: str) -> tuple[str, bool]:
+    """A regra de acesso à Lista do perfil: (relação do visitante, se vê a Lista atual não privada).
+
+    Vê o dono, qualquer um no público e, no privado, só quem tem o pedido aceito.
+    """
+    rel = relacao(id_visitante, id_dono)
+    return rel, id_visitante == id_dono or visibilidade == 'publico' or rel == 'seguindo'
+
+
+def seguir(id_seguidor: str, id_seguido: str, publico: bool) -> str | None:
+    """Seguir (público, aceito na hora) ou solicitar (privado, pendente). Devolve o estado da linha.
+
+    O par é a chave: pedidos repetidos ou concorrentes caem numa linha só. Uma recusa só é refeita depois
+    de sete dias, reaproveitando a linha; antes, devolve `recusado`. Seguir a si mesmo: `banco.Integridade`.
+    """
+    estado = 'aceito' if publico else 'pendente'
+    linha = banco.consultar_um(
+        """
+        INSERT INTO vinculos AS v (id_seguidor, id_seguido, estado, aceito_em)
+        VALUES (%(seguidor)s, %(seguido)s, %(estado)s, CASE WHEN %(estado)s = 'aceito' THEN now() END)
+        ON CONFLICT ON CONSTRAINT pk_vinculos DO UPDATE
+            SET estado = EXCLUDED.estado, pedido_em = now(), aceito_em = EXCLUDED.aceito_em, recusado_em = NULL
+            WHERE v.estado = 'recusado' AND v.recusado_em <= now() - interval '7 days'
+        RETURNING estado
+        """,
+        {'seguidor': id_seguidor, 'seguido': id_seguido, 'estado': estado},
+    )
+    if linha:
+        return linha['estado']
+    # Conflito sem atualização: a linha já existia (ou um pedido concorrente acabou de gravá-la). Consulta
+    # separada para ver a linha confirmada pelo outro.
+    existente = banco.consultar_um('SELECT estado FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s',
+                                   (id_seguidor, id_seguido))
+    return existente and existente['estado']
+
+
+def cancelar(id_seguidor: str, id_seguido: str) -> bool:
+    """Apaga o pedido ainda pendente (sem espera para um novo). False se não havia."""
+    return banco.executar("DELETE FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s AND estado = 'pendente'",
+                          (id_seguidor, id_seguido)) > 0
+
+
+def pedidos_recebidos(id_seguido: str) -> list[dict[str, Any]]:
+    """Os pedidos pendentes para o perfil, de contas ativas, do mais recente ao mais antigo."""
+    return banco.consultar(
+        f"""
+        SELECT i.arroba, i.nome_exibicao, v.pedido_em
+        FROM vinculos v JOIN identidades_sociais i ON i.id_usuario = v.id_seguidor {_ATIVA}
+        WHERE v.id_seguido = %s AND v.estado = 'pendente'
+        ORDER BY v.pedido_em DESC, i.arroba
+        """,
+        (id_seguido,),
+    )
+
+
+def decidir(id_seguido: str, arroba_seguidor: str, aceitar: bool) -> bool:
+    """Aceitar (o acesso começa agora) ou recusar o pedido pendente. Só o destinatário: o `id_seguido`
+    é de quem está logado. False se o pedido não está mais pendente."""
+    return banco.executar(
+        """
+        UPDATE vinculos v
+        SET estado = CASE WHEN %(aceitar)s THEN 'aceito' ELSE 'recusado' END,
+            aceito_em = CASE WHEN %(aceitar)s THEN now() END,
+            recusado_em = CASE WHEN %(aceitar)s THEN NULL ELSE now() END
+        FROM identidades_sociais i
+        WHERE i.id_usuario = v.id_seguidor AND i.arroba = %(arroba)s
+          AND v.id_seguido = %(seguido)s AND v.estado = 'pendente'
+        """,
+        {'aceitar': aceitar, 'arroba': arroba_seguidor, 'seguido': id_seguido},
+    ) > 0

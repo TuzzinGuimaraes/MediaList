@@ -1,5 +1,6 @@
 """
-Blueprint social (spec `perfil-social`, ticket 01): adesão à identidade, busca por @ e Perfil de visitante.
+Blueprint social (spec `perfil-social`, tickets 01 e 03): adesão à identidade, busca por @, Perfil de visitante,
+seguir/solicitar e os pedidos recebidos.
 
 Tudo exige login. Com `config.SOCIAL_ATIVO` desligado, toda rota daqui responde 404. A leitura do
 visitante é própria (`repositories.social`): nada da rota ou da consulta do dono, nenhum campo para o
@@ -13,16 +14,19 @@ from spectree import Response
 
 import config
 from banco import Conflito
-from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, contrato, resposta_erro
+from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
 from repositories import social
 from schemas.social import (
     PADRAO_ARROBA,
     ConsultaBusca,
+    Decisao,
     EdicaoIdentidade,
     NovaIdentidade,
     RespostaBusca,
     RespostaIdentidade,
+    RespostaPedidos,
     RespostaPerfilVisitado,
+    RespostaRelacao,
     normalizar_arroba,
 )
 
@@ -31,6 +35,10 @@ social_bp = Blueprint('social', __name__)
 ERRO_ARROBA_EM_USO = 'Esse @ já está em uso. Escolha outro.'
 ERRO_JA_ADERIU = 'A conta já tem identidade social; o @ não muda'
 ERRO_SEM_IDENTIDADE = 'A conta ainda não tem identidade social'
+ERRO_SEGUIR_SEM_IDENTIDADE = 'Crie sua identidade social no Perfil para seguir pessoas.'
+#: Recusa recente: texto neutro, a recusa não é anunciada.
+ERRO_SOLICITAR_AGORA = 'Não é possível solicitar acesso agora.'
+ERRO_NAO_PENDENTE = 'Este pedido não está mais pendente.'
 #: O mesmo para @ inexistente, de conta sem identidade e de conta desativada.
 ERRO_PERFIL = 'Perfil não encontrado'
 #: A restrição do @ único; a da conta já aderida é a chave primária.
@@ -106,11 +114,79 @@ def buscar(query: ConsultaBusca):
     tags=['social'], security=AUTENTICADO,
 )
 def obter_perfil(arroba):
-    """Perfil pelo @: a identidade mínima sempre; no público, os Itens não privados da Lista."""
-    arroba = normalizar_arroba(arroba)
-    dono = social.por_arroba(arroba) if re.fullmatch(PADRAO_ARROBA, arroba) else None
+    """Perfil pelo @: a identidade mínima e a relação do visitante sempre; a Lista atual não privada só para
+    quem tem acesso (`social.acesso`)."""
+    dono = _perfil_alvo(arroba)
     if not dono:
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
     id_dono = dono.pop('id_usuario')
-    lista = social.lista_visivel(id_dono) if dono['visibilidade'] == 'publico' else None
-    return {'perfil': {**dono, 'proprio': id_dono == get_jwt_identity()}, 'lista': lista}
+    relacao, ve_a_lista = social.acesso(get_jwt_identity(), id_dono, dono['visibilidade'])
+    lista = social.lista_visivel(id_dono) if ve_a_lista else None
+    return {'perfil': {**dono, 'proprio': id_dono == get_jwt_identity(), 'relacao': relacao}, 'lista': lista}
+
+
+def _perfil_alvo(arroba):
+    """A identidade ativa do @ (com `id_usuario`), ou None."""
+    arroba = normalizar_arroba(arroba)
+    return social.por_arroba(arroba) if re.fullmatch(PADRAO_ARROBA, arroba) else None
+
+
+@social_bp.route('/perfis/<arroba>/seguir', methods=['POST'])
+@jwt_required()
+@contrato.validate(
+    resp=Response(HTTP_200=RespostaRelacao, HTTP_400=Erro, HTTP_404=Erro, HTTP_409=Erro, **ERROS_AUTENTICADA),
+    tags=['social'], security=AUTENTICADO,
+)
+def seguir(arroba):
+    """Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.
+
+    Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.
+    """
+    id_visitante = get_jwt_identity()
+    alvo = _perfil_alvo(arroba)
+    if not alvo:
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
+    if not social.da_conta(id_visitante):
+        return resposta_erro(403, CodigoErro.ACESSO_NEGADO, ERRO_SEGUIR_SEM_IDENTIDADE)
+    estado = social.seguir(id_visitante, alvo['id_usuario'], alvo['visibilidade'] == 'publico')
+    if estado not in social.RELACAO:
+        return resposta_erro(409, CodigoErro.CONFLITO, ERRO_SOLICITAR_AGORA)
+    return {'relacao': social.RELACAO[estado]}
+
+
+@social_bp.route('/perfis/<arroba>/pedido', methods=['DELETE'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=RespostaRelacao, HTTP_404=Erro, **ERROS_AUTENTICADA), tags=['social'],
+                   security=AUTENTICADO)
+def cancelar_pedido(arroba):
+    """O solicitante cancela o pedido pendente; pode pedir de novo na hora. Sem pedido pendente: 404."""
+    alvo = _perfil_alvo(arroba)
+    if not alvo or not social.cancelar(get_jwt_identity(), alvo['id_usuario']):
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_PENDENTE)
+    return {'relacao': 'nenhuma'}
+
+
+@social_bp.route('/pedidos', methods=['GET'])
+@jwt_required()
+@contrato.validate(resp=Response(HTTP_200=RespostaPedidos, **ERROS_AUTENTICADA), tags=['social'],
+                   security=AUTENTICADO)
+def listar_pedidos():
+    """Os pedidos pendentes para seguir quem está logado. Não são Notificações: marcar lidas não os resolve."""
+    return {'pedidos': social.pedidos_recebidos(get_jwt_identity())}
+
+
+@social_bp.route('/pedidos/<arroba>', methods=['POST'])
+@jwt_required()
+@contrato.validate(
+    resp=Response(HTTP_200=Mensagem, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
+    tags=['social'], security=AUTENTICADO,
+)
+def decidir_pedido(arroba, json: Decisao):
+    """Aceitar ou recusar o pedido de `arroba`. Só o destinatário; sem aviso a ninguém.
+
+    Cancelado, já decidido ou de outra pessoa: 404.
+    """
+    aceitar = json.decisao == 'aceitar'
+    if not social.decidir(get_jwt_identity(), normalizar_arroba(arroba), aceitar):
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_PENDENTE)
+    return {'mensagem': 'Pedido aceito' if aceitar else 'Pedido recusado'}
