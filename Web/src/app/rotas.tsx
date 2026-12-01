@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 
 import { Casca } from '../layout/Casca';
+import { Atividade } from '../paginas/Atividade';
 import { Entrar } from '../paginas/Entrar';
 import { Admin } from '../paginas/admin/Admin';
 import { Explorar } from '../paginas/explorar/Explorar';
@@ -130,6 +131,7 @@ const noticia = createRoute({ getParentRoute: () => autenticado, path: '/noticia
 const perfil = createRoute({ getParentRoute: () => autenticado, path: '/perfil', component: Perfil });
 /** Perfil de visitante pelo @ (spec perfil-social): sem sessão, a guarda leva ao login e volta aqui. */
 const perfilVisitante = createRoute({ getParentRoute: () => autenticado, path: '/u/$arroba', component: PerfilVisitante });
+const atividade = createRoute({ getParentRoute: () => autenticado, path: '/perfil/atividade', component: Atividade });
 
 /** Guarda de admin (`nivel_acesso`, ADR 0012): quem não é admin volta ao Início. */
 const admin = createRoute({
@@ -145,7 +147,7 @@ const admin = createRoute({
 const arvore = raiz.addChildren([
   entrar,
   registro,
-  autenticado.addChildren([inicio, explorar, temporada, lista, midia, noticias, noticia, perfil, perfilVisitante, admin]),
+  autenticado.addChildren([inicio, explorar, temporada, lista, midia, noticias, noticia, perfil, atividade, perfilVisitante, admin]),
 ]);
 
 export function criarRoteador(contexto: ContextoRotas, historico?: RouterHistory) {

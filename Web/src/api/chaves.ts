@@ -72,6 +72,10 @@ export const chaves = {
   },
   /** GET /ping: se o social está ligado, antes do login (cadastro). */
   ping: ['ping'] as const,
+  /** O histórico próprio (GET /atividade?escopo=eu), página a página. */
+  atividade: {
+    minha: ['atividade', 'eu'] as const,
+  },
   notificacoes: ['notificacoes'] as const,
   /** GET /integracoes: as plataformas e as contas conectadas. */
   integracoes: ['integracoes'] as const,

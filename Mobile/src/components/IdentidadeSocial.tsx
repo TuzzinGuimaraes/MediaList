@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { mensagemDeErro } from '@/api/erros';
-import { useBuscaDePessoas, useGravarIdentidade, useIdentidade, useSocialAtivo } from '@/api/social';
+import { useBuscaDePessoas, useGravarIdentidade, useIdentidade } from '@/api/social';
 import type { Identidade } from '@/api/tipos';
 import {
   AUDIENCIAS,
@@ -51,10 +51,8 @@ export function EscolhaDeAudiencia({ valor, escolher }: { valor: Visibilidade; e
   );
 }
 
-/** A seção inteira; some com o social desligado no servidor. */
+/** A seção inteira; o Perfil só a mostra com o social ligado no servidor (`useSocialAtivo`). */
 export function IdentidadeSocial() {
-  const ativo = useSocialAtivo();
-  if (!ativo) return null;
   return (
     <Secao titulo={TEXTOS_SOCIAIS.secao}>
       <Conteudo />

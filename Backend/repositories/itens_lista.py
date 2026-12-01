@@ -155,7 +155,9 @@ class ItensLista:
         """O Item com o Tipo e o total da Mídia, para dono e validação.
 
         `progresso_total_padrao` vem da Mídia, não da cópia no Item: é ele que
-        decide Concluído.
+        decide Concluído. Numa transação, o Item fica travado até o fim dela
+        (`FOR UPDATE`): escritas concorrentes do mesmo Item partem do estado
+        confirmado pela anterior (Atividade, `dominio.atividade`).
         """
         return self._db.consultar_um(
             f"""
@@ -169,6 +171,7 @@ class ItensLista:
             JOIN tipo_midia tm ON tm.id_tipo = m.id_tipo
             {joins_das_filhas('m')}
             WHERE lu.id_lista = %s
+            FOR UPDATE OF lu
             """,
             (id_lista,),
         )

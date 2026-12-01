@@ -38,6 +38,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atividade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Histórico próprio (Só eu), 20 por página, do registro mais recente; empates pelo id. */
+        get: operations["get__api_atividade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atividade/{id_atividade}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ocultar (`oculta: true`) ou reexibir uma entrada própria. De outro autor, 404. */
+        put: operations["put__api_atividade_{id_atividade}"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/esqueci-senha": {
         parameters: {
             query?: never;
@@ -1458,6 +1492,24 @@ export interface components {
              */
             tipo?: ("anime" | "manga" | "jogo") | null;
         };
+        /**
+         * ConsultaHistorico
+         * @description `?escopo=eu&cursor=`: o histórico próprio, 20 por página.
+         */
+        ConsultaHistorico: {
+            /**
+             * Cursor
+             * @description O `proximo` da página anterior
+             * @default null
+             */
+            cursor?: string | null;
+            /**
+             * Escopo
+             * @description Só eu; Todos é do Início social
+             * @constant
+             */
+            escopo: "eu";
+        };
         /** ConsultaLista */
         ConsultaLista: {
             /**
@@ -2033,6 +2085,11 @@ export interface components {
             /** Senha Atual */
             senha_atual: string;
         };
+        /** EdicaoHistorico */
+        EdicaoHistorico: {
+            /** Oculta */
+            oculta: boolean;
+        };
         /**
          * EdicaoIdentidade
          * @description Só o nome muda; o @ é estável.
@@ -2094,6 +2151,65 @@ export interface components {
              * @default null
              */
             total_rewatches?: number | null;
+        };
+        /**
+         * EntradaHistorico
+         * @description Uma mudança confirmada na Lista: adição, mudança de estado, avanço ou conclusão.
+         */
+        EntradaHistorico: {
+            /**
+             * Atualizado Em
+             * Format: date-time
+             * @description Último avanço agrupado na entrada
+             */
+            atualizado_em: string;
+            /** Id Atividade */
+            id_atividade: string;
+            /** Id Lista */
+            id_lista: string;
+            /** Id Midia */
+            id_midia: string;
+            /**
+             * Oculta
+             * @description Ocultada pelo dono: só ele a vê ("Só você")
+             */
+            oculta: boolean;
+            /** Poster Url */
+            poster_url: string | null;
+            /**
+             * Progresso De
+             * @description Avanço e conclusão: o Progresso antes
+             */
+            progresso_de: number | null;
+            /**
+             * Progresso Para
+             * @description Avanço, conclusão e adição: o Progresso depois; nulo em jogo
+             */
+            progresso_para: number | null;
+            /**
+             * Registrado Em
+             * Format: date-time
+             * @description Quando a mudança foi registrada, não quando foi consumida
+             */
+            registrado_em: string;
+            /**
+             * Status Consumo
+             * @description O Rótulo de estado depois da mudança
+             * @enum {string}
+             */
+            status_consumo: "planejado" | "assistindo" | "lendo" | "na_fila" | "jogando" | "pausado" | "abandonado" | "completo" | "lido" | "zerado" | "platinado";
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "adicao" | "estado" | "avanco" | "conclusao";
+            /**
+             * Tipo Midia
+             * @enum {string}
+             */
+            tipo_midia: "anime" | "manga" | "jogo";
+            /** Titulo */
+            titulo: string;
         };
         /**
          * EpisodioDoCalendario
@@ -3092,7 +3208,7 @@ export interface components {
             nota_media_usuario: number | null;
             /**
              * Social Ativo
-             * @description Perfil social ligado no servidor; desligado, o cliente esconde o social
+             * @description Perfil social (identidade, busca, Atividade) ligado no servidor (`SOCIAL_ATIVO`); desligado, o cliente esconde o social
              */
             social_ativo: boolean;
             /** Total Animes */
@@ -3347,6 +3463,19 @@ export interface components {
         RespostaGeneros: {
             /** Generos */
             generos: components["schemas"]["Genero"][];
+        };
+        /** RespostaHistorico */
+        RespostaHistorico: {
+            /**
+             * Itens
+             * @description Da mais recente; empates pelo id
+             */
+            itens: components["schemas"]["EntradaHistorico"][];
+            /**
+             * Proximo
+             * @description Cursor da página seguinte; nulo na última
+             */
+            proximo: string | null;
         };
         /** RespostaIdentidade */
         RespostaIdentidade: {
@@ -3906,6 +4035,147 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_atividade: {
+        parameters: {
+            query: {
+                /** @description Só eu; Todos é do Início social */
+                escopo: "eu";
+                /** @description O `proximo` da página anterior */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaHistorico"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "put__api_atividade_{id_atividade}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_atividade: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoHistorico"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

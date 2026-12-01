@@ -1,0 +1,41 @@
+import { fraseDaAtividade, quandoRegistrou } from './historico';
+import type { EntradaHistorico } from './tipos';
+
+function entrada(extra: Partial<EntradaHistorico>): EntradaHistorico {
+  return {
+    id_atividade: 'A1',
+    tipo: 'adicao',
+    status_consumo: 'assistindo',
+    progresso_de: null,
+    progresso_para: 0,
+    oculta: false,
+    registrado_em: '2026-12-01T14:05:00',
+    atualizado_em: '2026-12-01T14:05:00',
+    id_lista: 'L1',
+    id_midia: 'M1',
+    tipo_midia: 'anime',
+    titulo: 'Frieren',
+    poster_url: null,
+    ...extra,
+  };
+}
+
+describe('fraseDaAtividade', () => {
+  it.each<[Partial<EntradaHistorico>, string]>([
+    [{}, 'Adicionou como Em progresso'],
+    [{ progresso_para: 3 }, 'Adicionou como Em progresso, no episódio 3'],
+    [{ tipo_midia: 'jogo', status_consumo: 'zerado', progresso_para: null }, 'Adicionou como Concluído'],
+    [{ tipo: 'avanco', progresso_de: 3, progresso_para: 6 }, 'Avançou do episódio 3 ao 6'],
+    [{ tipo: 'avanco', tipo_midia: 'manga', status_consumo: 'lendo', progresso_de: 0, progresso_para: 1 }, 'Avançou do capítulo 0 ao 1'],
+    [{ tipo: 'conclusao', status_consumo: 'completo', progresso_de: 11, progresso_para: 12 }, 'Concluiu'],
+    [{ tipo: 'estado', status_consumo: 'pausado', progresso_para: null }, 'Mudou para Pausado'],
+  ])('%j', (extra, frase) => {
+    expect(fraseDaAtividade(entrada(extra))).toBe(frase);
+  });
+});
+
+describe('quandoRegistrou', () => {
+  it('dia e hora no relógio do aparelho', () => {
+    expect(quandoRegistrou('2026-12-01T14:05:00')).toBe('01/12/2026 às 14:05');
+  });
+});

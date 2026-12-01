@@ -1,6 +1,8 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { useSocialAtivo } from '@/api/social';
 import { usePermissoes, useUsuarioAtual } from '@/api/usuario';
 import { useSessao } from '@/auth/SessaoContext';
 import { AvisosPerfil } from '@/components/AvisosPerfil';
@@ -22,6 +24,7 @@ const textos = {
   nivel: 'Nível de acesso',
   sair: 'Sair',
   tema: 'Tema',
+  atividade: 'Ver minha atividade',
 };
 
 const TEMAS: { valor: PreferenciaTema; titulo: string }[] = [
@@ -76,6 +79,8 @@ export default function Perfil() {
   const { sair } = useSessao();
   const usuario = useUsuarioAtual();
   const permissoes = usePermissoes();
+  const socialAtivo = useSocialAtivo();
+  const router = useRouter();
   const [saindo, setSaindo] = useState(false);
 
   const botaoSair = (
@@ -115,7 +120,12 @@ export default function Perfil() {
         <Linha rotulo={textos.email} valor={usuario.data.email} />
         <Linha rotulo={textos.nivel} valor={rotuloNivelAcesso(permissoes.data.nivel_acesso)} />
       </View>
-      <IdentidadeSocial />
+      {socialAtivo ? (
+        <>
+          <IdentidadeSocial />
+          <Botao titulo={textos.atividade} variante="secundario" onPress={() => router.push('/atividade')} />
+        </>
+      ) : null}
       <SeletorTema />
       <AvisosPerfil />
       <EstatisticasPerfil />

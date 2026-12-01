@@ -876,6 +876,35 @@
         "title": "ConsultaGeneros",
         "type": "object"
       },
+      "ConsultaHistorico": {
+        "description": "`?escopo=eu&cursor=`: o histórico próprio, 20 por página.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "O `proximo` da página anterior",
+            "title": "Cursor"
+          },
+          "escopo": {
+            "const": "eu",
+            "description": "Só eu; Todos é do Início social",
+            "title": "Escopo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "escopo"
+        ],
+        "title": "ConsultaHistorico",
+        "type": "object"
+      },
       "ConsultaLista": {
         "properties": {
           "status_consumo": {
@@ -2234,6 +2263,19 @@
         "title": "CorpoTrocarSenha",
         "type": "object"
       },
+      "EdicaoHistorico": {
+        "properties": {
+          "oculta": {
+            "title": "Oculta",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "oculta"
+        ],
+        "title": "EdicaoHistorico",
+        "type": "object"
+      },
       "EdicaoIdentidade": {
         "description": "Só o nome muda; o @ é estável.",
         "properties": {
@@ -2370,6 +2412,133 @@
           }
         },
         "title": "EdicaoItemLista",
+        "type": "object"
+      },
+      "EntradaHistorico": {
+        "description": "Uma mudança confirmada na Lista: adição, mudança de estado, avanço ou conclusão.",
+        "properties": {
+          "atualizado_em": {
+            "description": "Último avanço agrupado na entrada",
+            "format": "date-time",
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "id_atividade": {
+            "title": "Id Atividade",
+            "type": "string"
+          },
+          "id_lista": {
+            "title": "Id Lista",
+            "type": "string"
+          },
+          "id_midia": {
+            "title": "Id Midia",
+            "type": "string"
+          },
+          "oculta": {
+            "description": "Ocultada pelo dono: só ele a vê (\"Só você\")",
+            "title": "Oculta",
+            "type": "boolean"
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Url"
+          },
+          "progresso_de": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Avanço e conclusão: o Progresso antes",
+            "title": "Progresso De"
+          },
+          "progresso_para": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Avanço, conclusão e adição: o Progresso depois; nulo em jogo",
+            "title": "Progresso Para"
+          },
+          "registrado_em": {
+            "description": "Quando a mudança foi registrada, não quando foi consumida",
+            "format": "date-time",
+            "title": "Registrado Em",
+            "type": "string"
+          },
+          "status_consumo": {
+            "description": "O Rótulo de estado depois da mudança",
+            "enum": [
+              "planejado",
+              "assistindo",
+              "lendo",
+              "na_fila",
+              "jogando",
+              "pausado",
+              "abandonado",
+              "completo",
+              "lido",
+              "zerado",
+              "platinado"
+            ],
+            "title": "Status Consumo",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "adicao",
+              "estado",
+              "avanco",
+              "conclusao"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tipo_midia": {
+            "enum": [
+              "anime",
+              "manga",
+              "jogo"
+            ],
+            "title": "Tipo Midia",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id_atividade",
+          "tipo",
+          "status_consumo",
+          "progresso_de",
+          "progresso_para",
+          "oculta",
+          "registrado_em",
+          "atualizado_em",
+          "id_lista",
+          "id_midia",
+          "tipo_midia",
+          "titulo",
+          "poster_url"
+        ],
+        "title": "EntradaHistorico",
         "type": "object"
       },
       "EpisodioDoCalendario": {
@@ -5515,7 +5684,7 @@
             "title": "Nota Media Usuario"
           },
           "social_ativo": {
-            "description": "Perfil social ligado no servidor; desligado, o cliente esconde o social",
+            "description": "Perfil social (identidade, busca, Atividade) ligado no servidor (`SOCIAL_ATIVO`); desligado, o cliente esconde o social",
             "title": "Social Ativo",
             "type": "boolean"
           },
@@ -6079,6 +6248,36 @@
           "generos"
         ],
         "title": "RespostaGeneros",
+        "type": "object"
+      },
+      "RespostaHistorico": {
+        "properties": {
+          "itens": {
+            "description": "Da mais recente; empates pelo id",
+            "items": {
+              "$ref": "#/components/schemas/EntradaHistorico"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "proximo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cursor da página seguinte; nulo na última",
+            "title": "Proximo"
+          }
+        },
+        "required": [
+          "itens",
+          "proximo"
+        ],
+        "title": "RespostaHistorico",
         "type": "object"
       },
       "RespostaIdentidade": {
@@ -7696,6 +7895,214 @@
         "summary": "Desfazer um vínculo: os Itens já gravados ficam; a próxima importação volta a dar Não encontrado.",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/atividade": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_atividade",
+        "parameters": [
+          {
+            "description": "Só eu; Todos é do Início social",
+            "in": "query",
+            "name": "escopo",
+            "required": true,
+            "schema": {
+              "const": "eu",
+              "description": "Só eu; Todos é do Início social",
+              "title": "Escopo",
+              "type": "string"
+            }
+          },
+          {
+            "description": "O `proximo` da página anterior",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "O `proximo` da página anterior",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaHistorico"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Histórico próprio (Só eu), 20 por página, do registro mais recente; empates pelo id.",
+        "tags": [
+          "atividade"
+        ]
+      }
+    },
+    "/api/atividade/{id_atividade}": {
+      "put": {
+        "description": "",
+        "operationId": "put__api_atividade_{id_atividade}",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "id_atividade",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoHistorico"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ocultar (`oculta: true`) ou reexibir uma entrada própria. De outro autor, 404.",
+        "tags": [
+          "atividade"
         ]
       }
     },
@@ -13927,6 +14334,9 @@
     },
     {
       "name": "social"
+    },
+    {
+      "name": "atividade"
     },
     {
       "name": "utils"

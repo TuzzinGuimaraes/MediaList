@@ -33,9 +33,12 @@ export type RespostaMe = Esquemas['RespostaMe'];
 export type RespostaPermissoes = Esquemas['RespostaPermissoes'];
 /** GET /usuario/estatisticas: uma linha por Tipo de mídia presente na Lista pessoal. */
 export type RespostaEstatisticas = Esquemas['RespostaEstatisticas'];
-
-/** GET /usuario/perfil: o app só lê `social_ativo` (o resto vem do /auth/me). */
+/** GET /usuario/perfil: o Perfil com `social_ativo`, a flag dos recursos sociais no servidor. */
 export type RespostaPerfil = Esquemas['RespostaPerfil'];
+/** GET /atividade?escopo=eu: o histórico próprio, 20 por página, com o cursor da seguinte. */
+export type RespostaHistorico = Esquemas['RespostaHistorico'];
+export type EntradaHistorico = Esquemas['EntradaHistorico'];
+
 /** GET /ping: `social_ativo` antes do login, para o cadastro. */
 export type Ping = Esquemas['Ping'];
 

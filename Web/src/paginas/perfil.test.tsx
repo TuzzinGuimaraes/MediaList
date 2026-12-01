@@ -154,6 +154,26 @@ describe('Perfil', () => {
     expect(screen.getByText('Usuário')).toBeInTheDocument();
   });
 
+  it('com o social ligado no servidor, leva à Atividade; desligado, não mostra o link', async () => {
+    const { user, historico } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil({
+        'GET /usuario/perfil': { status: 200, corpo: { perfil: { ...perfil, social_ativo: true } } },
+        'GET /atividade': { status: 200, corpo: { itens: [], proximo: null } },
+      }),
+    });
+
+    await user.click(await screen.findByRole('link', { name: 'Ver minha atividade' }));
+
+    await waitFor(() => expect(historico.location.pathname).toBe('/perfil/atividade'));
+  });
+
+  it('sem o social, o Perfil não oferece a Atividade', async () => {
+    await abrirLogado('/perfil', { rotas: rotasDoPerfil() });
+
+    expect(await screen.findByText('Membro desde 02/03/2025')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver minha atividade' })).not.toBeInTheDocument();
+  });
+
   it('resume a Lista com totais e a média das Notas pessoais', async () => {
     await abrirLogado('/perfil', { rotas: rotasDoPerfil() });
 
