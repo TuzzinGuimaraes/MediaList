@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atividade/todos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o vínculo, 20 por página. A audiência é reavaliada a cada página. */
+        get: operations["get__api_atividade_todos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/atividade/{id_atividade}": {
         parameters: {
             query?: never;
@@ -1047,6 +1064,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/social/perfis/{arroba}/atividade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o registrado Público e o que veio depois do vínculo; privado aprovado: só depois da aprovação. Privado sem acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página. */
+        get: operations["get__api_social_perfis_{arroba}_atividade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/social/perfis/{arroba}/pedido": {
         parameters: {
             query?: never;
@@ -1349,6 +1383,13 @@ export interface components {
             mensagem: string;
             /** Notificacoes Enviadas */
             notificacoes_enviadas: number;
+        };
+        /** Autor */
+        Autor: {
+            /** Arroba */
+            arroba: string;
+            /** Nome Exibicao */
+            nome_exibicao: string;
         };
         /** AvaliacaoCriada */
         AvaliacaoCriada: {
@@ -1686,7 +1727,7 @@ export interface components {
             cursor?: string | null;
             /**
              * Escopo
-             * @description Só eu; Todos é do Início social
+             * @description Só eu; Todos é `GET /atividade/todos`
              * @constant
              */
             escopo: "eu";
@@ -1817,6 +1858,15 @@ export interface components {
              * @default false
              */
             nao_lidas?: boolean;
+        };
+        /** ConsultaPagina */
+        ConsultaPagina: {
+            /**
+             * Cursor
+             * @description O `proximo` da página anterior
+             * @default null
+             */
+            cursor?: string | null;
         };
         /**
          * ConsultaPaginada
@@ -2360,6 +2410,61 @@ export interface components {
              * @default null
              */
             total_rewatches?: number | null;
+        };
+        /**
+         * EntradaAtividade
+         * @description Entrada que o leitor pode ver (Início e Perfil, ticket 05). De terceiro, só isto: autor, Mídia, verbo,
+         *     de/para e horários; nada do Item nem da escolha do dono.
+         */
+        EntradaAtividade: {
+            /**
+             * Atualizado Em
+             * Format: date-time
+             */
+            atualizado_em: string;
+            /** @description Nulo só na entrada própria de quem ainda não tem identidade social */
+            autor: components["schemas"]["Autor"] | null;
+            /** Id Atividade */
+            id_atividade: string;
+            /** Id Midia */
+            id_midia: string;
+            /** Progresso De */
+            progresso_de: number | null;
+            /** Progresso Para */
+            progresso_para: number | null;
+            /**
+             * Proprio
+             * @description Entrada de quem está logado
+             */
+            proprio: boolean;
+            /**
+             * Registrado Em
+             * Format: date-time
+             * @description Quando a mudança foi registrada, não quando foi consumida
+             */
+            registrado_em: string;
+            /**
+             * So Voce
+             * @description Própria e ninguém mais a vê (ocultada ou do Item privado)
+             */
+            so_voce: boolean;
+            /**
+             * Status Consumo
+             * @enum {string}
+             */
+            status_consumo: "planejado" | "assistindo" | "lendo" | "na_fila" | "jogando" | "pausado" | "abandonado" | "completo" | "lido" | "zerado" | "platinado";
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "adicao" | "estado" | "avanco" | "conclusao";
+            /**
+             * Tipo Midia
+             * @enum {string}
+             */
+            tipo_midia: "anime" | "manga" | "jogo";
+            /** Titulo */
+            titulo: string;
         };
         /**
          * EntradaHistorico
@@ -3328,6 +3433,19 @@ export interface components {
              * @description Total de itens em todas as páginas
              */
             total: number;
+        };
+        /** PaginaDeAtividade */
+        PaginaDeAtividade: {
+            /**
+             * Itens
+             * @description Da mais recente; empates pelo id; 20 por página
+             */
+            itens: components["schemas"]["EntradaAtividade"][];
+            /**
+             * Proximo
+             * @description Cursor da página seguinte; nulo na última
+             */
+            proximo: string | null;
         };
         /** Pagina[Midia] */
         PaginaMidia: {
@@ -4364,7 +4482,7 @@ export interface operations {
     get__api_atividade: {
         parameters: {
             query: {
-                /** @description Só eu; Todos é do Início social */
+                /** @description Só eu; Todos é `GET /atividade/todos` */
                 escopo: "eu";
                 /** @description O `proximo` da página anterior */
                 cursor?: string | null;
@@ -4382,6 +4500,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaHistorico"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    get__api_atividade_todos: {
+        parameters: {
+            query?: {
+                /** @description O `proximo` da página anterior */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaDeAtividade"];
                 };
             };
             /** @description Bad Request */
@@ -8545,6 +8731,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaPerfilVisitado"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "get__api_social_perfis_{arroba}_atividade": {
+        parameters: {
+            query?: {
+                /** @description O `proximo` da página anterior */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaDeAtividade"];
                 };
             };
             /** @description Bad Request */

@@ -1,5 +1,5 @@
 // Perfil de visitante (spec perfil-social, tickets 01, 03 e 04): identidade mínima e a ação contextual sempre;
-// a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio. Bloquear (com confirmação)
+// a Lista visível só quando o servidor a manda, e depois dela a atividade (ticket 05). O @ próprio abre o Perfil próprio. Bloquear (com confirmação)
 // troca a tela pelo aviso: o perfil bloqueado responde como inexistente.
 import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import { ErroApi, mensagemDeErro } from '@/api/erros';
 import { useBloquear, usePerfilVisitado, useRelacao } from '@/api/social';
 import type { ItemVisivel, RespostaPerfilVisitado } from '@/api/tipos';
 import { useSessao } from '@/auth/SessaoContext';
+import { AtividadeDoPerfil } from '@/components/AtividadeAutorizada';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Botao } from '@/components/Botao';
 import { Carregando, Falha, Vazio } from '@/components/EstadoTela';
@@ -91,6 +92,7 @@ function PerfilVisitante({ arroba }: { arroba: string }) {
             {lista.length ? lista.map((item) => <LinhaVisivel key={item.id_midia} item={item} />) : <Vazio mensagem={TEXTOS_SOCIAIS.listaVazia} />}
           </Secao>
         )}
+        {lista === null ? null : <AtividadeDoPerfil arroba={perfil.arroba} />}
       </ScrollView>
     );
   }

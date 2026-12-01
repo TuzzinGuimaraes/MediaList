@@ -112,6 +112,24 @@
         "title": "AtualizacaoPublicada",
         "type": "object"
       },
+      "Autor": {
+        "properties": {
+          "arroba": {
+            "title": "Arroba",
+            "type": "string"
+          },
+          "nome_exibicao": {
+            "title": "Nome Exibicao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arroba",
+          "nome_exibicao"
+        ],
+        "title": "Autor",
+        "type": "object"
+      },
       "AvaliacaoCriada": {
         "properties": {
           "id_avaliacao": {
@@ -894,7 +912,7 @@
           },
           "escopo": {
             "const": "eu",
-            "description": "Só eu; Todos é do Início social",
+            "description": "Só eu; Todos é `GET /atividade/todos`",
             "title": "Escopo",
             "type": "string"
           }
@@ -1198,6 +1216,25 @@
           }
         },
         "title": "ConsultaNotificacoes",
+        "type": "object"
+      },
+      "ConsultaPagina": {
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "O `proximo` da página anterior",
+            "title": "Cursor"
+          }
+        },
+        "title": "ConsultaPagina",
         "type": "object"
       },
       "ConsultaPaginada": {
@@ -2474,6 +2511,130 @@
           }
         },
         "title": "EdicaoItemLista",
+        "type": "object"
+      },
+      "EntradaAtividade": {
+        "description": "Entrada que o leitor pode ver (Início e Perfil, ticket 05). De terceiro, só isto: autor, Mídia, verbo,\nde/para e horários; nada do Item nem da escolha do dono.",
+        "properties": {
+          "atualizado_em": {
+            "format": "date-time",
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "autor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Autor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo só na entrada própria de quem ainda não tem identidade social"
+          },
+          "id_atividade": {
+            "title": "Id Atividade",
+            "type": "string"
+          },
+          "id_midia": {
+            "title": "Id Midia",
+            "type": "string"
+          },
+          "progresso_de": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progresso De"
+          },
+          "progresso_para": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progresso Para"
+          },
+          "proprio": {
+            "description": "Entrada de quem está logado",
+            "title": "Proprio",
+            "type": "boolean"
+          },
+          "registrado_em": {
+            "description": "Quando a mudança foi registrada, não quando foi consumida",
+            "format": "date-time",
+            "title": "Registrado Em",
+            "type": "string"
+          },
+          "so_voce": {
+            "description": "Própria e ninguém mais a vê (ocultada ou do Item privado)",
+            "title": "So Voce",
+            "type": "boolean"
+          },
+          "status_consumo": {
+            "enum": [
+              "planejado",
+              "assistindo",
+              "lendo",
+              "na_fila",
+              "jogando",
+              "pausado",
+              "abandonado",
+              "completo",
+              "lido",
+              "zerado",
+              "platinado"
+            ],
+            "title": "Status Consumo",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "adicao",
+              "estado",
+              "avanco",
+              "conclusao"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "tipo_midia": {
+            "enum": [
+              "anime",
+              "manga",
+              "jogo"
+            ],
+            "title": "Tipo Midia",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id_atividade",
+          "autor",
+          "proprio",
+          "so_voce",
+          "tipo",
+          "status_consumo",
+          "progresso_de",
+          "progresso_para",
+          "registrado_em",
+          "atualizado_em",
+          "id_midia",
+          "tipo_midia",
+          "titulo"
+        ],
+        "title": "EntradaAtividade",
         "type": "object"
       },
       "EntradaHistorico": {
@@ -5553,6 +5714,36 @@
         "title": "Pagina[ConquistaDoSeletor]",
         "type": "object"
       },
+      "PaginaDeAtividade": {
+        "properties": {
+          "itens": {
+            "description": "Da mais recente; empates pelo id; 20 por página",
+            "items": {
+              "$ref": "#/components/schemas/EntradaAtividade"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "proximo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cursor da página seguinte; nulo na última",
+            "title": "Proximo"
+          }
+        },
+        "required": [
+          "itens",
+          "proximo"
+        ],
+        "title": "PaginaDeAtividade",
+        "type": "object"
+      },
       "PaginaMidia": {
         "properties": {
           "itens": {
@@ -8086,13 +8277,13 @@
         "operationId": "get__api_atividade",
         "parameters": [
           {
-            "description": "Só eu; Todos é do Início social",
+            "description": "Só eu; Todos é `GET /atividade/todos`",
             "in": "query",
             "name": "escopo",
             "required": true,
             "schema": {
               "const": "eu",
-              "description": "Só eu; Todos é do Início social",
+              "description": "Só eu; Todos é `GET /atividade/todos`",
               "title": "Escopo",
               "type": "string"
             }
@@ -8185,6 +8376,104 @@
           }
         ],
         "summary": "Histórico próprio (Só eu), 20 por página, do registro mais recente; empates pelo id.",
+        "tags": [
+          "atividade"
+        ]
+      }
+    },
+    "/api/atividade/todos": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_atividade_todos",
+        "parameters": [
+          {
+            "description": "O `proximo` da página anterior",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "O `proximo` da página anterior",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeAtividade"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o vínculo, 20 por página. A audiência é reavaliada a cada página.",
         "tags": [
           "atividade"
         ]
@@ -14066,6 +14355,113 @@
           }
         ],
         "summary": "Perfil pelo @: a identidade mínima e a relação do visitante sempre; a Lista atual não privada só para quem tem acesso (`social.acesso`).",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/api/social/perfis/{arroba}/atividade": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_perfis_{arroba}_atividade",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "arroba",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "O `proximo` da página anterior",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "O `proximo` da página anterior",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeAtividade"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o registrado Público e o que veio depois do vínculo; privado aprovado: só depois da aprovação. Privado sem acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página.",
         "tags": [
           "social"
         ]

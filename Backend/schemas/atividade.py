@@ -12,7 +12,7 @@ from schemas.estado_consumo import RotuloDeEstado
 class ConsultaHistorico(BaseModel):
     """`?escopo=eu&cursor=`: o histórico próprio, 20 por página."""
 
-    escopo: Literal['eu'] = Field(description='Só eu; Todos é do Início social')
+    escopo: Literal['eu'] = Field(description='Só eu; Todos é `GET /atividade/todos`')
     cursor: TextoOpcional = Field(default=None, description='O `proximo` da página anterior')
 
 
@@ -41,3 +41,36 @@ class RespostaHistorico(BaseModel):
 
 class EdicaoHistorico(BaseModel):
     oculta: bool
+
+
+class ConsultaPagina(BaseModel):
+    cursor: TextoOpcional = Field(default=None, description='O `proximo` da página anterior')
+
+
+class Autor(BaseModel):
+    arroba: str
+    nome_exibicao: str
+
+
+class EntradaAtividade(BaseModel):
+    """Entrada que o leitor pode ver (Início e Perfil, ticket 05). De terceiro, só isto: autor, Mídia, verbo,
+    de/para e horários; nada do Item nem da escolha do dono."""
+
+    id_atividade: Id
+    autor: Autor | None = Field(description='Nulo só na entrada própria de quem ainda não tem identidade social')
+    proprio: bool = Field(description='Entrada de quem está logado')
+    so_voce: bool = Field(description='Própria e ninguém mais a vê (ocultada ou do Item privado)')
+    tipo: Literal['adicao', 'estado', 'avanco', 'conclusao']
+    status_consumo: RotuloDeEstado
+    progresso_de: int | None
+    progresso_para: int | None
+    registrado_em: Instante = Field(description='Quando a mudança foi registrada, não quando foi consumida')
+    atualizado_em: Instante
+    id_midia: Id
+    tipo_midia: TipoDeMidia
+    titulo: str
+
+
+class PaginaDeAtividade(BaseModel):
+    itens: list[EntradaAtividade] = Field(description='Da mais recente; empates pelo id; 20 por página')
+    proximo: str | None = Field(description='Cursor da página seguinte; nulo na última')

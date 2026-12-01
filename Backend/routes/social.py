@@ -18,6 +18,8 @@ import config
 from banco import Conflito
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
 from repositories import social
+from routes.atividade import autorizadas
+from schemas.atividade import ConsultaPagina, PaginaDeAtividade
 from schemas.social import (
     PADRAO_ARROBA,
     ConsultaBusca,
@@ -50,6 +52,7 @@ ERRO_BLOQUEAR_A_SI = 'Não é possível bloquear a si mesmo.'
 ERRO_PENDENTES_MUDARAM = 'Os pedidos pendentes mudaram. Confirme de novo.'
 #: O mesmo para @ inexistente, de conta sem identidade e de conta desativada.
 ERRO_PERFIL = 'Perfil não encontrado'
+ERRO_PERFIL_PRIVADO = 'Este perfil é privado.'
 #: A restrição do @ único; a da conta já aderida é a chave primária.
 RESTRICAO_ARROBA = 'uq_identidades_sociais_arroba'
 
@@ -162,6 +165,25 @@ def _perfil_alvo(arroba):
     """A identidade ativa do @ (com `id_usuario`), ou None."""
     arroba = normalizar_arroba(arroba)
     return social.por_arroba(arroba) if re.fullmatch(PADRAO_ARROBA, arroba) else None
+
+
+@social_bp.route('/perfis/<arroba>/atividade', methods=['GET'])
+@jwt_required()
+@contrato.validate(
+    resp=Response(HTTP_200=PaginaDeAtividade, HTTP_400=Erro, HTTP_404=Erro, **ERROS_AUTENTICADA),
+    tags=['social'], security=AUTENTICADO,
+)
+def atividade_do_perfil(arroba, query: ConsultaPagina):
+    """A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o
+    registrado Público e o que veio depois do vínculo; privado aprovado: só depois da aprovação. Privado sem
+    acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página."""
+    dono = _perfil_alvo(arroba)
+    acesso = dono and social.acesso(get_jwt_identity(), dono['id_usuario'], dono['visibilidade'])
+    if not acesso:
+        return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_PERFIL)
+    if not acesso[1]:
+        return resposta_erro(403, CodigoErro.ACESSO_NEGADO, ERRO_PERFIL_PRIVADO)
+    return autorizadas(get_jwt_identity(), query.cursor, dono['id_usuario'])
 
 
 @social_bp.route('/perfis/<arroba>/seguir', methods=['POST'])

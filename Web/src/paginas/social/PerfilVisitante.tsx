@@ -1,5 +1,5 @@
 // Perfil de visitante (`/u/<arroba>`, spec perfil-social, tickets 01, 03 e 04). Identidade mínima e a ação
-// contextual sempre; a Lista visível só quando o servidor a manda. O @ próprio abre o Perfil próprio.
+// contextual sempre; a Lista visível só quando o servidor a manda, e depois dela a atividade (ticket 05). O @ próprio abre o Perfil próprio.
 // Bloquear (com confirmação) troca a tela pelo aviso: o perfil bloqueado responde como inexistente.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from '@tanstack/react-router';
@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { inicialDoNome } from '@dominio/conta';
 import { nomeDoTipo } from '@dominio/estadoConsumo';
+import { TEXTOS_DA_ATIVIDADE } from '@dominio/historico';
 import {
   acaoDoPerfil,
   resumoDoItemVisivel,
@@ -24,6 +25,8 @@ import { Botao } from '../../componentes/Botao';
 import { Modal } from '../../componentes/Camada';
 import { Carregando, ErroTela, Vazio } from '../../componentes/Estados';
 import { useApi } from '../../sessao/SessaoContext';
+import { useAtividadeAutorizada } from './atividade';
+import { LinhaDaAtividade, PaginasDeAtividade } from './ListaDeAtividade';
 
 type ItemVisivel = Esquemas['ItemVisivel'];
 
@@ -35,6 +38,9 @@ export function PerfilVisitante() {
     queryKey: chaves.social.perfil(arroba),
     queryFn: () => exigir(api.GET('/api/social/perfis/{arroba}', { params: { path: { arroba } } })),
     enabled: bloqueado !== arroba,
+    // Terceiro: relido do servidor a cada visita, nada guardado depois de sair da tela (ticket 05).
+    staleTime: 0,
+    gcTime: 0,
   });
 
   if (bloqueado === arroba) {
@@ -102,6 +108,7 @@ export function PerfilVisitante() {
           )}
         </section>
       )}
+      {lista === null ? null : <AtividadeDoPerfil arroba={perfil.arroba} />}
     </main>
   );
 }
@@ -206,6 +213,23 @@ function AcaoDoPerfil({ perfil, aoBloquear }: { perfil: Esquemas['PerfilVisitado
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** A atividade que o servidor deixa o visitante ver, depois da Lista, 20 por página. */
+function AtividadeDoPerfil({ arroba }: { arroba: string }) {
+  const atividade = useAtividadeAutorizada(arroba);
+  return (
+    <section aria-labelledby="atividade-visitante" className="flex flex-col gap-3 rounded-xl bg-superficie p-6">
+      <h2 id="atividade-visitante" className="text-[18px] font-bold text-texto-forte">
+        {TEXTOS_DA_ATIVIDADE.titulo}
+      </h2>
+      <PaginasDeAtividade
+        consulta={atividade}
+        vazio={TEXTOS_DA_ATIVIDADE.vazioPerfil}
+        linhas={atividade.data?.map((e) => <LinhaDaAtividade key={e.id_atividade} entrada={e} />)}
+      />
+    </section>
   );
 }
 

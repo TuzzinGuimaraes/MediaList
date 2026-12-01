@@ -1,5 +1,6 @@
 // Início (Resolution do 29 e do 48): destaques de Em alta e, abaixo, nesta ordem: Para assistir
-// agora (só com anime em exibição sendo assistido), Continuar, Sugestões para você (spec
+// agora (só com anime em exibição sendo assistido), Continuar, a Atividade (spec perfil-social, com o social
+// ligado), Sugestões para você (spec
 // `sugestoes`; só com anime ou mangá no catálogo), Em alta,
 // Top 10, Maiores notas, Lançamentos recentes, até 2 "Porque você curte <gênero>", Mais
 // adicionados e Mais concluídos. Fileira vazia some; tudo segue o catálogo escolhido.
@@ -20,6 +21,7 @@ import { ALTURA_NAV } from '../../layout/Casca';
 import { useLista, useMudarProgresso } from '../lista/api';
 import { useEditorItem } from '../lista/EditorItemContext';
 import { LinkTemporada } from '../temporada/Temporada';
+import { AtividadeDoInicio } from './AtividadeDoInicio';
 import { CartaoAssistirAgora, CartaoCatalogo, CartaoContinuar, CartaoSugestao, CartaoTop } from './cartoes';
 import { useCarrosseisPorGenero, useCarrossel, usePopulares, useSugestoes } from './consultas';
 import { Destaques } from './Destaques';
@@ -157,6 +159,7 @@ export function Inicio() {
             <CartaoContinuar key={i.id_lista} item={i} posicaoTop={posicaoTop(i.id_midia)} />
           ))}
         </Fileira>
+        <AtividadeDoInicio />
         <Fileira titulo={TEXTOS_DAS_SUGESTOES.faixa} vazia={!sugestoes.sugestoes?.length}>
           {sugestoes.sugestoes?.map((s) => (
             <CartaoSugestao key={s.id_midia} sugestao={s} item={itemDe(s.id_midia)} posicaoTop={posicaoTop(s.id_midia)} />

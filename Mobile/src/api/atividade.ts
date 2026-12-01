@@ -1,7 +1,7 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSessao } from '../auth/SessaoContext';
-import type { EntradaHistorico, RespostaHistorico } from './tipos';
+import type { EntradaHistorico, PaginaDeAtividade, Ping, RespostaHistorico } from './tipos';
 
 const CHAVE_HISTORICO = ['atividade', 'eu'] as const;
 
@@ -32,5 +32,42 @@ export function useAlternarOculta(entrada: EntradaHistorico) {
         corpo: { oculta: !entrada.oculta },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_HISTORICO }),
+  });
+}
+
+/** O social ligado no servidor (GET /ping, como os pedidos das abas). */
+export function useSocialLigado(): boolean {
+  const { cliente, sessao } = useSessao();
+  return (
+    useQuery({
+      queryKey: ['ping'],
+      queryFn: () => cliente.requisitar<Ping>('/ping'),
+      enabled: sessao.estado === 'autenticada',
+      select: (r) => r.social_ativo,
+    }).data === true
+  );
+}
+
+/**
+ * A Atividade autorizada (spec perfil-social, ticket 05): Todos (sem `arroba`) ou a do Perfil de `arroba`,
+ * 20 por página. O servidor filtra a audiência a cada página. A chave leva o id da sessão e nada fica em
+ * cache depois de sair da tela (`gcTime: 0`): terceiros são relidos antes de exibir, nunca do aparelho.
+ * Sair limpa o cache (`queryClient.clear`): a resposta atrasada da sessão anterior cai numa consulta
+ * descartada.
+ */
+export function useAtividadeAutorizada(arroba?: string, ligada = true) {
+  const { cliente, sessao } = useSessao();
+  const id = sessao.estado === 'autenticada' ? sessao.usuario.id : null;
+  const caminho = arroba ? `/social/perfis/${encodeURIComponent(arroba)}/atividade` : '/atividade/todos';
+  return useInfiniteQuery({
+    queryKey: arroba ? ['atividade', 'perfil', id, arroba] : ['atividade', 'todos', id],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      cliente.requisitar<PaginaDeAtividade>(pageParam ? `${caminho}?${new URLSearchParams({ cursor: pageParam })}` : caminho),
+    getNextPageParam: (pagina) => pagina.proximo,
+    select: (dados) => dados.pages.flatMap((p) => p.itens),
+    enabled: ligada && id !== null,
+    staleTime: 0,
+    gcTime: 0,
   });
 }

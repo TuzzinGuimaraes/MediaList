@@ -1,4 +1,4 @@
-import { fraseDaAtividade, quandoRegistrou } from './historico';
+import { autorDaEntrada, fraseDaAtividade, quandoRegistrou } from './historico';
 import type { EntradaHistorico } from './tipos';
 
 function entrada(extra: Partial<EntradaHistorico>): EntradaHistorico {
@@ -37,5 +37,13 @@ describe('fraseDaAtividade', () => {
 describe('quandoRegistrou', () => {
   it('dia e hora no relógio do aparelho', () => {
     expect(quandoRegistrou('2026-12-01T14:05:00')).toBe('01/12/2026 às 14:05');
+  });
+});
+
+
+describe('autorDaEntrada', () => {
+  it('"Você" na própria, mesmo sem identidade; o nome de exibição na de outra pessoa', () => {
+    expect(autorDaEntrada({ proprio: true, autor: null })).toBe('Você');
+    expect(autorDaEntrada({ proprio: false, autor: { arroba: 'ana', nome_exibicao: 'Ana' } })).toBe('Ana');
   });
 });

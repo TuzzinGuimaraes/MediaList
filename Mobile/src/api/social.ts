@@ -75,6 +75,9 @@ export function usePerfilVisitado(arroba: string, enabled = true) {
     queryKey: ['social', 'perfil', arroba],
     queryFn: () => cliente.requisitar<RespostaPerfilVisitado>(`/social/perfis/${encodeURIComponent(arroba)}`),
     enabled,
+    // Terceiro: relido do servidor a cada visita, nada guardado depois de sair da tela (ticket 05).
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

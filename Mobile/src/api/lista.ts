@@ -57,6 +57,8 @@ function useInvalidarLista() {
       queryClient.invalidateQueries({ queryKey: ['usuario', 'estatisticas'] }),
       queryClient.invalidateQueries({ queryKey: CHAVE_RELACOES }),
       queryClient.invalidateQueries({ queryKey: CHAVE_SUGESTOES }),
+      // A entrada nova da Atividade (histórico próprio, Início e Todos).
+      queryClient.invalidateQueries({ queryKey: ['atividade'] }),
       idMidia ? queryClient.invalidateQueries({ queryKey: ['midias', idMidia, 'distribuicao'] }) : null,
     ]);
 }

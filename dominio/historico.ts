@@ -2,12 +2,14 @@
 // ela foi registrada. O horário é o do registro, não o do consumo (spec perfil-social).
 
 import { nomeDoRotulo } from './estadoConsumo';
-import type { EntradaHistorico } from './tipos';
+import type { EntradaAtividade, EntradaHistorico } from './tipos';
 
 const UNIDADE: Record<string, string> = { anime: 'episódio', manga: 'capítulo' };
 
+type Frase = Pick<EntradaHistorico, 'tipo' | 'status_consumo' | 'progresso_de' | 'progresso_para' | 'tipo_midia'>;
+
 /** "Adicionou como Em progresso", "Mudou para Pausado", "Avançou do episódio 3 ao 6", "Concluiu". */
-export function fraseDaAtividade(e: EntradaHistorico): string {
+export function fraseDaAtividade(e: Frase): string {
   const rotulo = nomeDoRotulo(e.status_consumo, e.tipo_midia);
   const unidade = UNIDADE[e.tipo_midia];
   switch (e.tipo) {
@@ -28,4 +30,28 @@ const dois = (n: number) => String(n).padStart(2, '0');
 export function quandoRegistrou(instante: string): string {
   const d = new Date(instante);
   return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} às ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+}
+
+
+// Atividade de quem a pessoa segue (spec perfil-social, ticket 05): o Início mostra as primeiras, a tela
+// de Atividade ganha Todos/Só eu. O servidor já filtrou a audiência; aqui só o texto.
+
+/** Quantas entradas o Início mostra abaixo de Continuar. */
+export const ENTRADAS_NO_INICIO = 5;
+
+export const TEXTOS_DA_ATIVIDADE = {
+  titulo: 'Atividade',
+  verTudo: 'Ver toda a atividade',
+  todos: 'Todos',
+  soEu: 'Só eu',
+  soVoce: 'Só você',
+  voce: 'Você',
+  vazioTodos: 'Nenhuma atividade ainda. Suas mudanças na Lista e as de quem você segue aparecem aqui.',
+  vazioPerfil: 'Nenhuma atividade para mostrar.',
+  falhaNoInicio: 'Não foi possível carregar a atividade.',
+} as const;
+
+/** Quem fez: "Você" na própria, o nome de exibição na de outra pessoa. */
+export function autorDaEntrada(e: Pick<EntradaAtividade, 'proprio' | 'autor'>): string {
+  return e.proprio ? TEXTOS_DA_ATIVIDADE.voce : (e.autor?.nome_exibicao ?? '');
 }

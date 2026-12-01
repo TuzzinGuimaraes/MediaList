@@ -1,18 +1,19 @@
 // Atividade: o histórico próprio das mudanças confirmadas na Lista (spec perfil-social, ticket 02),
-// 20 por página, aberto pelo Perfil. Só eu; Todos chega com o Início social. Entrada oculta fica
-// marcada "Só você".
+// 20 por página, aberto pelo Perfil. Só eu, com ocultar; Todos (ticket 05) junta a de quem a pessoa
+// segue, aberto pelo "Ver toda a atividade" do Início. Entrada que só o dono vê fica marcada "Só você".
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 
-import { fraseDaAtividade, quandoRegistrou } from '@dominio/historico';
+import { fraseDaAtividade, quandoRegistrou, TEXTOS_DA_ATIVIDADE } from '@dominio/historico';
 import type { EntradaHistorico } from '@dominio/tipos';
 
 import { chaves } from '../api/chaves';
 import { exigir } from '../api/cliente';
 import { mensagemDeErro } from '../api/erros';
 import { Botao } from '../componentes/Botao';
-import { Carregando, ErroTela, FalhaParcial, Vazio } from '../componentes/Estados';
 import { useApi } from '../sessao/SessaoContext';
+import { useAtividadeAutorizada } from './social/atividade';
+import { LinhaDaAtividade, PaginasDeAtividade } from './social/ListaDeAtividade';
 
 function useHistorico() {
   const api = useApi();
@@ -74,47 +75,58 @@ function Entrada({ entrada }: { entrada: EntradaHistorico }) {
   );
 }
 
-export function Atividade() {
+function SoEu() {
   const historico = useHistorico();
+  return (
+    <PaginasDeAtividade
+      consulta={historico}
+      vazio="Nenhuma atividade ainda. Suas próximas mudanças na Lista aparecem aqui."
+      linhas={historico.data?.map((e) => <Entrada key={e.id_atividade} entrada={e} />)}
+    />
+  );
+}
 
-  let conteudo;
-  if (!historico.data) {
-    conteudo = historico.isError ? (
-      <ErroTela erro={historico.error} tentarDeNovo={() => void historico.refetch()} />
-    ) : (
-      <Carregando rotulo="Carregando atividade" />
-    );
-  } else if (!historico.data.length) {
-    conteudo = <Vazio texto="Nenhuma atividade ainda. Suas próximas mudanças na Lista aparecem aqui." />;
-  } else {
-    conteudo = (
-      <>
-        <ul className="flex flex-col gap-2">
-          {historico.data.map((e) => (
-            <Entrada key={e.id_atividade} entrada={e} />
-          ))}
-        </ul>
-        {historico.isFetchNextPageError ? (
-          <FalhaParcial erro={historico.error} tentarDeNovo={() => void historico.fetchNextPage()} />
-        ) : historico.hasNextPage ? (
-          <Botao variante="secundario" carregando={historico.isFetchingNextPage} onClick={() => void historico.fetchNextPage()}>
-            Carregar mais
-          </Botao>
-        ) : null}
-      </>
-    );
-  }
+function Todos() {
+  const todos = useAtividadeAutorizada();
+  return (
+    <PaginasDeAtividade
+      consulta={todos}
+      vazio={TEXTOS_DA_ATIVIDADE.vazioTodos}
+      linhas={todos.data?.map((e) => <LinhaDaAtividade key={e.id_atividade} entrada={e} />)}
+    />
+  );
+}
+
+const aba = 'rounded-full px-4 py-1.5 text-[14px] font-bold';
+
+export function Atividade() {
+  const { escopo } = useSearch({ from: '/autenticado/perfil/atividade' });
+  const todos = escopo === 'todos';
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
       <header className="flex flex-col gap-3">
-        <h1 className="text-[28px] font-bold text-texto-forte">Atividade</h1>
-        <p className="w-fit rounded-full bg-marca px-4 py-1.5 text-[14px] font-bold text-sobre-marca">Só eu</p>
+        <h1 className="text-[28px] font-bold text-texto-forte">{TEXTOS_DA_ATIVIDADE.titulo}</h1>
+        <nav aria-label="Escopo da atividade" className="flex gap-2">
+          {([[true, TEXTOS_DA_ATIVIDADE.todos], [false, TEXTOS_DA_ATIVIDADE.soEu]] as const).map(([deTodos, rotulo]) => (
+            <Link
+              key={rotulo}
+              to="/perfil/atividade"
+              search={deTodos ? { escopo: 'todos' } : {}}
+              aria-current={deTodos === todos ? 'page' : undefined}
+              className={`${aba} ${deTodos === todos ? 'bg-marca text-sobre-marca' : 'bg-superficie-alta text-texto-forte'}`}
+            >
+              {rotulo}
+            </Link>
+          ))}
+        </nav>
         <p className="text-[14px] text-texto-suave">
-          Mudanças que você confirmou na Lista, pela hora em que foram registradas.
+          {todos
+            ? 'Suas mudanças e as de quem você segue, pela hora em que foram registradas.'
+            : 'Mudanças que você confirmou na Lista, pela hora em que foram registradas.'}
         </p>
       </header>
-      {conteudo}
+      {todos ? <Todos /> : <SoEu />}
     </main>
   );
 }

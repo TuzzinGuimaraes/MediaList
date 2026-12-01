@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 
 import banco
+from repositories.social import _BLOQUEIO
 from repositories.titulos import titulo_exibido
 
 #: Entradas por página de `listar`.
@@ -31,6 +32,29 @@ PASSAGEM_ATUAL = f"""
     AND (NOT EXISTS ({ULTIMA_CONCLUSAO}) OR (registrado_em, id_atividade) > ({ULTIMA_CONCLUSAO}))
 """
 
+#: Os carimbos de audiência de uma entrada aberta agora (ticket 05), nunca recalculados para cima:
+#: o autor tem identidade e está Público; o Item não está privado. Privar o Item os apaga
+#: (`ItensLista.atualizar_campos`): reabrir só vale para o que vier depois.
+AUDIENCIA_DE_AGORA = """
+    SELECT EXISTS (SELECT 1 FROM identidades_sociais
+                   WHERE id_usuario = %(id_usuario)s AND visibilidade = 'publico') AS perfil_publico,
+           NOT privado AS item_compartilhavel
+    FROM lista_usuarios WHERE id_lista = %(id_lista)s
+"""
+
+#: Vínculo aceito do leitor com o autor, de antes da entrada ser aberta (`registrado_em`).
+_DESDE_O_VINCULO = 'v.aceito_em IS NOT NULL AND a.registrado_em >= v.aceito_em'
+
+#: A regra de audiência de quem lê sem ser o autor, para Perfil e Início. A entrada não está oculta, era
+#: compartilhável e o Item continua não privado; o autor tem identidade, conta ativa e nenhum bloqueio com
+#: o leitor; e a janela: no Perfil, o autor hoje Público com a entrada registrada Pública, ou o vínculo
+#: anterior a ela; no Início, só o vínculo. Vai no WHERE, antes do LIMIT e do cursor.
+_TERCEIRO = f"""
+    NOT a.oculta AND a.item_compartilhavel AND NOT lu.privado AND i.id_usuario IS NOT NULL AND u.ativo
+    AND NOT {_BLOQUEIO.replace('%(b)s', 'a.id_usuario')}
+"""
+_JANELA_DO_PERFIL = f"(i.visibilidade = 'publico' AND a.perfil_publico) OR ({_DESDE_O_VINCULO})"
+
 
 class Atividades:
     """`executor` é uma `banco.Transacao` (a da escrita do Item) ou o módulo `banco`, para leitura."""
@@ -42,9 +66,11 @@ class Atividades:
         return self._db.bloco()
 
     def registrar(self, id_usuario: str, id_lista: str, entrada) -> None:
-        """Grava a entrada; um avanço na entrada aberta só atualiza o `para` dela."""
+        """Grava a entrada com a audiência de agora; um avanço na entrada aberta com a mesma audiência só
+        atualiza o `para` dela (mudou o perfil ou o Item, abre outra: nenhum trecho cruza a mudança)."""
         valores = {'id_usuario': id_usuario, 'id_lista': id_lista, 'tipo': entrada.tipo,
-                   'status': entrada.status_consumo, 'de': entrada.de, 'para': entrada.para}
+                   'status': entrada.status_consumo, 'de': entrada.de, 'para': entrada.para,
+                   **self._db.consultar_um(AUDIENCIA_DE_AGORA, {'id_usuario': id_usuario, 'id_lista': id_lista})}
         if entrada.tipo == 'avanco' and self._db.executar(
             f"""
             UPDATE atividades SET progresso_para = %(para)s, status_consumo = %(status)s,
@@ -54,14 +80,17 @@ class Atividades:
                 ORDER BY registrado_em DESC, id_atividade DESC LIMIT 1
             ) AND tipo = 'avanco' AND id_lista = %(id_lista)s AND NOT oculta
               AND registrado_em > clock_timestamp() - {JANELA}
+              AND perfil_publico = %(perfil_publico)s AND item_compartilhavel = %(item_compartilhavel)s
             """,
             valores,
         ):
             return
         self._db.executar(
             """
-            INSERT INTO atividades (id_usuario, id_lista, tipo, status_consumo, progresso_de, progresso_para)
-            VALUES (%(id_usuario)s, %(id_lista)s, %(tipo)s, %(status)s, %(de)s, %(para)s)
+            INSERT INTO atividades (id_usuario, id_lista, tipo, status_consumo, progresso_de, progresso_para,
+                                    perfil_publico, item_compartilhavel)
+            VALUES (%(id_usuario)s, %(id_lista)s, %(tipo)s, %(status)s, %(de)s, %(para)s,
+                    %(perfil_publico)s, %(item_compartilhavel)s)
             """,
             valores,
         )
@@ -105,6 +134,42 @@ class Atividades:
             LIMIT {POR_PAGINA + 1}
             """,
             params,
+        )
+
+    def autorizadas(self, id_leitor: str, depois_de: tuple[datetime, str] | None = None, *,
+                    id_autor: str | None = None) -> list[dict[str, Any]]:
+        """Até `POR_PAGINA + 1` entradas que o leitor pode ver, da mais recente, com a projeção de terceiro.
+
+        Com `id_autor`, as do Perfil dele; sem, as do Início (Todos): as do leitor, todas, e as de quem ele
+        segue. As do próprio leitor vêm todas, `so_voce` quando ninguém mais as vê.
+        """
+        if id_autor:
+            escopo, janela = 'a.id_usuario = %(autor)s', _JANELA_DO_PERFIL
+        else:
+            escopo, janela = '(a.id_usuario = %(a)s OR v.id_seguidor IS NOT NULL)', _DESDE_O_VINCULO
+        filtro = 'AND (a.registrado_em, a.id_atividade) < (%(instante)s, %(id)s::uuid)' if depois_de else ''
+        instante, id_cursor = depois_de or (None, None)
+        return self._db.consultar(
+            f"""
+            SELECT a.id_atividade, a.tipo, a.status_consumo, a.progresso_de, a.progresso_para,
+                   a.registrado_em, a.atualizado_em, m.id_midia, tm.nome_tipo AS tipo_midia,
+                   {titulo_exibido('m')} AS titulo,
+                   CASE WHEN i.id_usuario IS NOT NULL
+                        THEN json_build_object('arroba', i.arroba, 'nome_exibicao', i.nome_exibicao) END AS autor,
+                   a.id_usuario = %(a)s AS proprio,
+                   a.id_usuario = %(a)s AND (a.oculta OR NOT a.item_compartilhavel OR lu.privado) AS so_voce
+            FROM atividades a
+            JOIN lista_usuarios lu ON lu.id_lista = a.id_lista
+            JOIN midias m ON m.id_midia = lu.id_midia
+            JOIN tipo_midia tm ON tm.id_tipo = m.id_tipo
+            JOIN usuarios u ON u.id_usuario = a.id_usuario
+            LEFT JOIN identidades_sociais i ON i.id_usuario = a.id_usuario
+            LEFT JOIN vinculos v ON v.id_seguidor = %(a)s AND v.id_seguido = a.id_usuario AND v.estado = 'aceito'
+            WHERE {escopo} AND (a.id_usuario = %(a)s OR ({_TERCEIRO} AND ({janela}))) {filtro}
+            ORDER BY a.registrado_em DESC, a.id_atividade DESC
+            LIMIT {POR_PAGINA + 1}
+            """,
+            {'a': id_leitor, 'autor': id_autor, 'instante': instante, 'id': id_cursor},
         )
 
     def ocultar(self, id_usuario: str, id_atividade: str, oculta: bool) -> bool:

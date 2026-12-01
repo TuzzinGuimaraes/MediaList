@@ -38,6 +38,8 @@ export type RespostaPerfil = Esquemas['RespostaPerfil'];
 /** GET /atividade?escopo=eu: o histórico próprio, 20 por página, com o cursor da seguinte. */
 export type RespostaHistorico = Esquemas['RespostaHistorico'];
 export type EntradaHistorico = Esquemas['EntradaHistorico'];
+export type EntradaAtividade = Esquemas['EntradaAtividade'];
+export type PaginaDeAtividade = Esquemas['PaginaDeAtividade'];
 
 /** GET /ping: `social_ativo` antes do login, para o cadastro. */
 export type Ping = Esquemas['Ping'];
