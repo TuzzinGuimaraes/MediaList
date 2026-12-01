@@ -938,6 +938,43 @@ export interface paths {
         patch: operations["patch__api_social_identidade"];
         trace?: never;
     };
+    "/api/social/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os pedidos pendentes para seguir quem está logado. Não são Notificações: marcar lidas não os resolve. */
+        get: operations["get__api_social_pedidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/pedidos/{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar ou recusar o pedido de `arroba`. Só o destinatário; sem aviso a ninguém.
+         * @description Cancelado, já decidido ou de outra pessoa: 404.
+         */
+        post: operations["post__api_social_pedidos_{arroba}"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/social/perfis/{arroba}": {
         parameters: {
             query?: never;
@@ -945,10 +982,47 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Perfil pelo @: a identidade mínima sempre; no público, os Itens não privados da Lista. */
+        /** Perfil pelo @: a identidade mínima e a relação do visitante sempre; a Lista atual não privada só para quem tem acesso (`social.acesso`). */
         get: operations["get__api_social_perfis_{arroba}"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/perfis/{arroba}/pedido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** O solicitante cancela o pedido pendente; pode pedir de novo na hora. Sem pedido pendente: 404. */
+        delete: operations["delete__api_social_perfis_{arroba}_pedido"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/social/perfis/{arroba}/seguir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.
+         * @description Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.
+         */
+        post: operations["post__api_social_perfis_{arroba}_seguir"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2085,6 +2159,14 @@ export interface components {
             /** Senha Atual */
             senha_atual: string;
         };
+        /** Decisao */
+        Decisao: {
+            /**
+             * Decisao
+             * @enum {string}
+             */
+            decisao: "aceitar" | "recusar";
+        };
         /** EdicaoHistorico */
         EdicaoHistorico: {
             /** Oculta */
@@ -3177,6 +3259,21 @@ export interface components {
             total: number;
         };
         /**
+         * Pedido
+         * @description Pedido pendente para seguir o perfil privado de quem está logado.
+         */
+        Pedido: {
+            /** Arroba */
+            arroba: string;
+            /** Nome Exibicao */
+            nome_exibicao: string;
+            /**
+             * Pedido Em
+             * Format: date-time
+             */
+            pedido_em: string;
+        };
+        /**
          * Perfil
          * @description Linha de `vw_perfil_usuario`.
          */
@@ -3233,6 +3330,12 @@ export interface components {
              * @description O @ é de quem está logado: o cliente abre o Perfil próprio
              */
             proprio: boolean;
+            /**
+             * Relacao
+             * @description Do visitante com o perfil; `nenhuma` também depois de uma recusa
+             * @enum {string}
+             */
+            relacao: "nenhuma" | "solicitado" | "seguindo";
             /**
              * Visibilidade
              * @enum {string}
@@ -3543,6 +3646,14 @@ export interface components {
              */
             notificacoes: components["schemas"]["Notificacao"][];
         };
+        /** RespostaPedidos */
+        RespostaPedidos: {
+            /**
+             * Pedidos
+             * @description Todos os pendentes, do mais recente ao mais antigo; não são Notificações
+             */
+            pedidos: components["schemas"]["Pedido"][];
+        };
         /** RespostaPerfil */
         RespostaPerfil: {
             perfil: components["schemas"]["Perfil"];
@@ -3551,7 +3662,7 @@ export interface components {
         RespostaPerfilVisitado: {
             /**
              * Lista
-             * @description Nula no perfil privado; no público, só os Itens não privados
+             * @description Nula no perfil privado sem aprovação; senão, só os Itens não privados
              */
             lista: components["schemas"]["ItemVisivel"][] | null;
             perfil: components["schemas"]["PerfilVisitado"];
@@ -3578,6 +3689,14 @@ export interface components {
              * @description Nulo no web (`X-Cliente: web`): o refresh vai no cookie httpOnly
              */
             refresh_token: string | null;
+        };
+        /** RespostaRelacao */
+        RespostaRelacao: {
+            /**
+             * Relacao
+             * @enum {string}
+             */
+            relacao: "nenhuma" | "solicitado" | "seguindo";
         };
         /** RespostaRelacoes */
         RespostaRelacoes: {
@@ -7876,6 +7995,133 @@ export interface operations {
             };
         };
     };
+    get__api_social_pedidos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaPedidos"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "post__api_social_pedidos_{arroba}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decisao"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mensagem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     "get__api_social_perfis_{arroba}": {
         parameters: {
             query?: never;
@@ -7925,6 +8171,149 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "delete__api_social_perfis_{arroba}_pedido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaRelacao"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "post__api_social_perfis_{arroba}_seguir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                arroba: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaRelacao"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
