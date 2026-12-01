@@ -78,9 +78,13 @@ export const chaves = {
   },
   /** GET /ping: se o social está ligado, antes do login (cadastro). */
   ping: ['ping'] as const,
-  /** O histórico próprio (GET /atividade?escopo=eu), página a página. */
+  /** A Atividade, página a página: o histórico próprio (GET /atividade?escopo=eu), o Início (Todos) e o
+   *  Perfil de visitante. As de terceiros levam o id da sessão na chave: uma sessão nunca lê a da outra. */
   atividade: {
+    todas: ['atividade'] as const,
     minha: ['atividade', 'eu'] as const,
+    todos: (idUsuario: string) => ['atividade', 'todos', idUsuario] as const,
+    doPerfil: (idUsuario: string, arroba: string) => ['atividade', 'perfil', idUsuario, arroba] as const,
   },
   notificacoes: ['notificacoes'] as const,
   /** GET /integracoes: as plataformas e as contas conectadas. */

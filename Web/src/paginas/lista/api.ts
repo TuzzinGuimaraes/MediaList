@@ -43,7 +43,7 @@ export function useItemDaMidia(idMidia: string) {
  * Refaz o que deriva da Lista: ['lista'], as estatísticas do Perfil, o que o detalhe da
  * Mídia mostra (distribuição por Status, atividade), as Relações (o Status em cada obra, e o
  * destaque da Sequência some quando ela entra na Lista) e as Sugestões (a obra posta na Lista
- * sai da faixa, e uma Nota pessoal nova muda as sementes).
+ * sai da faixa, e uma Nota pessoal nova muda as sementes) e a Atividade (a entrada nova).
  */
 function useInvalidarLista() {
   const queryClient = useQueryClient();
@@ -53,6 +53,7 @@ function useInvalidarLista() {
       queryClient.invalidateQueries({ queryKey: chaves.usuario.estatisticas }),
       queryClient.invalidateQueries({ queryKey: chaves.relacoes.todas }),
       queryClient.invalidateQueries({ queryKey: chaves.midias.todasAsSugestoes }),
+      queryClient.invalidateQueries({ queryKey: chaves.atividade.todas }),
       idMidia ? queryClient.invalidateQueries({ queryKey: chaves.midias.detalhe(idMidia) }) : null,
     ]);
 }

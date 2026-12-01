@@ -76,3 +76,7 @@ export type MotivoDaSugestao = Esquemas['MotivoDaSugestao'];
 
 /** Uma entrada do histórico próprio (GET /atividade?escopo=eu). */
 export type EntradaHistorico = Esquemas['EntradaHistorico'];
+
+
+/** Uma entrada que o leitor pode ver (GET /atividade/todos e /social/perfis/<arroba>/atividade). */
+export type EntradaAtividade = Esquemas['EntradaAtividade'];

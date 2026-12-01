@@ -131,7 +131,13 @@ const noticia = createRoute({ getParentRoute: () => autenticado, path: '/noticia
 const perfil = createRoute({ getParentRoute: () => autenticado, path: '/perfil', component: Perfil });
 /** Perfil de visitante pelo @ (spec perfil-social): sem sessão, a guarda leva ao login e volta aqui. */
 const perfilVisitante = createRoute({ getParentRoute: () => autenticado, path: '/u/$arroba', component: PerfilVisitante });
-const atividade = createRoute({ getParentRoute: () => autenticado, path: '/perfil/atividade', component: Atividade });
+/** Atividade: Só eu por padrão; `?escopo=todos` (o "Ver toda a atividade" do Início) abre Todos. */
+const atividade = createRoute({
+  getParentRoute: () => autenticado,
+  path: '/perfil/atividade',
+  validateSearch: (busca: Record<string, unknown>): { escopo?: 'todos' } => (busca.escopo === 'todos' ? { escopo: 'todos' } : {}),
+  component: Atividade,
+});
 
 /** Guarda de admin (`nivel_acesso`, ADR 0012): quem não é admin volta ao Início. */
 const admin = createRoute({
