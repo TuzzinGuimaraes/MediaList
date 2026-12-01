@@ -75,6 +75,8 @@ export const chaves = {
     contatos: (qual: 'seguidores' | 'seguindo' | 'bloqueios') => ['social', 'contatos', qual] as const,
     /** A prévia de publicar: quantos pedidos pendentes viram seguidores. */
     publicacao: ['social', 'publicacao'] as const,
+    /** O consentimento da Atividade Steam (GET /social/atividade-steam). */
+    atividadeSteam: ['social', 'atividade-steam'] as const,
   },
   /** GET /ping: se o social está ligado, antes do login (cadastro). */
   ping: ['ping'] as const,

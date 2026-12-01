@@ -62,3 +62,14 @@ export function chaveDoNaoEncontrado(n: Pick<NaoEncontrado, 'origem_id' | 'tipo'
 export function tituloDoVincular(n: Pick<NaoEncontrado, 'titulo'>): string {
   return `Vincular “${n.titulo}”`;
 }
+
+/** A Atividade Steam autorizada (spec perfil-social, ticket 06): o interruptor na Steam das Integrações. */
+export const TEXTOS_DA_ATIVIDADE_STEAM = {
+  rotulo: 'Compartilhar a atividade da Steam',
+  explicacao:
+    'Quem já vê sua Atividade (seus seguidores e, com o perfil Público, quem abre seu Perfil) passa a ver quando ' +
+    'as horas de um jogo sobem entre uma sincronização e outra. A conta Steam não aparece. Ao ligar, a primeira ' +
+    'sincronização só marca as horas atuais de cada jogo.',
+  desligar:
+    'Desligar esconde dos outros as entradas da Steam já registradas; elas continuam para você. Trocar de conta Steam desliga.',
+} as const;
