@@ -1,14 +1,17 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 
+import { ErroApi, mensagemDeErro } from '@/api/erros';
 import { useMarcarTodasLidas, useNoticias, useNotificacoes } from '@/api/noticias';
-import type { Notificacao } from '@/api/tipos';
+import { useDecidirPedido, usePedidos } from '@/api/social';
+import type { Notificacao, Pedido } from '@/api/tipos';
 import { Botao } from '@/components/Botao';
 import { CartaoNoticia } from '@/components/CartaoNoticia';
 import { Carregando, Falha, Vazio } from '@/components/EstadoTela';
 import { useAtualizar } from '@/components/useAtualizar';
 import { rotaDaMidia, rotaDaNoticia } from '@/rotas';
 import { formatarData } from '@dominio/datas';
+import { TEXTOS_SOCIAIS } from '@dominio/social';
 
 type SubAba = 'noticias' | 'notificacoes';
 
@@ -74,8 +77,63 @@ function ItemNotificacao({ notificacao }: { notificacao: Notificacao }) {
   return <View className={classe}>{conteudo}</View>;
 }
 
+/** Um pedido para seguir (ticket 03): quem pediu e Aceitar/Recusar, pendentes durante a ação. O que já
+ *  não está pendente troca os botões pelo aviso. Não é Notificação: marcar lidas não o toca. */
+function LinhaPedido({ pedido }: { pedido: Pedido }) {
+  const router = useRouter();
+  const decidir = useDecidirPedido(pedido.arroba);
+  const naoPendente = decidir.error instanceof ErroApi && decidir.error.status === 404;
+  const decidirSeLivre = (decisao: 'aceitar' | 'recusar') => {
+    if (!decidir.isPending) decidir.mutate(decisao);
+  };
+  return (
+    <View className="gap-3 rounded-md bg-superficie-alta p-4">
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${pedido.nome_exibicao}, @${pedido.arroba}`}
+        onPress={() => router.push({ pathname: '/u/[arroba]', params: { arroba: pedido.arroba } })}
+        className="min-h-[44px] justify-center"
+      >
+        <Text className="text-corpo font-semibold text-texto-forte">{pedido.nome_exibicao}</Text>
+        <Text className="text-legenda text-texto-suave">@{pedido.arroba}</Text>
+      </Pressable>
+      {naoPendente ? (
+        <Text accessibilityRole="alert" className="text-corpo text-texto-suave">
+          {TEXTOS_SOCIAIS.naoPendente}
+        </Text>
+      ) : (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <Botao
+              titulo={TEXTOS_SOCIAIS.aceitar}
+              rotulo={`${TEXTOS_SOCIAIS.aceitar} ${pedido.nome_exibicao}`}
+              carregando={decidir.isPending && decidir.variables === 'aceitar'}
+              onPress={() => decidirSeLivre('aceitar')}
+            />
+          </View>
+          <View className="flex-1">
+            <Botao
+              titulo={TEXTOS_SOCIAIS.recusar}
+              rotulo={`${TEXTOS_SOCIAIS.recusar} ${pedido.nome_exibicao}`}
+              variante="secundario"
+              carregando={decidir.isPending && decidir.variables === 'recusar'}
+              onPress={() => decidirSeLivre('recusar')}
+            />
+          </View>
+        </View>
+      )}
+      {decidir.isError && !naoPendente ? (
+        <Text accessibilityRole="alert" className="text-corpo text-erro">
+          {mensagemDeErro(decidir.error)}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function ListaNotificacoes() {
   const notificacoes = useNotificacoes();
+  const pedidos = usePedidos().data ?? [];
   const marcar = useMarcarTodasLidas();
   const atualizar = useAtualizar(notificacoes);
   if (notificacoes.isError && !notificacoes.data) {
@@ -92,14 +150,26 @@ function ListaNotificacoes() {
       contentContainerClassName="flex-grow gap-3 p-4"
       refreshControl={<RefreshControl {...atualizar} />}
       ListHeaderComponent={
-        temNaoLidas ? (
-          <View className="gap-2">
-            <Botao
-              titulo="Marcar todas como lidas"
-              variante="secundario"
-              carregando={marcar.isPending}
-              onPress={() => marcar.mutate()}
-            />
+        pedidos.length || temNaoLidas ? (
+          <View className="gap-3">
+            {pedidos.length ? (
+              <View className="gap-2">
+                <Text accessibilityRole="header" className="text-corpo font-semibold text-texto-suave">
+                  {TEXTOS_SOCIAIS.pedidos}
+                </Text>
+                {pedidos.map((p) => (
+                  <LinhaPedido key={p.arroba} pedido={p} />
+                ))}
+              </View>
+            ) : null}
+            {temNaoLidas ? (
+              <Botao
+                titulo="Marcar todas como lidas"
+                variante="secundario"
+                carregando={marcar.isPending}
+                onPress={() => marcar.mutate()}
+              />
+            ) : null}
             {marcar.isError ? (
               <Text accessibilityRole="alert" className="text-center text-corpo text-texto-suave">
                 Não deu para marcar como lidas. Tente de novo.

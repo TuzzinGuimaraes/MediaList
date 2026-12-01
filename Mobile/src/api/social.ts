@@ -1,9 +1,18 @@
-// Perfil social (spec perfil-social, ticket 01): a flag, a identidade da conta, a busca por @ e o
-// Perfil de visitante. A leitura do visitante é a rota própria do servidor, nunca a Lista do dono.
+// Perfil social (spec perfil-social, tickets 01 e 03): a flag, a identidade da conta, a busca por @, o
+// Perfil de visitante, seguir/solicitar e os pedidos recebidos. A leitura do visitante é a rota própria
+// do servidor, nunca a Lista do dono.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSessao } from '../auth/SessaoContext';
-import type { Ping, RespostaBusca, RespostaIdentidade, RespostaPerfil, RespostaPerfilVisitado } from './tipos';
+import type {
+  Ping,
+  RespostaBusca,
+  RespostaIdentidade,
+  RespostaPedidos,
+  RespostaPerfil,
+  RespostaPerfilVisitado,
+  RespostaRelacao,
+} from './tipos';
 
 const CHAVE_IDENTIDADE = ['social', 'identidade'] as const;
 
@@ -62,5 +71,55 @@ export function usePerfilVisitado(arroba: string) {
   return useQuery({
     queryKey: ['social', 'perfil', arroba],
     queryFn: () => cliente.requisitar<RespostaPerfilVisitado>(`/social/perfis/${encodeURIComponent(arroba)}`),
+  });
+}
+
+
+/** Seguir/solicitar (POST) e cancelar o pedido (DELETE). Toda resposta, inclusive erro, relê o perfil: o botão
+ *  mostra o estado do servidor. */
+export function useRelacao(arroba: string) {
+  const { cliente } = useSessao();
+  const queryClient = useQueryClient();
+  const caminho = `/social/perfis/${encodeURIComponent(arroba)}`;
+  const reler = () => queryClient.invalidateQueries({ queryKey: ['social', 'perfil', arroba] });
+  const seguir = useMutation({
+    mutationFn: () => cliente.requisitar<RespostaRelacao>(`${caminho}/seguir`, { metodo: 'POST' }),
+    onSettled: reler,
+  });
+  const cancelar = useMutation({
+    mutationFn: () => cliente.requisitar<RespostaRelacao>(`${caminho}/pedido`, { metodo: 'DELETE' }),
+    onSettled: reler,
+  });
+  return { seguir, cancelar };
+}
+
+const CHAVE_PEDIDOS = ['social', 'pedidos'] as const;
+
+/** Os pedidos pendentes recebidos. Não são Notificações: só com sessão e o social ligado. A flag vem do
+ *  GET /ping, como no cadastro: o badge vive nas abas e não refaz o GET /usuario/perfil do Perfil. */
+export function usePedidos() {
+  const { cliente, sessao } = useSessao();
+  const autenticada = sessao.estado === 'autenticada';
+  const ligado = useQuery({
+    queryKey: ['ping'],
+    queryFn: () => cliente.requisitar<Ping>('/ping'),
+    enabled: autenticada,
+    select: (r) => r.social_ativo,
+  });
+  return useQuery({
+    queryKey: CHAVE_PEDIDOS,
+    queryFn: () => cliente.requisitar<RespostaPedidos>('/social/pedidos'),
+    enabled: autenticada && ligado.data === true,
+    select: (r) => r.pedidos,
+  });
+}
+
+export function useDecidirPedido(arroba: string) {
+  const { cliente } = useSessao();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (decisao: 'aceitar' | 'recusar') =>
+      cliente.requisitar(`/social/pedidos/${encodeURIComponent(arroba)}`, { metodo: 'POST', corpo: { decisao } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_PEDIDOS }),
   });
 }

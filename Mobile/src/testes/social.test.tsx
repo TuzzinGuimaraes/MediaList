@@ -40,6 +40,7 @@ function rotasDoPerfil(social_ativo: boolean, extra = {}) {
     },
     'GET /usuario/permissoes': { status: 200, corpo: { permissoes: { nivel_acesso: 'usuario' } } },
     'GET /usuario/perfil': perfil(social_ativo),
+    'GET /ping': { status: 200, corpo: { status: 'ok', social_ativo } },
     'GET /usuario/estatisticas': {
       status: 200,
       corpo: { estatisticas: [], resumo: { total_midias: 0, concluidos: 0, em_andamento: 0, favoritos: 0 } },
@@ -64,7 +65,7 @@ function visitado(dados: Partial<RespostaPerfilVisitado> = {}): { status: 200; c
   return {
     status: 200,
     corpo: {
-      perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'publico', proprio: false },
+      perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'publico', proprio: false, relacao: 'nenhuma' },
       lista: [
         { id_midia: 'MID-1', titulo: 'Frieren', tipo: 'anime', capa: null, total: 28, status_consumo: 'assistindo', progresso_atual: 3, favorito: true },
         { id_midia: 'MID-2', titulo: 'Hades', tipo: 'jogo', capa: null, total: null, status_consumo: 'jogando', progresso_atual: 40, favorito: false },
@@ -153,7 +154,7 @@ describe('Perfil social no Perfil', () => {
 });
 
 describe('Perfil de visitante', () => {
-  it('público mostra a Lista visível com estado, progresso e favorito, sem ações', async () => {
+  it('público mostra a Lista visível com estado, progresso e favorito', async () => {
     simularFetch(rotasDoPerfil(false, { 'GET /social/perfis/bruno': visitado() }));
 
     await abrirLogado('/u/bruno');
@@ -162,14 +163,13 @@ describe('Perfil de visitante', () => {
     expect(screen.getByText('@bruno · Público')).toBeOnTheScreen();
     expect(screen.getByLabelText('Frieren, Anime · Em progresso · 3 de 28 · Favorito')).toBeOnTheScreen();
     expect(screen.getByLabelText('Hades, Jogo · Em progresso · 40 h')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Seguir|Solicitar/ })).not.toBeOnTheScreen();
   });
 
   it('privado mostra só a identidade mínima', async () => {
     simularFetch(
       rotasDoPerfil(false, {
         'GET /social/perfis/bruno': visitado({
-          perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'privado', proprio: false },
+          perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade: 'privado', proprio: false, relacao: 'nenhuma' },
           lista: null,
         }),
       }),
@@ -192,7 +192,7 @@ describe('Perfil de visitante', () => {
 
   it('o próprio @ abre o Perfil próprio', async () => {
     simularFetch(
-      rotasDoPerfil(false, { 'GET /social/perfis/ana_souza': visitado({ perfil: { ...identidadeAna, proprio: true } }) }),
+      rotasDoPerfil(false, { 'GET /social/perfis/ana_souza': visitado({ perfil: { ...identidadeAna, proprio: true, relacao: 'nenhuma' } }) }),
     );
 
     await abrirLogado('/u/ana_souza');
@@ -258,5 +258,164 @@ describe('cadastro', () => {
 
     expect(await aba('Início')).toBeOnTheScreen();
     expect(api.para('POST /auth/registro')[0].corpo).not.toHaveProperty('arroba');
+  });
+});
+
+
+describe('seguir e solicitar no Perfil de visitante (ticket 03)', () => {
+  type Relacao = RespostaPerfilVisitado['perfil']['relacao'];
+
+  /** GET do perfil que reflete a relação atual, como o servidor. */
+  function rotasDaRelacao(visibilidade: 'publico' | 'privado', inicial: Relacao, extra: (e: { relacao: Relacao }) => object) {
+    const estado = { relacao: inicial };
+    return rotasDoPerfil(false, {
+      'GET /social/perfis/bruno': () =>
+        visitado({
+          perfil: { arroba: 'bruno', nome_exibicao: 'Bruno Lima', visibilidade, proprio: false, relacao: estado.relacao },
+          lista: visibilidade === 'publico' || estado.relacao === 'seguindo' ? visitado().corpo.lista : null,
+        }),
+      ...extra(estado),
+    });
+  }
+
+  it('segue o público na hora e mostra Seguindo, sem deixar de seguir', async () => {
+    const api = simularFetch(
+      rotasDaRelacao('publico', 'nenhuma', (estado) => ({
+        'POST /social/perfis/bruno/seguir': () => {
+          estado.relacao = 'seguindo';
+          return { status: 200, corpo: { relacao: 'seguindo' } };
+        },
+      })),
+    );
+    await abrirLogado('/u/bruno');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Seguir' }));
+
+    expect(await screen.findByText('Seguindo')).toBeOnTheScreen();
+    expect(api.para('POST /social/perfis/bruno/seguir')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Seguir|Deixar/ })).not.toBeOnTheScreen();
+  });
+
+  it('solicita o privado, mostra Solicitado e cancela', async () => {
+    const api = simularFetch(
+      rotasDaRelacao('privado', 'nenhuma', (estado) => ({
+        'POST /social/perfis/bruno/seguir': () => {
+          estado.relacao = 'solicitado';
+          return { status: 200, corpo: { relacao: 'solicitado' } };
+        },
+        'DELETE /social/perfis/bruno/pedido': () => {
+          estado.relacao = 'nenhuma';
+          return { status: 200, corpo: { relacao: 'nenhuma' } };
+        },
+      })),
+    );
+    await abrirLogado('/u/bruno');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Solicitar' }));
+    expect(await screen.findByText('Solicitado')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar pedido' }));
+
+    expect(await screen.findByRole('button', { name: 'Solicitar' })).toBeOnTheScreen();
+    expect(api.para('DELETE /social/perfis/bruno/pedido')).toHaveLength(1);
+  });
+
+  it('nova tentativa negada mostra o texto neutro do servidor', async () => {
+    simularFetch(
+      rotasDaRelacao('privado', 'nenhuma', () => ({
+        'POST /social/perfis/bruno/seguir': erro(409, 'conflito', 'Não é possível solicitar acesso agora.'),
+      })),
+    );
+    await abrirLogado('/u/bruno');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Solicitar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não é possível solicitar acesso agora.');
+    expect(screen.getByRole('button', { name: 'Solicitar' })).toBeOnTheScreen();
+  });
+
+  it('aprovado no privado vê a Lista e Seguindo', async () => {
+    simularFetch(rotasDaRelacao('privado', 'seguindo', () => ({})));
+    await abrirLogado('/u/bruno');
+
+    expect(await screen.findByText('Seguindo')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Frieren, Anime · Em progresso · 3 de 28 · Favorito')).toBeOnTheScreen();
+  });
+});
+
+describe('pedidos em Notícias → Notificações (ticket 03)', () => {
+  const pedido = (arroba: string, nome: string) => ({ arroba, nome_exibicao: nome, pedido_em: '2026-12-01T10:00:00Z' });
+  const aviso = (titulo: string, lida: boolean) => ({
+    origem: 'atualizacao' as const, id_noticia: null, id_midia: 'ANI-1', tipo_midia: 'anime' as const, tipo: 'episodio',
+    titulo, midia_nome: 'Frieren', mensagem: 'Novidade', lida, data_criacao: '2026-11-06T10:00:00Z',
+  });
+
+  function rotasComPedidos(social: boolean, extra = {}) {
+    let pedidos = [pedido('bruno', 'Bruno'), pedido('carla', 'Carla')];
+    let lidas = false;
+    return rotasDoPerfil(social, {
+      'GET /noticias?por_pagina=20': { status: 200, corpo: { itens: [], pagina: 1, por_pagina: 20, total: 0 } },
+      'GET /notificacoes': () => ({ status: 200, corpo: { notificacoes: [aviso('Episódio 12', lidas)] } }),
+      'PUT /notificacoes/marcar-todas-lidas': () => {
+        lidas = true;
+        return { status: 200, corpo: { mensagem: 'ok' } };
+      },
+      'GET /social/pedidos': () => ({ status: 200, corpo: { pedidos } }),
+      'POST /social/pedidos/bruno': () => {
+        pedidos = pedidos.filter((p) => p.arroba !== 'bruno');
+        return { status: 200, corpo: { mensagem: 'Pedido aceito' } };
+      },
+      ...extra,
+    });
+  }
+
+  const abaNoticias = () => screen.findByRole('button', { name: /^Notícias,/ });
+
+  it('com o social desligado, nada de pedidos', async () => {
+    const api = simularFetch(rotasComPedidos(false));
+    await abrirLogado('/noticias?aba=notificacoes');
+
+    expect(await screen.findByText('Episódio 12')).toBeOnTheScreen();
+    expect(screen.queryByText('Pedidos para seguir')).not.toBeOnTheScreen();
+    expect(api.chamadas.some((c) => c.caminho.startsWith('/social'))).toBe(false);
+  });
+
+  it('pedidos no topo; o indicador separa não lidas de pedidos; marcar lidas não os resolve', async () => {
+    const api = simularFetch(rotasComPedidos(true));
+    await abrirLogado('/noticias?aba=notificacoes');
+
+    expect(await screen.findByText('Pedidos para seguir')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bruno, @bruno')).toBeOnTheScreen();
+    await waitFor(async () => expect(await abaNoticias()).toHaveAccessibleName('Notícias, 1 não lida, 2 pedidos'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Marcar todas como lidas' }));
+
+    await waitFor(async () => expect(await abaNoticias()).toHaveAccessibleName('Notícias, 2 pedidos'));
+    expect(screen.getByLabelText('Carla, @carla')).toBeOnTheScreen();
+    expect(api.chamadas.some((c) => c.caminho.startsWith('/social/pedidos/'))).toBe(false);
+  });
+
+  it('aceitar envia a decisão e tira o pedido, sem aviso novo', async () => {
+    const api = simularFetch(rotasComPedidos(true));
+    await abrirLogado('/noticias?aba=notificacoes');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Aceitar Bruno' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('Bruno, @bruno')).not.toBeOnTheScreen());
+    expect(api.para('POST /social/pedidos/bruno')[0].corpo).toEqual({ decisao: 'aceitar' });
+    expect(screen.getByLabelText('Carla, @carla')).toBeOnTheScreen();
+    expect(api.para('GET /notificacoes')).toHaveLength(1);
+  });
+
+  it('pedido já cancelado avisa que não está mais pendente', async () => {
+    simularFetch(
+      rotasComPedidos(true, {
+        'POST /social/pedidos/carla': erro(404, 'nao_encontrado', 'Este pedido não está mais pendente.'),
+      }),
+    );
+    await abrirLogado('/noticias?aba=notificacoes');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Recusar Carla' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido não está mais pendente.');
   });
 });

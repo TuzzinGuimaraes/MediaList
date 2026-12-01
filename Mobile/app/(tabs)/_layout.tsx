@@ -3,6 +3,7 @@ import { Redirect, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 
 import { useNaoLidas } from '@/api/noticias';
+import { usePedidos } from '@/api/social';
 import { useSessao } from '@/auth/SessaoContext';
 import { Carregando } from '@/components/EstadoTela';
 import { Monograma } from '@/components/Monograma';
@@ -11,6 +12,7 @@ import { FONTES } from '@/tema/cores';
 import { useReduzirMovimento } from '@/tema/movimento';
 import { useCores } from '@/tema/TemaContext';
 import tipografia from '@/tema/tipografia';
+import { resumoDoIndicador } from '@dominio/social';
 
 type Icone = ComponentProps<typeof Ionicons>['name'];
 
@@ -26,6 +28,9 @@ const abas: { nome: string; titulo: string; icone: Icone; recorte?: boolean }[] 
 export default function AbasLayout() {
   const { sessao } = useSessao();
   const naoLidas = useNaoLidas();
+  // Pedidos para seguir acendem o mesmo badge, mas o rótulo os separa das não lidas (ticket 03).
+  const pedidos = usePedidos().data?.length ?? 0;
+  const resumo = resumoDoIndicador(naoLidas, pedidos);
   const cores = useCores();
   const reduzir = useReduzirMovimento();
   if (sessao.estado === 'carregando') return <Carregando />;
@@ -59,7 +64,8 @@ export default function AbasLayout() {
             // No Início, o monograma "M" no lugar do título de texto.
             headerTitle: aba.nome === 'index' ? () => <Monograma tamanho={30} /> : undefined,
             headerRight: aba.recorte ? () => <SeletorRecorte /> : undefined,
-            tabBarBadge: aba.nome === 'noticias' && naoLidas > 0 ? naoLidas : undefined,
+            tabBarBadge: aba.nome === 'noticias' && naoLidas + pedidos > 0 ? naoLidas + pedidos : undefined,
+            tabBarAccessibilityLabel: aba.nome === 'noticias' && resumo ? `${aba.titulo}, ${resumo}` : undefined,
             tabBarIcon: ({ color, size }) => <Ionicons name={aba.icone} color={color as string} size={size} />,
           }}
         />
