@@ -37,6 +37,21 @@
         "title": "AtividadeDoDia",
         "type": "object"
       },
+      "AtividadeSteam": {
+        "description": "O consentimento da Atividade Steam (ticket 06): desligado por padrão.",
+        "properties": {
+          "ativa": {
+            "description": "Vale para a conta Steam conectada agora; trocar de conta desliga",
+            "title": "Ativa",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ativa"
+        ],
+        "title": "AtividadeSteam",
+        "type": "object"
+      },
       "AtualizacaoDeMidia": {
         "properties": {
           "dados_adicionais": {
@@ -2596,11 +2611,13 @@
             "type": "string"
           },
           "tipo": {
+            "description": "`horas`: delta de horas entre duas leituras da Steam (de→para), só com consentimento",
             "enum": [
               "adicao",
               "estado",
               "avanco",
-              "conclusao"
+              "conclusao",
+              "horas"
             ],
             "title": "Tipo",
             "type": "string"
@@ -2723,11 +2740,13 @@
             "type": "string"
           },
           "tipo": {
+            "description": "`horas`: delta de horas entre duas leituras da Steam (de→para), só com consentimento",
             "enum": [
               "adicao",
               "estado",
               "avanco",
-              "conclusao"
+              "conclusao",
+              "horas"
             ],
             "title": "Tipo",
             "type": "string"
@@ -13543,6 +13562,160 @@
         "summary": "Registrar ou renovar o token do aparelho; um token de outro Usuário muda de dono.",
         "tags": [
           "push"
+        ]
+      }
+    },
+    "/api/social/atividade-steam": {
+      "get": {
+        "description": "",
+        "operationId": "get__api_social_atividade-steam",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeSteam"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Se a Atividade Steam está ligada para a conta Steam conectada agora.",
+        "tags": [
+          "social"
+        ]
+      },
+      "put": {
+        "description": "",
+        "operationId": "put__api_social_atividade-steam",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtividadeSteam"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeSteam"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ligar: a próxima leitura de cada jogo só marca a referência; depois, o que subiu entre sincronizações. Desligar esconde as entradas Steam antigas de quem não é o dono; religar começa outra referência. Ligar sem a Steam conectada: 409.",
+        "tags": [
+          "social"
         ]
       }
     },

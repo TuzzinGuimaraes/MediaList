@@ -936,6 +936,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/social/atividade-steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Se a Atividade Steam está ligada para a conta Steam conectada agora. */
+        get: operations["get__api_social_atividade-steam"];
+        /** Ligar: a próxima leitura de cada jogo só marca a referência; depois, o que subiu entre sincronizações. Desligar esconde as entradas Steam antigas de quem não é o dono; religar começa outra referência. Ligar sem a Steam conectada: 409. */
+        put: operations["put__api_social_atividade-steam"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/social/bloqueios": {
         parameters: {
             query?: never;
@@ -1351,6 +1369,17 @@ export interface components {
              * @description Adições à Lista, Avaliações e conclusões da Mídia no dia
              */
             total: number;
+        };
+        /**
+         * AtividadeSteam
+         * @description O consentimento da Atividade Steam (ticket 06): desligado por padrão.
+         */
+        AtividadeSteam: {
+            /**
+             * Ativa
+             * @description Vale para a conta Steam conectada agora; trocar de conta desliga
+             */
+            ativa: boolean;
         };
         /** AtualizacaoDeMidia */
         AtualizacaoDeMidia: {
@@ -2455,9 +2484,10 @@ export interface components {
             status_consumo: "planejado" | "assistindo" | "lendo" | "na_fila" | "jogando" | "pausado" | "abandonado" | "completo" | "lido" | "zerado" | "platinado";
             /**
              * Tipo
+             * @description `horas`: delta de horas entre duas leituras da Steam (de→para), só com consentimento
              * @enum {string}
              */
-            tipo: "adicao" | "estado" | "avanco" | "conclusao";
+            tipo: "adicao" | "estado" | "avanco" | "conclusao" | "horas";
             /**
              * Tipo Midia
              * @enum {string}
@@ -2514,9 +2544,10 @@ export interface components {
             status_consumo: "planejado" | "assistindo" | "lendo" | "na_fila" | "jogando" | "pausado" | "abandonado" | "completo" | "lido" | "zerado" | "platinado";
             /**
              * Tipo
+             * @description `horas`: delta de horas entre duas leituras da Steam (de→para), só com consentimento
              * @enum {string}
              */
-            tipo: "adicao" | "estado" | "avanco" | "conclusao";
+            tipo: "adicao" | "estado" | "avanco" | "conclusao" | "horas";
             /**
              * Tipo Midia
              * @enum {string}
@@ -8119,6 +8150,131 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "get__api_social_atividade-steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtividadeSteam"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    "put__api_social_atividade-steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtividadeSteam"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtividadeSteam"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
