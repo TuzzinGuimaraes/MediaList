@@ -9,9 +9,10 @@ jest.mock('expo-secure-store', () => {
     setItemAsync: async (chave: string, valor: string) => {
       mockCofre.set(chave, valor);
     },
-    deleteItemAsync: async (chave: string) => {
+    // jest.fn: um teste pode atrasar a limpeza do cofre (a saída em andamento).
+    deleteItemAsync: jest.fn(async (chave: string) => {
       mockCofre.delete(chave);
-    },
+    }),
     __limpar: () => mockCofre.clear(),
   };
 });

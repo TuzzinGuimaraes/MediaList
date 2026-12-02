@@ -31,7 +31,7 @@ describe('fraseDaAtividade', () => {
     [{ tipo: 'estado', status_consumo: 'pausado', progresso_para: null }, 'Mudou para Pausado'],
     [
       { tipo: 'horas', tipo_midia: 'jogo', status_consumo: 'jogando', progresso_de: 40, progresso_para: 43, titulo: 'Hades' },
-      'Steam registrou +3 h em Hades desde a última sincronização',
+      'Steam registrou +3 h desde a última sincronização',
     ],
   ])('%j', (extra, frase) => {
     expect(fraseDaAtividade(entrada(extra))).toBe(frase);

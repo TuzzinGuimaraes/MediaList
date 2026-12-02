@@ -82,7 +82,8 @@ describe('Atividade no Início', () => {
     });
 
     const [linha] = await within(await blocoDoInicio()).findAllByRole('listitem');
-    expect(linha).toHaveTextContent('Bruno Lima · Steam registrou +3 h em Hades desde a última sincronização');
+    expect(linha).toHaveTextContent('Bruno Lima · Steam registrou +3 h desde a última sincronização');
+    expect(linha!.textContent!.match(/Hades/g)).toHaveLength(1);
     expect(within(linha!).getByRole('link', { name: 'Hades' })).toHaveAttribute('href', '/midia/M-S1');
     expect(linha).not.toHaveTextContent(/sessão/i);
   });

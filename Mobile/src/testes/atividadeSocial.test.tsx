@@ -1,6 +1,7 @@
 // Atividade autorizada no app (spec perfil-social, ticket 05): o bloco do Início, Todos/Só eu e a atividade do
 // Perfil de visitante, nas telas reais e com o fetch simulado.
-import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import * as SecureStore from 'expo-secure-store';
 
 import type { EntradaAtividade, RespostaPerfilVisitado } from '../api/tipos';
 import { erro } from './contrato';
@@ -100,7 +101,8 @@ describe('Atividade no Início', () => {
     await abrirLogado();
 
     const atividade = await bloco();
-    expect(await atividade.findByText('· Steam registrou +3 h em Hades desde a última sincronização')).toBeOnTheScreen();
+    expect(await atividade.findByText('· Steam registrou +3 h desde a última sincronização')).toBeOnTheScreen();
+    expect(atividade.getAllByText(/Hades/)).toHaveLength(1);
     expect(atividade.getByRole('link', { name: 'Hades' })).toBeOnTheScreen();
   });
 
@@ -269,5 +271,48 @@ describe('Atividade e a sessão', () => {
     expect(await (await bloco()).findByText(/Suas mudanças na Lista/)).toBeOnTheScreen();
     expect(screen.queryByRole('link', { name: 'Obra DE-ANA' })).toBeNull();
     expect(api.para('GET /atividade/todos').at(-1)!.autorizacao).toBe('Bearer C1');
+  });
+
+  it('resposta atrasada que chega enquanto a saída ainda limpa o aparelho é descartada, não exibida', async () => {
+    let soltar: (r: Resposta) => void = () => {};
+    let primeira = true;
+    simularFetch(
+      inicio({
+        'GET /atividade/todos': () => {
+          if (!primeira) return pagina([]);
+          primeira = false;
+          return new Promise<Resposta>((r) => {
+            soltar = r;
+          });
+        },
+        'POST /auth/logout': { status: 200, corpo: { mensagem: 'ok' } },
+        ...perfilProprio,
+      }),
+    );
+    await abrirLogado();
+    await bloco();
+    await fireEvent.press(await aba('Perfil'));
+
+    // A limpeza do cofre demora: a sessão já acabou, mas o cache ainda não foi limpo.
+    const cofre = jest.mocked(SecureStore.deleteItemAsync);
+    const apagar = cofre.getMockImplementation()!;
+    const pendentes: (() => void)[] = [];
+    cofre.mockImplementation((chave) => new Promise<void>((r) => pendentes.push(() => r(apagar(chave)))));
+    try {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }));
+      await waitFor(() => expect(pendentes.length).toBeGreaterThan(0));
+      const oculto = { includeHiddenElements: true };
+      expect(screen.getByText('Carregando atividade', oculto)).toBeTruthy();
+      soltar(pagina([entrada('DE-ANA')]));
+
+      // Sem o descarte, a linha da Ana aparece no Início (ainda montado) em poucos milissegundos.
+      await expect(
+        waitFor(() => expect(screen.getByRole('link', { name: 'Obra DE-ANA', ...oculto })).toBeTruthy(), { timeout: 500 }),
+      ).rejects.toThrow();
+    } finally {
+      cofre.mockImplementation(apagar);
+      await act(async () => pendentes.forEach((liberar) => liberar()));
+    }
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeOnTheScreen();
   });
 });
