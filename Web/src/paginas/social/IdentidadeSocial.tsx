@@ -9,6 +9,7 @@ import {
   corpoDaIdentidade,
   type FormularioIdentidade,
   normalizarArroba,
+  prefixoDaBusca,
   rotuloDaVisibilidade,
   TEXTOS_SOCIAIS,
   validarIdentidade,
@@ -134,11 +135,13 @@ function ComIdentidade({ identidade }: { identidade: Identidade }) {
 function BuscaDePessoas() {
   const api = useApi();
   const [texto, setTexto] = useState('');
-  const prefixo = normalizarArroba(texto);
+  const prefixo = prefixoDaBusca(texto);
+  // Fora do alfabeto do @ o servidor responde 400: nem pergunta, ninguém tem esse @.
+  const invalido = prefixo === null && normalizarArroba(texto) !== '';
   const busca = useQuery({
-    queryKey: chaves.social.busca(prefixo),
-    queryFn: () => exigir(api.GET('/api/social/usuarios', { params: { query: { busca: prefixo } } })),
-    enabled: prefixo.length > 0,
+    queryKey: chaves.social.busca(prefixo ?? ''),
+    queryFn: () => exigir(api.GET('/api/social/usuarios', { params: { query: { busca: prefixo ?? '' } } })),
+    enabled: prefixo !== null,
     select: (r) => r.usuarios,
   });
 
@@ -146,7 +149,7 @@ function BuscaDePessoas() {
     <section aria-label={TEXTOS_SOCIAIS.buscar} className="flex flex-col gap-2">
       <Campo rotulo={TEXTOS_SOCIAIS.buscarRotulo} type="search" value={texto} autoCapitalize="none" spellCheck={false} onChange={(e) => setTexto(e.target.value)} />
       {busca.isError ? <ErroTela erro={busca.error} tentarDeNovo={() => void busca.refetch()} /> : null}
-      {busca.data ? (
+      {busca.data && !invalido ? (
         busca.data.length ? (
           <ul className="flex flex-col gap-1">
             {busca.data.map((u) => (
@@ -164,6 +167,10 @@ function BuscaDePessoas() {
             {TEXTOS_SOCIAIS.semResultado}
           </p>
         )
+      ) : invalido ? (
+        <p role="status" className="text-texto-suave">
+          {TEXTOS_SOCIAIS.semResultado}
+        </p>
       ) : null}
     </section>
   );

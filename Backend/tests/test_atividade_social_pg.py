@@ -9,16 +9,16 @@ import pytest
 import banco
 import config
 
-from . import test_social_vinculos_pg as vinculos
+from . import test_social_seguimentos_pg as seguimentos
 from .test_atividade_pg import _adicionar, _editar, _mais_um
 from .test_contrato_rotas_pg import catalogo, prefixo  # noqa: F401 (fixtures)
 from .test_repositorios_pg import TEST_DATABASE_URL
 from .test_social_privacidade_pg import _bloquear, _deixar, _desbloquear, _fechar, _publicar, _remover
-from .test_social_vinculos_pg import PERFIS, _decidir, _pedidos, _seguir
+from .test_social_seguimentos_pg import PERFIS, _decidir, _pedidos, _seguir
 
 pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason='TEST_DATABASE_URL ausente: sem PostgreSQL')
 
-pessoa = vinculos.pessoa
+pessoa = seguimentos.pessoa
 TODOS = '/api/atividade/todos'
 #: Os campos que um terceiro recebe de uma entrada; nada de carimbos, `oculta`, id do Item ou do dono.
 CAMPOS = {'id_atividade', 'autor', 'proprio', 'so_voce', 'tipo', 'status_consumo', 'progresso_de',
@@ -51,14 +51,14 @@ def _resumo(itens):
 
 def _antes(id_usuario, minutos):
     """As entradas do autor como se tivessem sido registradas `minutos` antes (fora da janela de agrupamento,
-    e antes de um vínculo feito agora)."""
+    e antes de um seguimento feito agora)."""
     banco.executar("UPDATE atividades SET registrado_em = registrado_em - make_interval(mins => %s), "
                    "atualizado_em = atualizado_em - make_interval(mins => %s) WHERE id_usuario = %s",
                    (minutos, minutos, id_usuario))
 
 
-def _vinculo_antes(id_seguidor, id_seguido, minutos):
-    banco.executar("UPDATE vinculos SET aceito_em = aceito_em - make_interval(mins => %s) "
+def _seguimento_antes(id_seguidor, id_seguido, minutos):
+    banco.executar("UPDATE seguimentos SET aceito_em = aceito_em - make_interval(mins => %s) "
                    "WHERE id_seguidor = %s AND id_seguido = %s", (minutos, id_seguidor, id_seguido))
 
 
@@ -80,7 +80,7 @@ def test_roteiro_ana_bruno(client, catalogo, pessoa):  # noqa: F811
 
     _mais_um(client, ana_h, obra, 1)
 
-    assert _resumo(_inicio(client, bruno_h)) == [(ana, 'avanco', 0, 1)]  # a adição é de antes do vínculo
+    assert _resumo(_inicio(client, bruno_h)) == [(ana, 'avanco', 0, 1)]  # a adição é de antes do seguimento
     assert _resumo(_perfil(client, bruno_h, ana)) == [(ana, 'avanco', 0, 1)]
     assert _resumo(_inicio(client, ana_h)) == [(ana, 'avanco', 0, 1), (ana, 'adicao', None, 0)]
     [entrada] = _inicio(client, bruno_h)
@@ -105,10 +105,10 @@ def test_roteiro_ana_bruno(client, catalogo, pessoa):  # noqa: F811
 
 
 # ============================================
-# Janelas: Perfil público desde a publicação, Início desde o vínculo
+# Janelas: Perfil público desde a publicação, Início desde o seguimento
 # ============================================
 
-def test_publico_perfil_mostra_o_compartilhado_e_o_inicio_so_desde_o_vinculo(client, catalogo, pessoa):  # noqa: F811
+def test_publico_perfil_mostra_o_compartilhado_e_o_inicio_so_desde_o_seguimento(client, catalogo, pessoa):  # noqa: F811
     id_ana, ana_h, ana = pessoa('publico')
     _, bruno_h, _ = pessoa()
     _adicionar(client, ana_h, catalogo['anime'])
@@ -124,18 +124,46 @@ def test_privado_aprovado_ve_so_desde_a_aprovacao_mesmo_entrada_aberta_antes(cli
     id_bruno, bruno_h, bruno = pessoa()
     obra = _adicionar(client, ana_h, catalogo['anime'])
     _antes(id_ana, 30)
-    _mais_um(client, ana_h, obra, 1)  # entrada aberta antes do vínculo
+    _mais_um(client, ana_h, obra, 1)  # entrada aberta antes do seguimento
     _seguir(client, bruno_h, ana)
     _decidir(client, ana_h, bruno, 'aceitar')
-    _mais_um(client, ana_h, obra, 2)  # agrupa na entrada aberta: atualizada depois, registrada antes
+    _mais_um(client, ana_h, obra, 2)  # dentro dos 10 min, mas o aceite veio depois da entrada: entrada nova
 
-    assert _perfil(client, bruno_h, ana) == []
-    assert _inicio(client, bruno_h) == []
-    assert _resumo(_inicio(client, ana_h))[0] == (ana, 'avanco', 0, 2)
+    assert _resumo(_perfil(client, bruno_h, ana)) == [(ana, 'avanco', 1, 2)]
+    assert _resumo(_inicio(client, bruno_h)) == [(ana, 'avanco', 1, 2)]
+    assert _resumo(_inicio(client, ana_h))[:2] == [(ana, 'avanco', 1, 2), (ana, 'avanco', 0, 1)]
     assert client.get(f'{PERFIS}/{ana}', headers=bruno_h).get_json()['lista']  # a Lista atual, sim
 
 
-def test_entradas_de_antes_da_migracao_nao_aparecem_sem_vinculo_posterior(client, catalogo, pessoa):  # noqa: F811
+def test_agrupamento_nao_atravessa_o_aceite_de_quem_segue_o_publico(client, catalogo, pessoa):  # noqa: F811
+    id_ana, ana_h, ana = pessoa('publico')
+    _, bruno_h, _ = pessoa()
+    obra = _adicionar(client, ana_h, catalogo['anime'])
+    _antes(id_ana, 30)
+    _mais_um(client, ana_h, obra, 1)
+    _seguir(client, bruno_h, ana)
+    _mais_um(client, ana_h, obra, 2)
+    _mais_um(client, ana_h, obra, 3)  # sem aceite no meio: agrupa
+
+    assert _resumo(_inicio(client, bruno_h)) == [(ana, 'avanco', 1, 3)]
+
+
+def test_relogio_que_volta_nao_esconde_o_avanco_nem_revela_o_anterior(client, catalogo, pessoa):  # noqa: F811
+    """O horário do Postgres pode voltar (WSL2, NTP): a janela compara marcos, não `registrado_em`/`aceito_em`."""
+    id_ana, ana_h, ana = pessoa('privado')
+    id_bruno, bruno_h, bruno = pessoa()
+    obra = _adicionar(client, ana_h, catalogo['anime'])
+    _antes(id_ana, -120)  # registrada com o relógio adiantado, que voltou antes do aceite
+    _seguir(client, bruno_h, ana)
+    _decidir(client, ana_h, bruno, 'aceitar')
+    _seguimento_antes(id_bruno, id_ana, -60)  # e o aceite também, à frente do avanço que vem
+    _mais_um(client, ana_h, obra, 1)
+
+    assert _resumo(_inicio(client, bruno_h)) == [(ana, 'avanco', 0, 1)]
+    assert _resumo(_perfil(client, bruno_h, ana)) == [(ana, 'avanco', 0, 1)]
+
+
+def test_entradas_de_antes_da_migracao_nao_aparecem_sem_seguimento_posterior(client, catalogo, pessoa):  # noqa: F811
     id_ana, ana_h, ana = pessoa('publico')
     _, bruno_h, _ = pessoa()
     _adicionar(client, ana_h, catalogo['anime'])
@@ -267,7 +295,7 @@ def test_pagina_2_reavalia_depois_da_revogacao(client, catalogo, pessoa, pg):  #
     id_bruno, bruno_h, bruno = pessoa()
     _seguir(client, bruno_h, ana)
     _decidir(client, ana_h, bruno, 'aceitar')
-    _vinculo_antes(id_bruno, id_ana, 60)
+    _seguimento_antes(id_bruno, id_ana, 60)
     obra = _adicionar(client, ana_h, catalogo['anime'])
     banco.executar(
         """

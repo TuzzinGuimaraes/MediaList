@@ -62,7 +62,7 @@ def _contagem_do_seed() -> dict:
             (SELECT count(*) FROM midias_generos) AS midias_generos,
             (SELECT count(*) FROM atualizacoes_midia) AS atualizacoes,
             (SELECT count(*) FROM identidades_sociais WHERE id_usuario IN (SELECT * FROM seed)) AS identidades,
-            (SELECT count(*) FROM vinculos WHERE id_seguidor IN (SELECT * FROM seed)) AS vinculos,
+            (SELECT count(*) FROM seguimentos WHERE id_seguidor IN (SELECT * FROM seed)) AS seguimentos,
             (SELECT count(*) FROM atividades WHERE id_usuario IN (SELECT * FROM seed)) AS atividades
         """,
         {'emails': EMAILS_DO_SEED},
@@ -79,7 +79,7 @@ def test_rodar_duas_vezes_nao_duplica(pg, capsys):
     assert segunda == primeira
     assert primeira['usuarios'] == 6
     assert primeira['admins'] == 1
-    assert (primeira['identidades'], primeira['vinculos']) == (3, 2)
+    assert (primeira['identidades'], primeira['seguimentos']) == (3, 2)
     assert primeira['noticias'] == 2
     assert primeira['notificacoes'] == 2
     saida = capsys.readouterr().out
@@ -157,7 +157,7 @@ def _ids():
 @precisa_de_banco
 def test_perfil_social_ficticio_para_a_revisao(pg):
     """Ana Pública (com uma obra privada), Bruno Privado, Carla Pública seguindo Ana e com pedido para Bruno,
-    Ana sem vínculo com Bruno, Diego sem identidade; a Atividade saiu da Lista, não foi escrita à mão."""
+    Ana sem seguimento com Bruno, Diego sem identidade; a Atividade saiu da Lista, não foi escrita à mão."""
     seed_dev.main([])
     ids = _ids()
     identidades = {linha['id_usuario']: (linha['arroba'], linha['visibilidade']) for linha in banco.consultar(
@@ -165,10 +165,10 @@ def test_perfil_social_ficticio_para_a_revisao(pg):
         (list(ids.values()),))}
     assert identidades == {ids[seed_dev.ANA]: ('ana', 'publico'), ids[seed_dev.BRUNO]: ('bruno', 'privado'),
                            ids[seed_dev.CARLA]: ('carla', 'publico')}
-    vinculos = {(v['id_seguidor'], v['id_seguido']): v['estado'] for v in banco.consultar(
-        'SELECT id_seguidor, id_seguido, estado FROM vinculos WHERE id_seguidor = ANY(%(u)s::uuid[]) '
+    seguimentos = {(v['id_seguidor'], v['id_seguido']): v['estado'] for v in banco.consultar(
+        'SELECT id_seguidor, id_seguido, estado FROM seguimentos WHERE id_seguidor = ANY(%(u)s::uuid[]) '
         'OR id_seguido = ANY(%(u)s::uuid[])', {'u': list(ids.values())})}
-    assert vinculos == {(ids[seed_dev.CARLA], ids[seed_dev.ANA]): 'aceito',
+    assert seguimentos == {(ids[seed_dev.CARLA], ids[seed_dev.ANA]): 'aceito',
                         (ids[seed_dev.CARLA], ids[seed_dev.BRUNO]): 'pendente'}
     # Cada entrada aponta para um Item da Lista do autor; os avanços confirmados em seguida agrupam.
     resumo = banco.consultar(

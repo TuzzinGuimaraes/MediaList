@@ -167,6 +167,21 @@ describe('Perfil social no Perfil próprio', () => {
     await screen.findByRole('heading', { name: 'Bruno Lima', level: 1 });
     expect(historico.location.pathname).toBe('/u/bruno');
   });
+
+  it('busca fora do alfabeto do @ não chama o servidor e diz que ninguém tem esse @', async () => {
+    const { user, api } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil(true, {
+        'GET /social/identidade': { status: 200, corpo: { identidade: identidadeAna } },
+        'GET /social/usuarios': { status: 200, corpo: { usuarios: [] } },
+      }),
+    });
+
+    const secao = await secaoSocial();
+    await user.type(await within(secao).findByLabelText('Buscar pelo @'), 'pg-');
+
+    expect(await within(secao).findByText('Ninguém com esse @.')).toBeInTheDocument();
+    expect(api.para('GET /social/usuarios').map((c) => c.query.get('busca'))).toEqual(['p', 'pg']);
+  });
 });
 
 describe('Perfil de visitante', () => {

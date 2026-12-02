@@ -11,6 +11,12 @@ export function normalizarArroba(texto: string): string {
   return texto.trim().replace(/^@/, '').toLowerCase();
 }
 
+/** O começo de @ que a busca aceita (`PADRAO_PREFIXO_ARROBA` do servidor), já normalizado; null fora dele. */
+export function prefixoDaBusca(texto: string): string | null {
+  const prefixo = normalizarArroba(texto);
+  return /^[a-z0-9_]{1,20}$/.test(prefixo) ? prefixo : null;
+}
+
 /** Mensagem do @ inválido, ou null. */
 export function validarArroba(texto: string): string | null {
   return /^[a-z0-9_]{3,20}$/.test(normalizarArroba(texto))
@@ -102,6 +108,15 @@ export const TEXTOS_SOCIAIS = {
   bloquearTexto:
     'Vocês deixam de se seguir e os pedidos entre vocês são desfeitos. Nenhum dos dois encontra o outro na busca nem abre o perfil do outro. Desbloquear depois não refaz os vínculos.',
 } as const;
+
+/** As listas de contatos do dono na Privacidade: título, texto do vazio e a ação em cada pessoa. */
+export const CONTATOS = {
+  seguidores: { titulo: TEXTOS_SOCIAIS.seguidores, vazio: TEXTOS_SOCIAIS.semSeguidores, acao: TEXTOS_SOCIAIS.remover },
+  seguindo: { titulo: TEXTOS_SOCIAIS.seguindo, vazio: TEXTOS_SOCIAIS.semSeguindo, acao: TEXTOS_SOCIAIS.deixarDeSeguir },
+  bloqueios: { titulo: TEXTOS_SOCIAIS.bloqueados, vazio: TEXTOS_SOCIAIS.semBloqueados, acao: TEXTOS_SOCIAIS.desbloquear },
+} as const;
+
+export type Contatos = keyof typeof CONTATOS;
 
 export const tituloDoBloqueio = (arroba: string) => `Bloquear @${arroba}?`;
 

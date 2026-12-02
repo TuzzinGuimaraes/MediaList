@@ -764,9 +764,8 @@
       "ConsultaBusca": {
         "properties": {
           "busca": {
-            "description": "Começo do @, com ou sem `@`",
-            "maxLength": 21,
-            "minLength": 1,
+            "description": "Começo do @, com ou sem `@`: 1 a 20 letras minúsculas, dígitos ou `_`; fora disso, 400",
+            "pattern": "^[a-z0-9_]{1,20}$",
             "title": "Busca",
             "type": "string"
           }
@@ -2349,7 +2348,7 @@
         "description": "O nome e a audiência mudam; o @ é estável. Só o nome: a audiência fica como está.",
         "properties": {
           "manter": {
-            "description": "Ao fechar: os @ dos seguidores que continuam; todo outro vínculo aceito é apagado",
+            "description": "Ao fechar: os @ dos seguidores que continuam; todo outro seguimento aceito é apagado",
             "items": {
               "type": "string"
             },
@@ -8492,7 +8491,7 @@
             "bearer": []
           }
         ],
-        "summary": "Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o vínculo, 20 por página. A audiência é reavaliada a cada página.",
+        "summary": "Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o seguimento, 20 por página. A audiência é reavaliada a cada página.",
         "tags": [
           "atividade"
         ]
@@ -13955,7 +13954,7 @@
             "bearer": []
           }
         ],
-        "summary": "Bloquear: desfaz vínculos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro. Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404.",
+        "summary": "Bloquear: desfaz seguimentos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro. Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404.",
         "tags": [
           "social"
         ]
@@ -14634,7 +14633,7 @@
             "bearer": []
           }
         ],
-        "summary": "A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o registrado Público e o que veio depois do vínculo; privado aprovado: só depois da aprovação. Privado sem acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página.",
+        "summary": "A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o registrado Público e o que veio depois do seguimento; privado aprovado: só depois da aprovação. Privado sem acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página.",
         "tags": [
           "social"
         ]
@@ -14810,13 +14809,13 @@
             "bearer": []
           }
         ],
-        "summary": "O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem vínculo: 404.",
+        "summary": "O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem seguimento: 404.",
         "tags": [
           "social"
         ]
       },
       "post": {
-        "description": "Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê. Bloqueio em qualquer sentido: 404, como o @ inexistente.",
+        "description": "Exige identidade própria (403). A si mesmo: 400. Pedido a perfil privado recusado há menos de sete dias: 409, sem dizer por quê; seguir o público vale na hora mesmo depois de uma recusa. Bloqueio em qualquer sentido: 404, como o @ inexistente.",
         "operationId": "post__api_social_perfis_{arroba}_seguir",
         "parameters": [
           {
@@ -15142,14 +15141,13 @@
         "operationId": "get__api_social_usuarios",
         "parameters": [
           {
-            "description": "Começo do @, com ou sem `@`",
+            "description": "Começo do @, com ou sem `@`: 1 a 20 letras minúsculas, dígitos ou `_`; fora disso, 400",
             "in": "query",
             "name": "busca",
             "required": true,
             "schema": {
-              "description": "Começo do @, com ou sem `@`",
-              "maxLength": 21,
-              "minLength": 1,
+              "description": "Começo do @, com ou sem `@`: 1 a 20 letras minúsculas, dígitos ou `_`; fora disso, 400",
+              "pattern": "^[a-z0-9_]{1,20}$",
               "title": "Busca",
               "type": "string"
             }
@@ -15212,7 +15210,7 @@
             "bearer": []
           }
         ],
-        "summary": "Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e visibilidade.",
+        "summary": "Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e visibilidade. Começo fora do alfabeto do @: 400 (`dados_invalidos`).",
         "tags": [
           "social"
         ]

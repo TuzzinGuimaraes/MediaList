@@ -2,9 +2,9 @@
 
 Desligada por padrão. Consentir grava o `steamid` da conta Steam conectada e `desde`; nenhuma referência
 ainda. Desligar apaga o consentimento e as referências (FK em cascata); religar é um consentimento novo.
-Desconectar a Steam nas Integrações também apaga os dois (`repositorio.remover_conta`).
-Vínculo com outro `steamid` invalida o consentimento: a leitura de terceiros já não o aceita
-(`repositories.atividades.STEAM_AUTORIZADA`) e a próxima sincronização o apaga. Nunca se subtraem horas entre contas.
+Desconectar a Steam nas Integrações também apaga os dois (`repositorio.remover_conta`), e trocar a conta
+conectada por outro `steamid` também (`repositorio.gravar_conta`, na mesma transação): voltar à conta antiga
+exige consentir de novo. Nunca se subtraem horas entre contas.
 
 Na sincronização (job diário e "Sincronizar agora", o mesmo `sincronizacao_steam.sincronizar`), depois de
 gravar as horas da Lista e só com `SOCIAL_ATIVO`, `registrar` compara cada leitura com a referência do Item:
@@ -21,6 +21,7 @@ from typing import Iterable
 import banco
 import config
 from dominio.atividade import HORAS, Entrada
+from repositories import atividade_steam as repo
 from repositories.atividades import Atividades
 
 logger = logging.getLogger(__name__)
@@ -32,28 +33,20 @@ class SemSteam(LookupError):
 
 def ativa(id_usuario: str) -> bool:
     """O consentimento vale para a conta Steam conectada agora."""
-    return banco.consultar_um(
-        "SELECT 1 FROM atividade_steam s JOIN integracoes ig ON ig.id_usuario = s.id_usuario "
-        "AND ig.plataforma = 'steam' AND ig.identificador = s.steamid WHERE s.id_usuario = %s",
-        (id_usuario,),
-    ) is not None
+    return repo.ativa(id_usuario)
 
 
 def consentir(id_usuario: str) -> None:
     """Liga para a conta conectada; já ligada para ela, nada muda. De outra conta, recomeça. Sem Steam, SemSteam."""
     with banco.transacao() as t:
-        conta = t.consultar_um(
-            "SELECT identificador FROM integracoes WHERE id_usuario = %s AND plataforma = 'steam'", (id_usuario,))
-        if conta is None:
+        steamid = repo.conta_conectada(t, id_usuario)
+        if steamid is None:
             raise SemSteam
-        t.executar('DELETE FROM atividade_steam WHERE id_usuario = %s AND steamid <> %s',
-                   (id_usuario, conta['identificador']))
-        t.executar('INSERT INTO atividade_steam (id_usuario, steamid) VALUES (%s, %s) ON CONFLICT DO NOTHING',
-                   (id_usuario, conta['identificador']))
+        repo.consentir(t, id_usuario, steamid)
 
 
 def desligar(id_usuario: str) -> None:
-    banco.executar('DELETE FROM atividade_steam WHERE id_usuario = %s', (id_usuario,))
+    repo.apagar(banco, id_usuario)
 
 
 def registrar(id_usuario: str, steamid: str, leituras: Iterable[tuple[str, int | None]]) -> None:
@@ -68,33 +61,24 @@ def registrar(id_usuario: str, steamid: str, leituras: Iterable[tuple[str, int |
 
 
 def _registrar(t, id_usuario: str, steamid: str, horas_por_midia: dict[str, int]) -> None:
-    consentimento = t.consultar_um('SELECT steamid FROM atividade_steam WHERE id_usuario = %s FOR SHARE',
-                                   (id_usuario,))
-    if consentimento is None or not horas_por_midia:
+    consentido = repo.consentimento_travado(t, id_usuario)
+    if consentido is None or not horas_por_midia:
         return
-    if consentimento['steamid'] != steamid:
-        t.executar('DELETE FROM atividade_steam WHERE id_usuario = %s', (id_usuario,))
+    if consentido != steamid:
+        repo.apagar(t, id_usuario)
         return
-    itens = t.consultar(
-        'SELECT id_lista, id_midia::text AS id_midia, status_consumo FROM lista_usuarios '
-        'WHERE id_usuario = %s AND id_midia = ANY(%s::uuid[])',
-        (id_usuario, list(horas_por_midia)),
-    )
     atividades = Atividades(t)
-    for item in itens:
+    for item in repo.itens(t, id_usuario, list(horas_por_midia)):
         horas = horas_por_midia[item['id_midia']]
         try:
             with t.bloco():
-                if t.executar('INSERT INTO atividade_steam_referencias (id_lista, id_usuario, horas) '
-                              'VALUES (%s, %s, %s) ON CONFLICT DO NOTHING', (item['id_lista'], id_usuario, horas)):
+                if repo.criar_referencia(t, item['id_lista'], id_usuario, horas):
                     continue
-                referencia = t.consultar_um(
-                    'SELECT horas FROM atividade_steam_referencias WHERE id_lista = %s FOR UPDATE', (item['id_lista'],))
-                if horas <= referencia['horas']:
+                anterior = repo.referencia_travada(t, item['id_lista'])
+                if horas <= anterior:
                     continue
-                atividades.registrar(id_usuario, item['id_lista'],
-                                     Entrada(HORAS, item['status_consumo'], referencia['horas'], horas))
-                t.executar('UPDATE atividade_steam_referencias SET horas = %s, lido_em = clock_timestamp() '
-                           'WHERE id_lista = %s', (horas, item['id_lista']))
+                entrada = Entrada(HORAS, item['status_consumo'], anterior, horas)
+                atividades.registrar(id_usuario, item['id_lista'], entrada)
+                repo.subir_referencia(t, item['id_lista'], horas)
         except Exception:
             logger.exception('Atividade Steam não registrada (Item %s)', item['id_lista'])

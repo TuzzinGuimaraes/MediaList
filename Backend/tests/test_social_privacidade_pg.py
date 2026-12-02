@@ -1,4 +1,4 @@
-"""Vínculos e revogação contra o PostgreSQL migrado (spec `perfil-social`, ticket 04).
+"""Seguimentos e revogação contra o PostgreSQL migrado (spec `perfil-social`, ticket 04).
 
 Deixar de seguir, remover seguidor, bloquear/desbloquear, fechar/publicar o perfil e as listas do dono.
 Atores distintos; confere o JSON das respostas, a URL direta do perfil e a busca depois de cada revogação.
@@ -11,14 +11,14 @@ import pytest
 import banco
 import config
 
-from . import test_social_vinculos_pg as vinculos
+from . import test_social_seguimentos_pg as seguimentos
 from .test_repositorios_pg import TEST_DATABASE_URL
-from .test_social_vinculos_pg import PERFIS, _decidir, _item, _pedidos, _seguir
+from .test_social_seguimentos_pg import PERFIS, _decidir, _item, _pedidos, _seguir
 
 pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason='TEST_DATABASE_URL ausente: sem PostgreSQL')
 
 SOCIAL = '/api/social'
-pessoa = vinculos.pessoa
+pessoa = seguimentos.pessoa
 INEXISTENTE = {'erro': 'Perfil não encontrado', 'codigo': 'nao_encontrado'}
 
 
@@ -58,7 +58,7 @@ def _lista(client, headers, qual):
 
 
 def _aceito_em(id_seguidor, id_seguido):
-    linha = banco.consultar_um('SELECT aceito_em FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s',
+    linha = banco.consultar_um('SELECT aceito_em FROM seguimentos WHERE id_seguidor = %s AND id_seguido = %s',
                                (id_seguidor, id_seguido))
     return linha and linha['aceito_em']
 
@@ -98,7 +98,7 @@ def _previa(client, headers):
 # Deixar de seguir (seguidor)
 # ============================================
 
-def test_deixar_de_seguir_apaga_o_vinculo_e_seguir_de_novo_comeca_agora(client, pessoa):
+def test_deixar_de_seguir_apaga_o_seguimento_e_seguir_de_novo_comeca_agora(client, pessoa):
     id_ana, _, ana = pessoa('publico')
     id_bruno, bruno, _ = pessoa()
     _seguir(client, bruno, ana)
@@ -122,7 +122,7 @@ def test_deixar_de_seguir_tambem_desfaz_o_pedido_pendente(client, pessoa):
     assert _pedidos(client, ana_h) == []
 
 
-def test_deixar_de_seguir_sem_vinculo_responde_404_e_nao_apaga_a_recusa(client, pessoa):
+def test_deixar_de_seguir_sem_seguimento_responde_404_e_nao_apaga_a_recusa(client, pessoa):
     _, ana_h, ana = pessoa('privado')
     _, bruno, bruno_arroba = pessoa()
     _seguir(client, bruno, ana)
@@ -199,7 +199,7 @@ def test_bloquear_desfaz_tudo_nos_dois_sentidos_e_vale_para_os_dois(client, pess
     assert _lista(client, bruno, 'bloqueios') == []
 
 
-def test_desbloquear_nao_restaura_o_vinculo(client, pessoa):
+def test_desbloquear_nao_restaura_o_seguimento(client, pessoa):
     _, ana_h, ana = pessoa('publico')
     _, bruno, bruno_arroba = pessoa()
     _seguir(client, bruno, ana)
@@ -245,7 +245,7 @@ def test_bloquear_sem_identidade_propria_vale(client, pessoa):
     assert _ler(client, sem_identidade, ana) == (404, INEXISTENTE)
 
 
-def test_bloquear_e_seguir_ao_mesmo_tempo_nunca_deixam_vinculo(app, client, pessoa):
+def test_bloquear_e_seguir_ao_mesmo_tempo_nunca_deixam_seguimento(app, client, pessoa):
     id_ana, ana_h, ana = pessoa('publico')
     id_bruno, bruno, bruno_arroba = pessoa()
     barreira = threading.Barrier(5)
@@ -264,7 +264,7 @@ def test_bloquear_e_seguir_ao_mesmo_tempo_nunca_deixam_vinculo(app, client, pess
     for t in threads:
         t.join()
 
-    assert banco.consultar('SELECT 1 FROM vinculos WHERE %s IN (id_seguidor, id_seguido) '
+    assert banco.consultar('SELECT 1 FROM seguimentos WHERE %s IN (id_seguidor, id_seguido) '
                            'AND %s IN (id_seguidor, id_seguido)', (id_ana, id_bruno)) == []
 
 
@@ -345,7 +345,7 @@ def test_publicar_converte_pendentes_a_partir_de_agora_e_preserva_recusa_e_bloqu
     _bloquear(client, ana_h, eva_arroba)
     assert _previa(client, ana_h) == {'pendentes': 2}
     pedido_em = banco.consultar_um(
-        'SELECT pedido_em FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s', (id_bruno, id_ana))['pedido_em']
+        'SELECT pedido_em FROM seguimentos WHERE id_seguidor = %s AND id_seguido = %s', (id_bruno, id_ana))['pedido_em']
 
     resposta = _publicar(client, ana_h, 2)
 
@@ -354,9 +354,9 @@ def test_publicar_converte_pendentes_a_partir_de_agora_e_preserva_recusa_e_bloqu
     assert sorted(_lista(client, ana_h, 'seguidores')) == sorted([bruno_arroba, carla_arroba])
     assert _aceito_em(id_bruno, id_ana) > pedido_em
     assert _pedidos(client, ana_h) == []
-    # Davi, recusado, lê o público mas não segue antes dos sete dias; Eva continua bloqueada.
+    # Davi, recusado, lê o público e pode segui-lo (seguir o público não é pedido); Eva continua bloqueada.
     assert (_relacao(client, davi, ana), _ve_lista(client, davi, ana)) == ('nenhuma', True)
-    assert _seguir(client, davi, ana).status_code == 409
+    assert _seguir(client, davi, ana).get_json() == {'relacao': 'seguindo'}
     assert _ler(client, eva, ana) == (404, INEXISTENTE)
 
 
@@ -444,7 +444,7 @@ def test_listas_sao_so_do_dono_com_nome_e_arroba(client, pessoa):
 @pytest.mark.parametrize(('cenario', 'esperado'), [
     ('dono', (200, True, True)),
     ('publico', (200, True, True)),
-    ('privado_sem_vinculo', (200, False, True)),
+    ('privado_sem_seguimento', (200, False, True)),
     ('privado_pendente', (200, False, True)),
     ('privado_aprovado', (200, True, True)),
     ('privado_removido', (200, False, True)),
@@ -495,7 +495,7 @@ def test_anonimo_recebe_401_e_flag_desligada_404(client, pessoa, monkeypatch, me
 # Apagar a conta não deixa registro social
 # ============================================
 
-def test_apagar_a_conta_leva_identidade_vinculos_pedidos_bloqueios_e_atividade(client, pessoa, pg):
+def test_apagar_a_conta_leva_identidade_seguimentos_pedidos_bloqueios_e_atividade(client, pessoa, pg):
     id_ana, ana_h, ana = pessoa('privado')
     id_bruno, bruno, bruno_arroba = pessoa('publico')
     _, carla, carla_arroba = pessoa()
@@ -513,7 +513,8 @@ def test_apagar_a_conta_leva_identidade_vinculos_pedidos_bloqueios_e_atividade(c
     banco.executar('DELETE FROM usuarios WHERE id_usuario = %s', (id_ana,))
 
     for tabela, colunas in (('identidades_sociais', ['id_usuario']), ('atividades', ['id_usuario']),
-                            ('vinculos', ['id_seguidor', 'id_seguido']), ('bloqueios', ['id_autor', 'id_bloqueado'])):
+                            ('seguimentos', ['id_seguidor', 'id_seguido']),
+                            ('bloqueios', ['id_autor', 'id_bloqueado'])):
         condicao = ' OR '.join(f'{c} = %(id)s' for c in colunas)
         assert banco.consultar(f'SELECT 1 FROM {tabela} WHERE {condicao}', {'id': id_ana}) == [], tabela
     assert _ler(client, bruno, ana) == (404, INEXISTENTE)

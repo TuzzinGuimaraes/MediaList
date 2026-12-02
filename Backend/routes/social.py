@@ -129,14 +129,13 @@ def previa_da_publicacao():
 
 @social_bp.route('/usuarios', methods=['GET'])
 @jwt_required()
-@contrato.validate(resp=Response(HTTP_200=RespostaBusca, **ERROS_AUTENTICADA), tags=['social'], security=AUTENTICADO)
+@contrato.validate(
+    resp=Response(HTTP_200=RespostaBusca, HTTP_400=Erro, **ERROS_AUTENTICADA), tags=['social'], security=AUTENTICADO,
+)
 def buscar(query: ConsultaBusca):
     """Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e
-    visibilidade."""
-    prefixo = normalizar_arroba(query.busca)
-    if not re.fullmatch(r'[a-z0-9_]{1,20}', prefixo):
-        return {'usuarios': []}
-    return {'usuarios': social.buscar(prefixo, get_jwt_identity())}
+    visibilidade. Começo fora do alfabeto do @: 400 (`dados_invalidos`)."""
+    return {'usuarios': social.buscar(query.busca, get_jwt_identity())}
 
 
 @social_bp.route('/perfis/<arroba>', methods=['GET'])
@@ -174,7 +173,7 @@ def _perfil_alvo(arroba):
 )
 def atividade_do_perfil(arroba, query: ConsultaPagina):
     """A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o
-    registrado Público e o que veio depois do vínculo; privado aprovado: só depois da aprovação. Privado sem
+    registrado Público e o que veio depois do seguimento; privado aprovado: só depois da aprovação. Privado sem
     acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página."""
     dono = _perfil_alvo(arroba)
     acesso = dono and social.acesso(get_jwt_identity(), dono['id_usuario'], dono['visibilidade'])
@@ -194,7 +193,8 @@ def atividade_do_perfil(arroba, query: ConsultaPagina):
 def seguir(arroba):
     """Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.
 
-    Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê.
+    Exige identidade própria (403). A si mesmo: 400. Pedido a perfil privado recusado há menos de sete dias:
+    409, sem dizer por quê; seguir o público vale na hora mesmo depois de uma recusa.
     Bloqueio em qualquer sentido: 404, como o @ inexistente.
     """
     id_visitante = get_jwt_identity()
@@ -254,7 +254,7 @@ def decidir_pedido(arroba, json: Decisao):
 @contrato.validate(resp=Response(HTTP_200=RespostaRelacao, HTTP_404=Erro, **ERROS_AUTENTICADA), tags=['social'],
                    security=AUTENTICADO)
 def deixar_de_seguir(arroba):
-    """O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem vínculo: 404."""
+    """O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem seguimento: 404."""
     alvo = _perfil_alvo(arroba)
     if not alvo or not social.deixar_de_seguir(get_jwt_identity(), alvo['id_usuario']):
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_NAO_SEGUE)
@@ -280,7 +280,7 @@ def remover_seguidor(arroba):
     tags=['social'], security=AUTENTICADO,
 )
 def bloquear(arroba):
-    """Bloquear: desfaz vínculos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro.
+    """Bloquear: desfaz seguimentos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro.
     Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404."""
     id_autor = get_jwt_identity()
     alvo = _perfil_alvo(arroba)

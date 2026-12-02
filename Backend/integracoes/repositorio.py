@@ -14,6 +14,7 @@ import banco
 from banco import consultar, consultar_um
 from integracoes.plataforma import Conta, uuid_valido
 from integracoes.resultado import Previa, Resultado, de_guardado, previa_de_guardada
+from repositories import atividade_steam
 
 #: Validade da prévia (Q113).
 VALIDADE_PREVIA = '1 hour'
@@ -35,22 +36,26 @@ def conta(id_usuario: str, plataforma: str) -> dict[str, Any] | None:
 
 
 def gravar_conta(id_usuario: str, plataforma: str, nova: Conta) -> dict[str, Any]:
-    """Conecta (ou troca) a conta. Trocar o identificador zera a última sincronização."""
-    return consultar_um(
-        f"""
-        INSERT INTO integracoes (id_usuario, plataforma, identificador, nome_exibicao)
-        VALUES (%s, %s, %s, %s)
-        ON CONFLICT (id_usuario, plataforma) DO UPDATE SET
-            identificador = EXCLUDED.identificador,
-            nome_exibicao = EXCLUDED.nome_exibicao,
-            ultima_sincronizacao = CASE WHEN integracoes.identificador = EXCLUDED.identificador
-                THEN integracoes.ultima_sincronizacao END,
-            ultimo_resultado = CASE WHEN integracoes.identificador = EXCLUDED.identificador
-                THEN integracoes.ultimo_resultado END
-        RETURNING {_COLUNAS_CONTA}
-        """,
-        (id_usuario, plataforma, nova.identificador, nova.nome_exibicao),
-    )
+    """Conecta (ou troca) a conta, numa transação. Trocar o identificador zera a última sincronização; na
+    Steam, também apaga o consentimento da Atividade Steam de outra conta (e as referências, em cascata)."""
+    with banco.transacao() as t:
+        if plataforma == 'steam':
+            atividade_steam.apagar_de_outra_conta(t, id_usuario, nova.identificador)
+        return t.consultar_um(
+            f"""
+            INSERT INTO integracoes (id_usuario, plataforma, identificador, nome_exibicao)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (id_usuario, plataforma) DO UPDATE SET
+                identificador = EXCLUDED.identificador,
+                nome_exibicao = EXCLUDED.nome_exibicao,
+                ultima_sincronizacao = CASE WHEN integracoes.identificador = EXCLUDED.identificador
+                    THEN integracoes.ultima_sincronizacao END,
+                ultimo_resultado = CASE WHEN integracoes.identificador = EXCLUDED.identificador
+                    THEN integracoes.ultimo_resultado END
+            RETURNING {_COLUNAS_CONTA}
+            """,
+            (id_usuario, plataforma, nova.identificador, nova.nome_exibicao),
+        )
 
 
 def remover_conta(id_usuario: str, plataforma: str) -> None:
@@ -59,7 +64,7 @@ def remover_conta(id_usuario: str, plataforma: str) -> None:
     with banco.transacao() as t:
         t.executar('DELETE FROM importacao_previas WHERE id_usuario = %s AND plataforma = %s', (id_usuario, plataforma))
         if plataforma == 'steam':
-            t.executar('DELETE FROM atividade_steam WHERE id_usuario = %s', (id_usuario,))
+            atividade_steam.apagar(t, id_usuario)
         t.executar('DELETE FROM integracoes WHERE id_usuario = %s AND plataforma = %s', (id_usuario, plataforma))
 
 

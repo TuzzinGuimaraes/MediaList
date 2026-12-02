@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o vínculo, 20 por página. A audiência é reavaliada a cada página. */
+        /** Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o seguimento, 20 por página. A audiência é reavaliada a cada página. */
         get: operations["get__api_atividade_todos"];
         put?: never;
         post?: never;
@@ -980,7 +980,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bloquear: desfaz vínculos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro. Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404. */
+        /** Bloquear: desfaz seguimentos e pedidos nos dois sentidos; nenhum dos dois acha, lê ou segue o outro. Repetir não duplica. A si mesmo: 400. Inexistente, ou quem já bloqueou você: 404. */
         post: operations["post__api_social_bloqueios_{arroba}"];
         /** Desbloquear: nada é restaurado. Sem bloqueio seu: 404. */
         delete: operations["delete__api_social_bloqueios_{arroba}"];
@@ -1089,7 +1089,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o registrado Público e o que veio depois do vínculo; privado aprovado: só depois da aprovação. Privado sem acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página. */
+        /** A atividade do Perfil que o visitante pode ver, 20 por página (ticket 05). Perfil público: o registrado Público e o que veio depois do seguimento; privado aprovado: só depois da aprovação. Privado sem acesso: 403; bloqueio ou @ inexistente: 404. A audiência é reavaliada a cada página. */
         get: operations["get__api_social_perfis_{arroba}_atividade"];
         put?: never;
         post?: never;
@@ -1127,10 +1127,10 @@ export interface paths {
         put?: never;
         /**
          * Seguir o público (na hora) ou solicitar o privado (pendente). Repetir não duplica.
-         * @description Exige identidade própria (403). A si mesmo: 400. Recusado há menos de sete dias: 409, sem dizer por quê. Bloqueio em qualquer sentido: 404, como o @ inexistente.
+         * @description Exige identidade própria (403). A si mesmo: 400. Pedido a perfil privado recusado há menos de sete dias: 409, sem dizer por quê; seguir o público vale na hora mesmo depois de uma recusa. Bloqueio em qualquer sentido: 404, como o @ inexistente.
          */
         post: operations["post__api_social_perfis_{arroba}_seguir"];
-        /** O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem vínculo: 404. */
+        /** O seguidor deixa de seguir (ou desfaz o pedido). Seguir de novo começa agora. Sem seguimento: 404. */
         delete: operations["delete__api_social_perfis_{arroba}_seguir"];
         options?: never;
         head?: never;
@@ -1195,7 +1195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e visibilidade. */
+        /** Buscar pelo começo do @: só contas com identidade e sem bloqueio com quem busca, até 10, só nome, @ e visibilidade. Começo fora do alfabeto do @: 400 (`dados_invalidos`). */
         get: operations["get__api_social_usuarios"];
         put?: never;
         post?: never;
@@ -1662,7 +1662,7 @@ export interface components {
         ConsultaBusca: {
             /**
              * Busca
-             * @description Começo do @, com ou sem `@`
+             * @description Começo do @, com ou sem `@`: 1 a 20 letras minúsculas, dígitos ou `_`; fora disso, 400
              */
             busca: string;
         };
@@ -2365,7 +2365,7 @@ export interface components {
         EdicaoIdentidade: {
             /**
              * Manter
-             * @description Ao fechar: os @ dos seguidores que continuam; todo outro vínculo aceito é apagado
+             * @description Ao fechar: os @ dos seguidores que continuam; todo outro seguimento aceito é apagado
              */
             manter?: string[];
             /**
@@ -9398,7 +9398,7 @@ export interface operations {
     get__api_social_usuarios: {
         parameters: {
             query: {
-                /** @description Começo do @, com ou sem `@` */
+                /** @description Começo do @, com ou sem `@`: 1 a 20 letras minúsculas, dígitos ou `_`; fora disso, 400 */
                 busca: string;
             };
             header?: never;

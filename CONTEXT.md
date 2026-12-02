@@ -182,8 +182,8 @@ para a tela, e o leitor de tela diz "Catálogo".
 
 ## Usuário
 
-Uma pessoa cadastrada no sistema. Tem uma **Lista pessoal**, escreve **Avaliações** e
-tem um único **Nível de acesso**.
+Uma pessoa cadastrada no sistema. Tem uma **Lista pessoal**, escreve **Avaliações**,
+tem um único **Nível de acesso** e, se escolher, um **Perfil social**.
 
 ## Senha temporária
 
@@ -214,13 +214,9 @@ outro `admin`.
 O conjunto de Mídias que um Usuário acompanha. Cada Mídia aparece **no máximo uma vez** na
 Lista de um Usuário, como um **Item de lista**.
 
-A Lista pessoal é **pública por padrão**: faz parte do perfil do Usuário e existe para ser
-vista por outros. Itens individuais podem ser marcados como **privados** e ficam ocultos
-para todos menos o dono.
-
-> Hoje o sistema não expõe listas de terceiros por nenhum caminho; a marcação de privacidade
-> por item existe mas não é lida. Isso é uma funcionalidade pendente, não uma contradição do
-> modelo.
+A Lista pessoal é lida pelos outros membros pelo **Perfil social**, conforme a **Audiência**. Itens
+individuais podem ser marcados como **privados** e ficam ocultos para todos menos o dono, em qualquer
+Audiência.
 
 ## Item de lista
 
@@ -452,3 +448,62 @@ sobre Notícias" (`avisar_noticias`). A de episódio novo chega como push para q
 "Avisar sobre episódios novos" (`avisar_episodios`): até 2 episódios numa leitura, um push por
 episódio; 3 ou mais, um só ("3 episódios novos na sua lista"). O antigo `notificacoes_ativas` das
 preferências não tem efeito.
+
+
+---
+
+## Perfil social
+
+A face do Usuário para os outros membros: **nome de exibição** (editável), **@** e **Audiência**.
+Só quem tem conta e está logado lê perfis; não há leitura anônima. A conta antiga não tem Perfil
+social até escolher um: fica privada e fora da busca. O visitante autorizado vê a Lista atual sem os
+Itens privados, com estado, Progresso e Favoritos, e a Atividade que pode ver. Nunca vê e-mail, notas
+pessoais, comentários, datas, integrações, estatísticas, conquistas nem contatos.
+
+### @
+
+O identificador público e único do Perfil social: de 3 a 20 letras minúsculas, dígitos ou `_`. É
+escolhido uma vez e não muda (o link do perfil é `/u/<@>`). A busca de pessoas é só pelo começo do
+@, nunca por e-mail ou nome.
+
+### Audiência
+
+Quem vê a Lista e a Atividade de um Perfil social: **Público** (qualquer membro logado; seguir é
+imediato) ou **Privado** (só quem tem o Pedido aceito; os outros veem só nome, @ e o estado do próprio
+Pedido). Fechar o perfil tira o acesso de todos os seguidores, menos os que o dono mantém. Publicar
+converte os Pedidos pendentes em Seguimentos a partir dali. O Item marcado como privado fica só do dono
+em qualquer Audiência.
+
+### Seguimento
+
+Um membro seguindo um Perfil social, para receber a Atividade dele no Início. É unilateral (não é
+amizade) e começa no **aceite**: o seguidor só vê a Atividade aberta depois dele, inclusive no Perfil
+de um Privado. Deixar de seguir, ser removido pelo dono ou bloquear apaga o Seguimento, e seguir de
+novo começa outro, sem o passado. O dono vê os próprios seguidores e quem segue; ninguém vê os de
+outra pessoa. Não confundir com o **Vínculo** das Integrações (o casamento global de um Não
+encontrado com uma Mídia).
+
+### Pedido
+
+O pedido para seguir um Perfil Privado, aceito ou recusado só pelo dono, nas Notificações, mas fora
+delas: marcar avisos como lidos não decide um Pedido. Há um por par. Cancelar não impõe espera; a
+recusa não é anunciada e impede novo Pedido por 7 dias (seguir o perfil que ficou Público não é Pedido
+e vale na hora).
+
+### Bloqueio
+
+Um membro impedindo outro, nos dois sentidos: nenhum acha o outro na busca, lê o perfil ou segue. Bloquear
+desfaz os Seguimentos e Pedidos entre os dois; desbloquear não os restaura.
+
+### Atividade
+
+O registro social das mudanças confirmadas na Lista: adição, mudança de estado, avanço de Progresso,
+conclusão e, só com autorização separada, o aumento de horas da Steam entre duas sincronizações. Uma
+confirmação gera no máximo uma entrada por obra, e avanços seguidos da mesma obra agrupam por até 10
+minutos. Não é histórico de passagens nem substitui a Lista (ver **Recontagem** e o ADR-0016): o que veio
+antes, as importações e as integrações não viram entrada. O dono vê toda a própria Atividade e pode
+ocultar uma entrada; os outros veem só o que a Audiência e o Seguimento permitem.
+
+Não confundir com a **Notificação**: a Notificação é um aviso entregue a alguém (Atualização de mídia,
+Notícia), com lida e não lida; a Atividade é o que uma pessoa fez, lido por quem tem acesso, sem aviso
+nem push.
