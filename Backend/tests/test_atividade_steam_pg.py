@@ -16,17 +16,17 @@ from integracoes import repositorio, sincronizacao_steam
 from integracoes.plataforma import Conta
 from repositories.atividades import Atividades
 
-from . import test_social_vinculos_pg as vinculos
+from . import test_social_seguimentos_pg as seguimentos
 from .fontes_falsas import STEAMID, jogo_steam
 from .test_atividade_social_pg import _inicio, _perfil, _resumo
 from .test_integracoes_steam_pg import HORA, _no_catalogo
 from .test_repositorios_pg import TEST_DATABASE_URL
 from .test_social_privacidade_pg import _bloquear, _fechar
-from .test_social_vinculos_pg import _seguir
+from .test_social_seguimentos_pg import _seguir
 
 pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason='TEST_DATABASE_URL ausente: sem PostgreSQL')
 
-pessoa = vinculos.pessoa
+pessoa = seguimentos.pessoa
 CONSENTIMENTO = '/api/social/atividade-steam'
 OUTRA_CONTA = '76561190000000002'
 
@@ -235,6 +235,49 @@ def test_trocar_de_conta_exige_consentimento_novo_e_nunca_subtrai_entre_contas(c
     _sincronizar(client, ana_h)
 
     assert _resumo(_inicio(client, bruno_h)) == [(ana, 'horas', 8, 9)]
+
+
+def test_reconectar_a_conta_antiga_sem_sincronizar_nao_ressuscita_o_consentimento(client, jogador):
+    """A→B→A sem sincronização no meio: trocar a conta já apaga o consentimento e as referências."""
+    id_ana, ana_h, ana = jogador(nome='Ana')
+    _, bruno_h, _ = jogador(nome='Bruno', steamid=OUTRA_CONTA)
+    _seguir(client, bruno_h, ana)
+    _consentir(client, ana_h)
+    for horas in (40, 43):
+        jogador.ler(horas)
+        _sincronizar(client, ana_h)
+
+    repositorio.gravar_conta(id_ana, 'steam', Conta(OUTRA_CONTA, 'Outra'))
+    repositorio.gravar_conta(id_ana, 'steam', Conta(STEAMID, 'Ana'))
+
+    assert client.get(CONSENTIMENTO, headers=ana_h).get_json() == {'ativa': False}
+    assert banco.consultar('SELECT 1 FROM atividade_steam_referencias WHERE id_usuario = %s', (id_ana,)) == []
+    assert _inicio(client, bruno_h) == []  # a entrada antiga não volta para os outros
+    repositorio.gravar_conta(id_ana, 'steam', Conta(STEAMID, 'Ana de novo'))  # a mesma conta: nada muda
+    _consentir(client, ana_h)
+    repositorio.gravar_conta(id_ana, 'steam', Conta(STEAMID, 'Ana'))
+    assert client.get(CONSENTIMENTO, headers=ana_h).get_json() == {'ativa': True}
+
+
+def test_relogio_que_volta_nao_esconde_a_entrada_nem_revela_a_de_antes_de_religar(client, jogador):
+    id_ana, ana_h, ana = jogador(nome='Ana')
+    _, bruno_h, _ = jogador(nome='Bruno', steamid=OUTRA_CONTA)
+    _seguir(client, bruno_h, ana)
+    _consentir(client, ana_h)
+    jogador.ler(40)
+    _sincronizar(client, ana_h)
+    banco.executar("UPDATE atividade_steam SET desde = desde + interval '1 hour' WHERE id_usuario = %s", (id_ana,))
+    jogador.ler(43)
+    _sincronizar(client, ana_h)  # registrada antes do `desde` adiantado
+
+    assert _resumo(_inicio(client, bruno_h)) == [(ana, 'horas', 40, 43)]
+
+    _consentir(client, ana_h, ativa=False)
+    banco.executar("UPDATE atividades SET registrado_em = registrado_em + interval '2 hours' "
+                   "WHERE id_usuario = %s AND tipo = 'horas'", (id_ana,))  # adiantada, além do religar
+    _consentir(client, ana_h)
+
+    assert _inicio(client, bruno_h) == []
 
 
 def test_reconectar_a_conta_antiga_nao_ressuscita_o_consentimento(client, jogador):

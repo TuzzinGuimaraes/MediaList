@@ -196,10 +196,13 @@ def test_busca_nao_acha_por_email_nome_de_cadastro_nem_curinga(client, ator):
     _, ana = ator()
     _aderir(client, ana)
 
-    for busca in ('pg-', 'PG', '%', '_'):
+    for busca in ('PG', '_'):
         corpo = client.get(BUSCA, headers=ana, query_string={'busca': busca}).get_json()
         assert all(u['arroba'].startswith(busca.lower()) for u in corpo['usuarios']), busca
-    assert client.get(BUSCA, headers=ana, query_string={'busca': '%'}).get_json() == {'usuarios': []}
+    for invalido in ('pg-', '%', 'a b', '@', 'x' * 21):  # fora do alfabeto do @: entrada inválida, não busca vazia
+        resposta = client.get(BUSCA, headers=ana, query_string={'busca': invalido})
+        assert resposta.status_code == 400, invalido
+        assert resposta.get_json()['codigo'] == 'dados_invalidos'
 
 
 def test_busca_tem_limite_pequeno(client, ator):

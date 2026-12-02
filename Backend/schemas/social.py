@@ -13,8 +13,12 @@ from contrato import Id, Instante, TipoDeMidia
 
 Visibilidade = Literal['publico', 'privado']
 
-#: O @ como o banco guarda (`ck_identidades_sociais_arroba`).
-PADRAO_ARROBA = r'^[a-z0-9_]{3,20}$'
+#: Os caracteres do @ (o CHECK `ck_identidades_sociais_arroba` da 0022 repete a regra no banco).
+_CARACTERE_DO_ARROBA = '[a-z0-9_]'
+#: O @ como o banco guarda.
+PADRAO_ARROBA = rf'^{_CARACTERE_DO_ARROBA}{{3,20}}$'
+#: O começo de um @, para a busca.
+PADRAO_PREFIXO_ARROBA = rf'^{_CARACTERE_DO_ARROBA}{{1,20}}$'
 
 
 def normalizar_arroba(valor):
@@ -43,7 +47,7 @@ class EdicaoIdentidade(BaseModel):
     )
     manter: list[Annotated[str, BeforeValidator(normalizar_arroba)]] = Field(
         default_factory=list, max_length=10000,
-        description='Ao fechar: os @ dos seguidores que continuam; todo outro vínculo aceito é apagado',
+        description='Ao fechar: os @ dos seguidores que continuam; todo outro seguimento aceito é apagado',
     )
     pendentes_vistos: int | None = Field(
         default=None, ge=0,
@@ -73,7 +77,10 @@ class RespostaPublicacao(BaseModel):
 
 
 class ConsultaBusca(BaseModel):
-    busca: str = Field(min_length=1, max_length=21, description='Começo do @, com ou sem `@`')
+    busca: Annotated[str, BeforeValidator(normalizar_arroba)] = Field(
+        pattern=PADRAO_PREFIXO_ARROBA,
+        description='Começo do @, com ou sem `@`: 1 a 20 letras minúsculas, dígitos ou `_`; fora disso, 400',
+    )
 
 
 class Identidade(BaseModel):

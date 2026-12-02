@@ -3,7 +3,8 @@ Atividade: gravação e leitura das entradas do histórico próprio (`atividades
 
 As regras (o que vira entrada, passagem, agrupamento) estão em `dominio.atividade`; aqui fica o
 SQL delas. `registrado_em`/`atualizado_em` usam `clock_timestamp()`, não `now()`: a hora é a da
-gravação, depois da trava do Item, então confirmações serializadas do mesmo Item saem em ordem.
+gravação, depois da trava do Item. A hora ordena as páginas e o cursor; a ordem dos fatos (passagem,
+agrupamento, janelas de audiência) é o `marco`, da sequência `marcos_sociais` (ADR-0016), que nunca volta.
 """
 from __future__ import annotations
 
@@ -11,7 +12,9 @@ from datetime import datetime
 from typing import Any
 
 import banco
-from repositories.social import _BLOQUEIO
+from dominio.atividade import AVANCO, CONCLUSAO, HORAS
+from dominio.seguimento import ACEITO
+from repositories.social import bloqueio_entre
 from repositories.titulos import titulo_exibido
 
 #: Entradas por página de `listar`.
@@ -22,14 +25,13 @@ JANELA = "interval '10 minutes'"
 
 #: A passagem atual do Item `%(id_lista)s`: entradas depois da última conclusão dele; com
 #: `%(pular)s = 1`, a conclusão de hoje, desfeita, também é da passagem atual.
-ULTIMA_CONCLUSAO = """
-    SELECT c.registrado_em, c.id_atividade FROM atividades c
-    WHERE c.id_lista = %(id_lista)s AND c.tipo = 'conclusao'
-    ORDER BY c.registrado_em DESC, c.id_atividade DESC LIMIT 1 OFFSET %(pular)s
+ULTIMA_CONCLUSAO = f"""
+    SELECT c.marco FROM atividades c
+    WHERE c.id_lista = %(id_lista)s AND c.tipo = '{CONCLUSAO}'
+    ORDER BY c.marco DESC LIMIT 1 OFFSET %(pular)s
 """
 PASSAGEM_ATUAL = f"""
-    id_lista = %(id_lista)s
-    AND (NOT EXISTS ({ULTIMA_CONCLUSAO}) OR (registrado_em, id_atividade) > ({ULTIMA_CONCLUSAO}))
+    id_lista = %(id_lista)s AND marco > COALESCE(({ULTIMA_CONCLUSAO}), 0)
 """
 
 #: Os carimbos de audiência de uma entrada aberta agora (ticket 05), nunca recalculados para cima:
@@ -42,27 +44,27 @@ AUDIENCIA_DE_AGORA = """
     FROM lista_usuarios WHERE id_lista = %(id_lista)s
 """
 
-#: Vínculo aceito do leitor com o autor, de antes da entrada ser aberta (`registrado_em`).
-_DESDE_O_VINCULO = 'v.aceito_em IS NOT NULL AND a.registrado_em >= v.aceito_em'
+#: Seguimento aceito do leitor com o autor, de antes da entrada ser aberta (marcos, não relógio).
+_DESDE_O_SEGUIMENTO = 'v.aceito_marco IS NOT NULL AND a.marco > v.aceito_marco'
 
 #: Entrada Steam (`horas`, ticket 06) de quem tem consentimento válido hoje (para a conta Steam conectada
 #: agora) e registrada desde ele: desligar ou trocar de conta esconde as antigas de quem não é o autor.
-STEAM_AUTORIZADA = """(a.tipo <> 'horas' OR EXISTS (
+STEAM_AUTORIZADA = f"""(a.tipo <> '{HORAS}' OR EXISTS (
     SELECT 1 FROM atividade_steam s
     JOIN integracoes ig ON ig.id_usuario = s.id_usuario AND ig.plataforma = 'steam' AND ig.identificador = s.steamid
-    WHERE s.id_usuario = a.id_usuario AND a.registrado_em >= s.desde
+    WHERE s.id_usuario = a.id_usuario AND a.marco > s.desde_marco
 ))"""
 
 #: A regra de audiência de quem lê sem ser o autor, para Perfil e Início. A entrada não está oculta, era
 #: compartilhável e o Item continua não privado; o autor tem identidade, conta ativa e nenhum bloqueio com
 #: o leitor; entrada Steam, só com `STEAM_AUTORIZADA`; e a janela: no Perfil, o autor hoje Público com a
-#: entrada registrada Pública, ou o vínculo anterior a ela; no Início, só o vínculo. Vai no WHERE, antes do
+#: entrada registrada Pública, ou o seguimento anterior a ela; no Início, só o seguimento. Vai no WHERE, antes do
 #: LIMIT e do cursor.
 _TERCEIRO = f"""
     NOT a.oculta AND a.item_compartilhavel AND NOT lu.privado AND i.id_usuario IS NOT NULL AND u.ativo
-    AND {STEAM_AUTORIZADA} AND NOT {_BLOQUEIO.replace('%(b)s', 'a.id_usuario')}
+    AND {STEAM_AUTORIZADA} AND NOT {bloqueio_entre('%(a)s', 'a.id_usuario')}
 """
-_JANELA_DO_PERFIL = f"(i.visibilidade = 'publico' AND a.perfil_publico) OR ({_DESDE_O_VINCULO})"
+_JANELA_DO_PERFIL = f"(i.visibilidade = 'publico' AND a.perfil_publico) OR ({_DESDE_O_SEGUIMENTO})"
 
 
 class Atividades:
@@ -76,7 +78,9 @@ class Atividades:
 
     def registrar(self, id_usuario: str, id_lista: str, entrada) -> None:
         """Grava a entrada com a audiência de agora; um avanço na entrada aberta com a mesma audiência só
-        atualiza o `para` dela (mudou o perfil ou o Item, abre outra: nenhum trecho cruza a mudança).
+        atualiza o `para` dela. Abre outra se mudou o perfil ou o Item, ou se alguém passou a seguir o autor
+        (ou ele consentiu a Atividade Steam) depois do marco dela: nenhum trecho cruza a mudança, e o avanço
+        novo cai dentro da janela de quem acabou de chegar.
 
         Trava o autor até o fim da transação: escritas simultâneas em obras diferentes (ou o +1 e a Steam)
         se enxergam, e o agrupamento nunca estica uma entrada por cima de outra ainda não confirmada."""
@@ -84,16 +88,19 @@ class Atividades:
         valores = {'id_usuario': id_usuario, 'id_lista': id_lista, 'tipo': entrada.tipo,
                    'status': entrada.status_consumo, 'de': entrada.de, 'para': entrada.para,
                    **self._db.consultar_um(AUDIENCIA_DE_AGORA, {'id_usuario': id_usuario, 'id_lista': id_lista})}
-        if entrada.tipo == 'avanco' and self._db.executar(
+        if entrada.tipo == AVANCO and self._db.executar(
             f"""
-            UPDATE atividades SET progresso_para = %(para)s, status_consumo = %(status)s,
-                                  atualizado_em = clock_timestamp()
+            UPDATE atividades a SET progresso_para = %(para)s, status_consumo = %(status)s,
+                                    atualizado_em = clock_timestamp()
             WHERE id_atividade = (
-                SELECT id_atividade FROM atividades WHERE id_usuario = %(id_usuario)s
-                ORDER BY registrado_em DESC, id_atividade DESC LIMIT 1
-            ) AND tipo = 'avanco' AND id_lista = %(id_lista)s AND NOT oculta
+                SELECT id_atividade FROM atividades WHERE id_usuario = %(id_usuario)s ORDER BY marco DESC LIMIT 1
+            ) AND tipo = '{AVANCO}' AND id_lista = %(id_lista)s AND NOT oculta
               AND registrado_em > clock_timestamp() - {JANELA}
               AND perfil_publico = %(perfil_publico)s AND item_compartilhavel = %(item_compartilhavel)s
+              AND NOT EXISTS (SELECT 1 FROM seguimentos v WHERE v.id_seguido = a.id_usuario
+                              AND v.aceito_marco > a.marco)
+              AND NOT EXISTS (SELECT 1 FROM atividade_steam s WHERE s.id_usuario = a.id_usuario
+                              AND s.desde_marco > a.marco)
             """,
             valores,
         ):
@@ -114,14 +121,14 @@ class Atividades:
         self._db.executar(
             f"""
             DELETE FROM atividades
-            WHERE {PASSAGEM_ATUAL} AND tipo IN ('avanco', 'conclusao') AND progresso_de >= %(valor)s
+            WHERE {PASSAGEM_ATUAL} AND tipo IN ('{AVANCO}', '{CONCLUSAO}') AND progresso_de >= %(valor)s
             """,
             params,
         )
         self._db.executar(
             f"""
             UPDATE atividades SET progresso_para = %(valor)s, atualizado_em = clock_timestamp(),
-                                  tipo = CASE WHEN tipo = 'conclusao' THEN 'avanco' ELSE tipo END
+                                  tipo = CASE WHEN tipo = '{CONCLUSAO}' THEN '{AVANCO}' ELSE tipo END
             WHERE {PASSAGEM_ATUAL} AND progresso_para > %(valor)s
             """,
             params,
@@ -159,7 +166,7 @@ class Atividades:
         if id_autor:
             escopo, janela = 'a.id_usuario = %(autor)s', _JANELA_DO_PERFIL
         else:
-            escopo, janela = '(a.id_usuario = %(a)s OR v.id_seguidor IS NOT NULL)', _DESDE_O_VINCULO
+            escopo, janela = '(a.id_usuario = %(a)s OR v.id_seguidor IS NOT NULL)', _DESDE_O_SEGUIMENTO
         filtro = 'AND (a.registrado_em, a.id_atividade) < (%(instante)s, %(id)s::uuid)' if depois_de else ''
         instante, id_cursor = depois_de or (None, None)
         return self._db.consultar(
@@ -178,7 +185,8 @@ class Atividades:
             JOIN tipo_midia tm ON tm.id_tipo = m.id_tipo
             JOIN usuarios u ON u.id_usuario = a.id_usuario
             LEFT JOIN identidades_sociais i ON i.id_usuario = a.id_usuario
-            LEFT JOIN vinculos v ON v.id_seguidor = %(a)s AND v.id_seguido = a.id_usuario AND v.estado = 'aceito'
+            LEFT JOIN seguimentos v ON v.id_seguidor = %(a)s AND v.id_seguido = a.id_usuario
+                                      AND v.estado = '{ACEITO}'
             WHERE {escopo} AND (a.id_usuario = %(a)s OR ({_TERCEIRO} AND ({janela}))) {filtro}
             ORDER BY a.registrado_em DESC, a.id_atividade DESC
             LIMIT {POR_PAGINA + 1}

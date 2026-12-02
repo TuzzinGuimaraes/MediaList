@@ -1,4 +1,13 @@
-import { acaoDoPerfil, textoDaPublicacao, normalizarArroba, resumoDoIndicador, resumoDoItemVisivel, validarArroba, validarIdentidade } from './social';
+import {
+  acaoDoPerfil,
+  textoDaPublicacao,
+  normalizarArroba,
+  prefixoDaBusca,
+  resumoDoIndicador,
+  resumoDoItemVisivel,
+  validarArroba,
+  validarIdentidade,
+} from './social';
 
 describe('identidade social', () => {
   it('normaliza o @ como o servidor', () => {
@@ -7,6 +16,12 @@ describe('identidade social', () => {
 
   it.each([['ab'], ['ana-souza'], ['a'.repeat(21)], ['ana souza']])('recusa o @ %s', (arroba) => {
     expect(validarArroba(arroba)).toBe('Use de 3 a 20 letras minúsculas, números ou _.');
+  });
+
+  it('a busca aceita o começo do @, normalizado, e recusa o que está fora do alfabeto', () => {
+    expect(prefixoDaBusca(' @Br ')).toBe('br');
+    expect(prefixoDaBusca('_')).toBe('_');
+    for (const invalido of ['', '@', 'pg-', '%', 'a b', 'x'.repeat(21)]) expect(prefixoDaBusca(invalido)).toBeNull();
   });
 
   it('aceita @ válido e exige nome', () => {

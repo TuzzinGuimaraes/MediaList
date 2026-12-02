@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { ErroApi, mensagemDeErro } from '@/api/erros';
-import { type Contatos, useDesfazerContato, useMudarAudiencia, usePessoas, usePreviaDaPublicacao } from '@/api/social';
+import { useDesfazerContato, useMudarAudiencia, usePessoas, usePreviaDaPublicacao } from '@/api/social';
 import type { Identidade } from '@/api/tipos';
-import { rotuloDaVisibilidade, TEXTOS_SOCIAIS, textoDaPublicacao } from '@dominio/social';
+import { CONTATOS, type Contatos, rotuloDaVisibilidade, TEXTOS_SOCIAIS, textoDaPublicacao } from '@dominio/social';
 
 import { BottomSheet } from './BottomSheet';
 import { Botao } from './Botao';
@@ -166,12 +166,6 @@ function ConfirmarPublicar({ fechar }: { fechar(): void }) {
     </BottomSheet>
   );
 }
-
-const CONTATOS = {
-  seguidores: { titulo: TEXTOS_SOCIAIS.seguidores, vazio: TEXTOS_SOCIAIS.semSeguidores, acao: TEXTOS_SOCIAIS.remover },
-  seguindo: { titulo: TEXTOS_SOCIAIS.seguindo, vazio: TEXTOS_SOCIAIS.semSeguindo, acao: TEXTOS_SOCIAIS.deixarDeSeguir },
-  bloqueios: { titulo: TEXTOS_SOCIAIS.bloqueados, vazio: TEXTOS_SOCIAIS.semBloqueados, acao: TEXTOS_SOCIAIS.desbloquear },
-} as const;
 
 function ListaDeContatos({ qual }: { qual: Contatos }) {
   const pessoas = usePessoas(qual);

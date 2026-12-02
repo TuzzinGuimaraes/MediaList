@@ -154,6 +154,16 @@ describe('Perfil social no Perfil', () => {
     expect(await screen.findByRole('header', { name: 'Bruno Lima' })).toBeOnTheScreen();
     expect(api.para('GET /social/usuarios?busca=br')).toHaveLength(1);
   });
+
+  it('busca fora do alfabeto do @ não chama o servidor e diz que ninguém tem esse @', async () => {
+    const api = simularFetch(rotasDoPerfil(true, { 'GET /social/identidade': { status: 200, corpo: { identidade: identidadeAna } } }));
+
+    await abrirPerfil();
+    await fireEvent.changeText(await screen.findByLabelText('Buscar pelo @'), 'pg-');
+
+    expect(await screen.findByText('Ninguém com esse @.')).toBeOnTheScreen();
+    expect(api.chamadas.filter((c) => c.caminho.startsWith('/social/usuarios'))).toEqual([]);
+  });
 });
 
 describe('Perfil de visitante', () => {

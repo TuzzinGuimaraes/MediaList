@@ -13,7 +13,7 @@ Cria, sem tocar em RAWG nem AniList:
   as Notificações delas para o Usuário comum, uma lida e outra não;
 - o perfil social fictício (spec `perfil-social`, `docs/perfil-social-revisao-local.md`): Ana (Pública,
   com uma obra privada), Bruno (Privado), Carla (Pública) e Diego (conta antiga, sem identidade). Carla
-  segue Ana e tem um pedido pendente para Bruno; Ana e Bruno não têm vínculo. A Lista e a Atividade
+  segue Ana e tem um pedido pendente para Bruno; Ana e Bruno não têm seguimento. A Lista e a Atividade
   deles saem da `ListaPessoal` com a Atividade, como na rota da Lista (nenhuma entrada escrita à mão).
 
 Idempotente pelas chaves naturais: `anilist_id`/`rawg_slug` da Mídia, e-mail do Usuário,
@@ -236,7 +236,7 @@ IDENTIDADES = {
 }
 
 #: (quem segue, quem é seguido): Ana é Pública (aceito na hora); Bruno é Privado (pedido pendente).
-VINCULOS = [(CARLA, ANA), (CARLA, BRUNO)]
+SEGUIMENTOS = [(CARLA, ANA), (CARLA, BRUNO)]
 
 #: A Lista de cada conta social: ((tipo, chave), payload da adição, progressos confirmados depois, um a um).
 ITENS_SOCIAIS = {
@@ -337,7 +337,7 @@ class Relatorio:
     ENTIDADES = {
         'Mídias': 'criadas', 'Usuários': 'criados', 'Itens de lista': 'criados', 'Avaliações': 'criadas',
         'Notícias': 'criadas', 'Atualizações de mídia': 'criadas', 'Notificações': 'criadas',
-        'Identidades sociais': 'criadas', 'Vínculos': 'criados',
+        'Identidades sociais': 'criadas', 'Seguimentos': 'criados',
     }
 
     def __init__(self):
@@ -455,7 +455,7 @@ def _semear_atualizacoes(rel: Relatorio, id_teste: str, midias: dict) -> None:
 
 
 def _semear_social(rel: Relatorio, usuarios: dict, midias: dict) -> None:
-    """Identidades, vínculos e, por último, a Lista com a Atividade: as entradas saem com a audiência de
+    """Identidades, seguimentos e, por último, a Lista com a Atividade: as entradas saem com a audiência de
     agora (Ana já Pública, Carla já seguindo), como se cada confirmação viesse da rota da Lista."""
     for email, (arroba, nome, visibilidade) in IDENTIDADES.items():
         criada = banco.consultar_um(
@@ -464,12 +464,12 @@ def _semear_social(rel: Relatorio, usuarios: dict, midias: dict) -> None:
             (usuarios[email], arroba, nome, visibilidade),
         )
         rel.contar('Identidades sociais', criada is not None)
-    for seguidor, seguido in VINCULOS:
-        existia = banco.consultar_um('SELECT 1 FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s',
+    for seguidor, seguido in SEGUIMENTOS:
+        existia = banco.consultar_um('SELECT 1 FROM seguimentos WHERE id_seguidor = %s AND id_seguido = %s',
                                      (usuarios[seguidor], usuarios[seguido]))
         if existia is None:
             social.seguir(usuarios[seguidor], usuarios[seguido])
-        rel.contar('Vínculos', existia is None)
+        rel.contar('Seguimentos', existia is None)
     for email, itens in ITENS_SOCIAIS.items():
         id_usuario = usuarios[email]
         for midia, payload, progressos in itens:

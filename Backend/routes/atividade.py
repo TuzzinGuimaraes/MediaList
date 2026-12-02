@@ -27,6 +27,7 @@ atividade_bp = Blueprint('atividade', __name__)
 atividades = Atividades()
 
 ERRO_NAO_ENCONTRADA = 'Atividade não encontrada'
+ERRO_CURSOR = (400, CodigoErro.DADOS_INVALIDOS, 'Cursor inválido', {'cursor': 'Valor inválido'})
 
 
 @atividade_bp.before_request
@@ -57,7 +58,7 @@ def listar_atividade(query: ConsultaHistorico):
     if query.cursor:
         depois_de = _cursor(query.cursor)
         if depois_de is None:
-            return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, 'Cursor inválido', {'cursor': 'Valor inválido'})
+            return resposta_erro(*ERRO_CURSOR)
     linhas = atividades.listar(get_jwt_identity(), depois_de)
     return pagina(linhas)
 
@@ -68,9 +69,6 @@ def pagina(linhas):
     ultima = itens[-1] if mais else None
     proximo = f"{ultima['registrado_em'].isoformat()}|{ultima['id_atividade']}" if ultima else None
     return {'itens': itens, 'proximo': proximo}
-
-
-ERRO_CURSOR = (400, CodigoErro.DADOS_INVALIDOS, 'Cursor inválido', {'cursor': 'Valor inválido'})
 
 
 def autorizadas(id_leitor: str, cursor: str | None, id_autor: str | None = None):
@@ -90,7 +88,7 @@ def autorizadas(id_leitor: str, cursor: str | None, id_autor: str | None = None)
     tags=['atividade'], security=AUTENTICADO,
 )
 def listar_todos(query: ConsultaPagina):
-    """Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o vínculo,
+    """Início (Todos): as entradas próprias, todas, e as de quem a pessoa segue registradas desde o seguimento,
     20 por página. A audiência é reavaliada a cada página."""
     return autorizadas(get_jwt_identity(), query.cursor)
 

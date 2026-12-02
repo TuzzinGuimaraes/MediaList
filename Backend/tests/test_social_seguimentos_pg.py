@@ -149,7 +149,7 @@ def test_privado_aprovado_ve_a_lista_atual_nao_privada(client, pessoa, pg):
     assert aprovado['perfil']['relacao'] == 'seguindo'
     assert [i['id_midia'] for i in aprovado['lista']] == [visivel]
     assert _pedidos(client, ana_h) == []
-    # Carla, sem vínculo, continua sem a Lista.
+    # Carla, sem seguimento, continua sem a Lista.
     assert _perfil(client, carla, ana)['lista'] is None
     assert _perfil(client, carla, ana)['perfil']['relacao'] == 'nenhuma'
 
@@ -160,11 +160,11 @@ def test_aceite_registra_o_inicio_do_acesso(client, pessoa):
     _seguir(client, bruno, ana)
     _decidir(client, ana_h, bruno_arroba, 'aceitar')
 
-    vinculo = banco.consultar_um('SELECT estado, pedido_em, aceito_em FROM vinculos '
+    seguimento = banco.consultar_um('SELECT estado, pedido_em, aceito_em FROM seguimentos '
                                  'WHERE id_seguidor = %s AND id_seguido = %s', (id_bruno, id_ana))
 
-    assert vinculo['estado'] == 'aceito'
-    assert vinculo['aceito_em'] >= vinculo['pedido_em']
+    assert seguimento['estado'] == 'aceito'
+    assert seguimento['aceito_em'] >= seguimento['pedido_em']
 
 
 def test_so_o_destinatario_decide(client, pessoa):
@@ -243,14 +243,29 @@ def test_recusa_nao_e_anunciada_e_bloqueia_novo_pedido_por_sete_dias(client, pes
     assert de_novo.get_json() == {'erro': 'Não é possível solicitar acesso agora.', 'codigo': 'conflito'}
     assert client.get('/api/notificacoes', headers=bruno).get_json() == {'notificacoes': []}
 
-    banco.executar("UPDATE vinculos SET recusado_em = now() - interval '7 days 1 minute' "
+    banco.executar("UPDATE seguimentos SET recusado_em = now() - interval '7 days 1 minute' "
                    'WHERE id_seguidor = %s AND id_seguido = %s', (id_bruno, id_ana))
 
     assert _seguir(client, bruno, ana).get_json() == {'relacao': 'solicitado'}
     assert _pedidos(client, ana_h) == [bruno_arroba]
-    assert banco.consultar_um('SELECT count(*) AS n, bool_and(recusado_em IS NULL) AS limpo FROM vinculos '
+    assert banco.consultar_um('SELECT count(*) AS n, bool_and(recusado_em IS NULL) AS limpo FROM seguimentos '
                               'WHERE id_seguidor = %s AND id_seguido = %s', (id_bruno, id_ana)) == {'n': 1,
                                                                                                    'limpo': True}
+
+
+def test_recusa_recente_nao_impede_seguir_o_perfil_que_virou_publico(client, pessoa):
+    id_ana, ana_h, ana = pessoa('privado')
+    id_bruno, bruno, bruno_arroba = pessoa()
+    _seguir(client, bruno, ana)
+    _decidir(client, ana_h, bruno_arroba, 'recusar')
+    publicar = client.patch('/api/social/identidade', headers=ana_h,
+                            json={'visibilidade': 'publico', 'pendentes_vistos': 0})
+    assert publicar.status_code == 200, publicar.get_json()
+
+    assert _seguir(client, bruno, ana).get_json() == {'relacao': 'seguindo'}  # seguir o público não é pedido
+    linha = banco.consultar_um('SELECT estado, recusado_em, aceito_marco FROM seguimentos '
+                               'WHERE id_seguidor = %s AND id_seguido = %s', (id_bruno, id_ana))
+    assert (linha['estado'], linha['recusado_em'], linha['aceito_marco'] is not None) == ('aceito', None, True)
 
 
 def test_pedidos_concorrentes_viram_um_so(app, client, pessoa):
@@ -343,14 +358,14 @@ def test_pedido_e_decisao_nao_geram_aviso(client, pessoa):
     assert client.get('/api/notificacoes', headers=bruno).get_json() == {'notificacoes': []}
 
 
-def test_vinculos_saem_com_a_conta(client, pessoa):
+def test_seguimentos_saem_com_a_conta(client, pessoa):
     id_ana, _, ana = pessoa('privado')
     id_bruno, bruno, _ = pessoa()
     _seguir(client, bruno, ana)
 
     banco.executar('DELETE FROM usuarios WHERE id_usuario = %s', (id_bruno,))
 
-    assert banco.consultar('SELECT 1 FROM vinculos WHERE id_seguido = %s', (id_ana,)) == []
+    assert banco.consultar('SELECT 1 FROM seguimentos WHERE id_seguido = %s', (id_ana,)) == []
 
 
 @pytest.mark.parametrize(('metodo', 'rota'), [

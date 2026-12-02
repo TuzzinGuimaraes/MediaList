@@ -17,7 +17,7 @@ POSTGRES_PORT=5450 BACKEND_PORT=5050 FRONTEND_PORT=3050 SOCIAL_ATIVO=true \
 docker compose -p medialist-social exec -T backend python -m seed_dev
 ```
 
-- O `migrate` roda `alembic upgrade head` (até `0027_atividade_steam`) antes do backend subir.
+- O `migrate` roda `alembic upgrade head` (até `0028_marcos_sociais`) antes do backend subir.
 - O seed é idempotente e recusa `APP_ENV=production`. `python -m seed_dev --recriar` apaga e recria os
   Usuários do seed (inclusive o que a revisão mudou neles); as Mídias ficam.
 - Conferir: `curl --max-time 5 http://localhost:5050/api/ping` responde `{"social_ativo": true, ...}`.
@@ -48,7 +48,7 @@ Senhas de desenvolvimento fixas, só do seed (`Backend/seed_dev.py`):
 
 | Conta | Senha | Situação inicial |
 |---|---|---|
-| `ana@medialist.dev` (@ana) | `ana12345` | Pública; Lista com anime, mangá, jogo e uma obra privada (Steins;Gate); atividade gerada pela Lista; sem vínculo com Bruno |
+| `ana@medialist.dev` (@ana) | `ana12345` | Pública; Lista com anime, mangá, jogo e uma obra privada (Steins;Gate); atividade gerada pela Lista; sem seguimento com Bruno |
 | `bruno@medialist.dev` (@bruno) | `bruno123` | Privado; tem um pedido pendente da Carla |
 | `carla@medialist.dev` (@carla) | `carla123` | Pública; segue a Ana; pedido pendente para o Bruno |
 | `diego@medialist.dev` | `diego123` | Conta antiga, sem identidade social (privada, fora da busca): mostra a adesão no Perfil |
@@ -77,11 +77,12 @@ O social só existe com `SOCIAL_ATIVO=true` no backend (`Backend/config.py`; pad
 produção a variável não existe). Para desligar depois de um lançamento:
 
 1. Remova `SOCIAL_ATIVO` (ou defina `false`) nas variáveis do backend e publique de novo. Não rode
-   `alembic downgrade`: as migrações 0022–0027 só acrescentam tabelas e ficam.
+   `alembic downgrade`: as migrações 0022–0028 só acrescentam tabelas, colunas e a sequência dos marcos
+   (a 0028 também renomeia `vinculos` para `seguimentos`), e ficam.
 2. Com a flag desligada, toda rota de `/api/social/*` e `/api/atividade*` responde 404 (inclusive o link
    direto de um perfil), a escrita da Lista não registra Atividade, a sincronização Steam não gera delta, e
    `GET /usuario/perfil` e `/ping` devolvem `social_ativo: false`. Web e app escondem as entradas sociais.
-3. Lista, Recontagem, Notificações e integrações seguem como antes. Identidades, vínculos, pedidos,
+3. Lista, Recontagem, Notificações e integrações seguem como antes. Identidades, seguimentos, pedidos,
    bloqueios e Atividade ficam nas tabelas, sem leitura, até religar a flag.
 4. Versões antigas do app (sem o social) não mandam os campos novos e não leem as rotas novas: funcionam
    com a flag ligada ou desligada. O cadastro sem @ cria conta sem identidade (privada, fora da busca).

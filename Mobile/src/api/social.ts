@@ -2,6 +2,7 @@
 // Perfil de visitante, seguir/solicitar, os pedidos recebidos, a audiência, os contatos do dono e o bloqueio. A leitura do visitante é a rota própria
 // do servidor, nunca a Lista do dono.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Contatos } from '@dominio/social';
 
 import { useSessao } from '../auth/SessaoContext';
 import type {
@@ -59,12 +60,13 @@ export function useGravarIdentidade(metodo: 'POST' | 'PATCH') {
   });
 }
 
-export function useBuscaDePessoas(prefixo: string) {
+/** A busca pelo começo do @; `prefixo` vem de `prefixoDaBusca` (null: não pergunta ao servidor). */
+export function useBuscaDePessoas(prefixo: string | null) {
   const { cliente } = useSessao();
   return useQuery({
     queryKey: ['social', 'busca', prefixo],
-    queryFn: () => cliente.requisitar<RespostaBusca>(`/social/usuarios?busca=${encodeURIComponent(prefixo)}`),
-    enabled: prefixo.length > 0,
+    queryFn: () => cliente.requisitar<RespostaBusca>(`/social/usuarios?busca=${encodeURIComponent(prefixo ?? '')}`),
+    enabled: prefixo !== null,
     select: (r) => r.usuarios,
   });
 }
@@ -139,7 +141,6 @@ export function useDecidirPedido(arroba: string) {
 // Ticket 04: audiência, contatos do dono e bloqueio
 // ============================================
 
-export type Contatos = 'seguidores' | 'seguindo' | 'bloqueios';
 
 const chaveDosContatos = (qual: Contatos) => ['social', 'contatos', qual] as const;
 

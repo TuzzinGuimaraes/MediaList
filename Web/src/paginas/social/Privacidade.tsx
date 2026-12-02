@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
-import { rotuloDaVisibilidade, TEXTOS_SOCIAIS, textoDaPublicacao } from '@dominio/social';
+import { CONTATOS, type Contatos, rotuloDaVisibilidade, TEXTOS_SOCIAIS, textoDaPublicacao } from '@dominio/social';
 
 import { chaves } from '../../api/chaves';
 import { exigir } from '../../api/cliente';
@@ -17,7 +17,6 @@ import { Carregando, ErroTela } from '../../componentes/Estados';
 import { useApi } from '../../sessao/SessaoContext';
 
 type Identidade = Esquemas['Identidade'];
-type Contatos = 'seguidores' | 'seguindo' | 'bloqueios';
 
 export function Privacidade({ identidade }: { identidade: Identidade }) {
   return (
@@ -194,12 +193,6 @@ function DialogoPublicar({ fechar }: { fechar(): void }) {
     </Modal>
   );
 }
-
-const CONTATOS = {
-  seguidores: { titulo: TEXTOS_SOCIAIS.seguidores, vazio: TEXTOS_SOCIAIS.semSeguidores, acao: TEXTOS_SOCIAIS.remover },
-  seguindo: { titulo: TEXTOS_SOCIAIS.seguindo, vazio: TEXTOS_SOCIAIS.semSeguindo, acao: TEXTOS_SOCIAIS.deixarDeSeguir },
-  bloqueios: { titulo: TEXTOS_SOCIAIS.bloqueados, vazio: TEXTOS_SOCIAIS.semBloqueados, acao: TEXTOS_SOCIAIS.desbloquear },
-} as const;
 
 function ListaDeContatos({ qual }: { qual: Contatos }) {
   const api = useApi();

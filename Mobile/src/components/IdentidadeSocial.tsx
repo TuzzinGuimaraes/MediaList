@@ -13,6 +13,7 @@ import {
   corpoDaIdentidade,
   type FormularioIdentidade,
   normalizarArroba,
+  prefixoDaBusca,
   rotuloDaVisibilidade,
   TEXTOS_SOCIAIS,
   validarIdentidade,
@@ -142,14 +143,17 @@ function ComIdentidade({ identidade }: { identidade: Identidade }) {
 
 function BuscaDePessoas() {
   const [texto, setTexto] = useState('');
-  const prefixo = useValorAtrasado(normalizarArroba(texto), 250);
+  const digitado = useValorAtrasado(normalizarArroba(texto), 250);
+  const prefixo = prefixoDaBusca(digitado);
+  // Fora do alfabeto do @ o servidor responde 400: nem pergunta, ninguém tem esse @.
+  const invalido = prefixo === null && digitado !== '';
   const busca = useBuscaDePessoas(prefixo);
 
   return (
     <View className="gap-2">
       <Campo rotulo={TEXTOS_SOCIAIS.buscarRotulo} value={texto} autoCapitalize="none" autoCorrect={false} onChangeText={setTexto} />
       {busca.isError ? <FalhaParcial erro={busca.error} tentarDeNovo={() => busca.refetch()} /> : null}
-      {busca.data ? (
+      {busca.data && !invalido ? (
         busca.data.length ? (
           busca.data.map((u) => (
             <Link
@@ -164,6 +168,8 @@ function BuscaDePessoas() {
         ) : (
           <Text className="text-corpo text-texto-suave">{TEXTOS_SOCIAIS.semResultado}</Text>
         )
+      ) : invalido ? (
+        <Text className="text-corpo text-texto-suave">{TEXTOS_SOCIAIS.semResultado}</Text>
       ) : null}
     </View>
   );

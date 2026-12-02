@@ -24,8 +24,8 @@ from .test_migracao_email_normalizado_pg import (  # noqa: F401 (fixture)
 from .test_repositorios_pg import TEST_DATABASE_URL, _usuario
 
 ANTES_DO_SOCIAL = '0021_conquistas'
-HEAD = '0027_atividade_steam'
-TABELAS_NOVAS = ('identidades_sociais', 'atividades', 'vinculos', 'bloqueios', 'atividade_steam',
+HEAD = '0028_marcos_sociais'
+TABELAS_NOVAS = ('identidades_sociais', 'atividades', 'seguimentos', 'bloqueios', 'atividade_steam',
                  'atividade_steam_referencias')
 
 com_dono = pytest.mark.skipif(not TEST_OWNER_DATABASE_URL, reason='TEST_OWNER_DATABASE_URL ausente')
@@ -109,6 +109,8 @@ def test_usuario_da_aplicacao_so_tem_dml_nas_tabelas_novas(pg):
     donos = banco.consultar('SELECT tablename FROM pg_tables WHERE tablename = ANY(%s) AND tableowner = current_user',
                             (list(TABELAS_NOVAS),))
     assert donos == []
+    assert banco.consultar_um(
+        "SELECT has_sequence_privilege(current_user, 'marcos_sociais', 'USAGE') AS uso")['uso'] is True
     assert banco.consultar_um(
         "SELECT has_schema_privilege(current_user, 'public', 'CREATE') AS ddl")['ddl'] is False
 
