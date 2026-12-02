@@ -113,6 +113,9 @@ configurar_cors(app, EM_PRODUCAO, os.getenv('CORS_ORIGINS'))
 
 app.config['JWT_SECRET_KEY'] = JWT_SECRET_KEY
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = JWT_ACCESS_TOKEN_EXPIRES
+# Tolerância de relógio na leitura do token: o relógio de parede pode voltar ~1 s (WSL2, instâncias
+# diferentes no servidor) e o token recém-emitido ficaria com `iat`/`nbf` no futuro (422).
+app.config['JWT_DECODE_LEEWAY'] = 10
 
 jwt = JWTManager(app)
 

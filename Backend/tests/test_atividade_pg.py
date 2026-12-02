@@ -385,6 +385,45 @@ def test_confirmacoes_concorrentes_seguem_a_ordem_em_que_o_item_confirmou(app, c
         ('avanco', 'assistindo', 3, final['progresso_atual']), ('adicao', 'assistindo', None, 3)]
 
 
+def test_obras_diferentes_ao_mesmo_tempo_nao_agrupam_por_cima_da_outra(app, catalogo, eu, monkeypatch):  # noqa: F811
+    """O +1 do mangá grava e demora a confirmar; o do anime chega no meio. Sem trava por autor, o anime
+    não veria a entrada do mangá e esticaria o grupo aberto por cima dela."""
+    import threading
+    import time
+
+    from repositories.atividades import Atividades
+
+    _, cabecalho = eu
+    cliente = app.test_client()
+    manga = _adicionar(cliente, cabecalho, catalogo['manga'], status_consumo='lendo', progresso_atual=1)
+    anime = _adicionar(cliente, cabecalho, catalogo['anime'], progresso_atual=3)
+    _mais_um(cliente, cabecalho, anime, 4)
+
+    registrar = Atividades.registrar
+
+    def confirma_devagar(self, id_usuario, id_lista, entrada):
+        registrar(self, id_usuario, id_lista, entrada)
+        if id_lista == manga:
+            time.sleep(0.5)
+
+    monkeypatch.setattr(Atividades, 'registrar', confirma_devagar)
+
+    def mais_um(id_lista, progresso, atraso):
+        time.sleep(atraso)
+        _mais_um(app.test_client(), cabecalho, id_lista, progresso)
+
+    threads = [threading.Thread(target=mais_um, args=(manga, 2, 0)),
+               threading.Thread(target=mais_um, args=(anime, 5, 0.2))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert _resumo(cliente, cabecalho) == [
+        ('avanco', 'assistindo', 4, 5), ('avanco', 'lendo', 1, 2), ('avanco', 'assistindo', 3, 4),
+        ('adicao', 'assistindo', None, 3), ('adicao', 'lendo', None, 1)]
+
+
 def test_integracoes_nao_registram(catalogo, eu):  # noqa: F811
     """AniList/MAL/Steam gravam pela mesma `ListaPessoal`, sem `atividade`: nada é registrado."""
     from integracoes import servico

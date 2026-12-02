@@ -34,6 +34,8 @@ Falha e repetição, verificáveis em `tests/test_atividade_pg.py`:
 - O antes vem do Item lido com `SELECT ... FOR UPDATE` na mesma transação: confirmações
   concorrentes do mesmo Item serializam, e repetir uma confirmação já aplicada não muda o Item,
   então não gera entrada. Nada de rede.
+- Registrar trava o autor (`pg_advisory_xact_lock`) até o fim da transação: obras diferentes
+  confirmadas ao mesmo tempo também serializam, e o agrupamento vê a outra entrada.
 """
 from __future__ import annotations
 

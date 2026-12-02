@@ -396,9 +396,31 @@ def test_renomear_sozinho_continua_valendo_e_nao_mexe_na_audiencia(client, pesso
     assert _relacao(client, bruno, ana) == 'seguindo'
 
 
+def test_nome_e_audiencia_no_mesmo_patch_sao_uma_transacao(app, client, pessoa, monkeypatch):
+    """Falha ao gravar o nome desfaz o fechar do mesmo PATCH: nada muda pela metade."""
+    from repositories import social
+
+    _, ana_h, ana = pessoa('publico')
+    _, bruno, _ = pessoa()
+    _seguir(client, bruno, ana)
+
+    def falha(*_args, **_kwargs):
+        raise RuntimeError('nome não gravou')
+
+    monkeypatch.setattr(social, 'renomear', falha)
+    monkeypatch.setitem(app.config, 'PROPAGATE_EXCEPTIONS', False)
+    resposta = client.patch(f'{SOCIAL}/identidade', headers=ana_h,
+                            json={'visibilidade': 'privado', 'manter': [], 'nome_exibicao': 'Ana Nova'})
+
+    assert resposta.status_code == 500
+    assert client.get(f'{SOCIAL}/identidade', headers=ana_h).get_json()['identidade']['visibilidade'] == 'publico'
+    assert _relacao(client, bruno, ana) == 'seguindo'
+
+
 # ============================================
 # Listas só do dono
 # ============================================
+
 
 def test_listas_sao_so_do_dono_com_nome_e_arroba(client, pessoa):
     _, ana_h, ana = pessoa('publico', nome='Ana')

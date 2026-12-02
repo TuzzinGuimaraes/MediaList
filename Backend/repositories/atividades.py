@@ -76,7 +76,11 @@ class Atividades:
 
     def registrar(self, id_usuario: str, id_lista: str, entrada) -> None:
         """Grava a entrada com a audiência de agora; um avanço na entrada aberta com a mesma audiência só
-        atualiza o `para` dela (mudou o perfil ou o Item, abre outra: nenhum trecho cruza a mudança)."""
+        atualiza o `para` dela (mudou o perfil ou o Item, abre outra: nenhum trecho cruza a mudança).
+
+        Trava o autor até o fim da transação: escritas simultâneas em obras diferentes (ou o +1 e a Steam)
+        se enxergam, e o agrupamento nunca estica uma entrada por cima de outra ainda não confirmada."""
+        self._db.executar('SELECT pg_advisory_xact_lock(hashtextextended(%s::text, 0))', (id_usuario,))
         valores = {'id_usuario': id_usuario, 'id_lista': id_lista, 'tipo': entrada.tipo,
                    'status': entrada.status_consumo, 'de': entrada.de, 'para': entrada.para,
                    **self._db.consultar_um(AUDIENCIA_DE_AGORA, {'id_usuario': id_usuario, 'id_lista': id_lista})}
