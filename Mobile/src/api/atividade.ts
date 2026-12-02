@@ -48,22 +48,30 @@ export function useSocialLigado(): boolean {
   );
 }
 
+/** A resposta chegou depois de sair ou trocar de conta: não é desta sessão. */
+export class SessaoTrocou extends Error {}
+
 /**
  * A Atividade autorizada (spec perfil-social, ticket 05): Todos (sem `arroba`) ou a do Perfil de `arroba`,
  * 20 por página. O servidor filtra a audiência a cada página. A chave leva o id da sessão e nada fica em
  * cache depois de sair da tela (`gcTime: 0`): terceiros são relidos antes de exibir, nunca do aparelho.
- * Sair limpa o cache (`queryClient.clear`): a resposta atrasada da sessão anterior cai numa consulta
- * descartada.
+ * A resposta que chega depois de sair ou trocar de conta é descartada (`SessaoTrocou`), como no Web, antes
+ * mesmo de sair limpar o cache (`queryClient.clear`).
  */
 export function useAtividadeAutorizada(arroba?: string, ligada = true) {
-  const { cliente, sessao } = useSessao();
+  const { cliente, sessao, idDaSessao } = useSessao();
   const id = sessao.estado === 'autenticada' ? sessao.usuario.id : null;
   const caminho = arroba ? `/social/perfis/${encodeURIComponent(arroba)}/atividade` : '/atividade/todos';
   return useInfiniteQuery({
     queryKey: arroba ? ['atividade', 'perfil', id, arroba] : ['atividade', 'todos', id],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      cliente.requisitar<PaginaDeAtividade>(pageParam ? `${caminho}?${new URLSearchParams({ cursor: pageParam })}` : caminho),
+    queryFn: async ({ pageParam }) => {
+      const pagina = await cliente.requisitar<PaginaDeAtividade>(
+        pageParam ? `${caminho}?${new URLSearchParams({ cursor: pageParam })}` : caminho,
+      );
+      if (idDaSessao() !== id) throw new SessaoTrocou();
+      return pagina;
+    },
     getNextPageParam: (pagina) => pagina.proximo,
     select: (dados) => dados.pages.flatMap((p) => p.itens),
     enabled: ligada && id !== null,

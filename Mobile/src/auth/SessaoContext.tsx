@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { type Cliente, type Tokens, criarCliente } from '../api/cliente';
 import { urlApi } from '../api/config';
@@ -24,6 +24,9 @@ type ValorSessao = {
   /** A API indicou a Senha temporária pendente (`deve_trocar_senha` do /auth/me ou o 403). */
   trocaObrigatoria(): void;
   sair(): Promise<void>;
+  /** O id da conta desta sessão agora (síncrono, `null` assim que a saída começa): quem recebe uma resposta
+   * atrasada confere se ainda é da mesma conta antes de exibi-la. */
+  idDaSessao(): string | null;
 };
 
 const SessaoContext = createContext<ValorSessao | null>(null);
@@ -31,6 +34,7 @@ const SessaoContext = createContext<ValorSessao | null>(null);
 export function SessaoProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [sessao, setSessao] = useState<EstadoSessao>({ estado: 'carregando' });
+  const idAtual = useRef<string | null>(null);
   // Os tokens vivem fora do estado do React: o cliente HTTP os lê a cada requisição.
   const [{ cliente, definirTokens, encerrar, trocaObrigatoria }] = useState(() => {
     let tokens: Tokens | null = null;
@@ -42,6 +46,7 @@ export function SessaoProvider({ children }: { children: React.ReactNode }) {
     let encerramento: Promise<void> | null = null;
     const encerrar = () =>
       (encerramento ??= (async () => {
+        idAtual.current = null;
         definirTokens(null);
         await apagarSessao();
         queryClient.clear();
@@ -73,6 +78,7 @@ export function SessaoProvider({ children }: { children: React.ReactNode }) {
     carregarSessao().then((guardada) => {
       if (!ativo) return;
       definirTokens(guardada?.tokens ?? null);
+      idAtual.current = guardada?.usuario.id ?? null;
       if (!guardada) return setSessao({ estado: 'anonima' });
       setSessao({ estado: guardada.trocaDeSenha ? 'troca_de_senha' : 'autenticada', usuario: guardada.usuario });
     });
@@ -91,6 +97,7 @@ export function SessaoProvider({ children }: { children: React.ReactNode }) {
       const trocaDeSenha = resposta.deve_trocar_senha;
       await guardarSessao({ tokens: novos, usuario: resposta.usuario, trocaDeSenha });
       definirTokens(novos);
+      idAtual.current = resposta.usuario.id;
       setSessao({ estado: trocaDeSenha ? 'troca_de_senha' : 'autenticada', usuario: resposta.usuario });
     },
     [cliente, definirTokens],
@@ -134,9 +141,10 @@ export function SessaoProvider({ children }: { children: React.ReactNode }) {
     await encerrar();
   }, [cliente, encerrar]);
 
+  const idDaSessao = useCallback(() => idAtual.current, []);
   const valor = useMemo(
-    () => ({ sessao, cliente, entrar, registrar, trocarSenha, trocaObrigatoria, sair }),
-    [sessao, cliente, entrar, registrar, trocarSenha, trocaObrigatoria, sair],
+    () => ({ sessao, cliente, entrar, registrar, trocarSenha, trocaObrigatoria, sair, idDaSessao }),
+    [sessao, cliente, entrar, registrar, trocarSenha, trocaObrigatoria, sair, idDaSessao],
   );
 
   return <SessaoContext.Provider value={valor}>{children}</SessaoContext.Provider>;

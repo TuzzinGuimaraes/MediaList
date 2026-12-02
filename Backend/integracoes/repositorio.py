@@ -54,9 +54,12 @@ def gravar_conta(id_usuario: str, plataforma: str, nova: Conta) -> dict[str, Any
 
 
 def remover_conta(id_usuario: str, plataforma: str) -> None:
-    """Apaga a conta e as prévias dela, numa transação."""
+    """Apaga a conta e as prévias dela, numa transação. Na Steam, também o consentimento da Atividade Steam e
+    as referências (cascata): reconectar, mesmo a mesma conta, exige consentir de novo."""
     with banco.transacao() as t:
         t.executar('DELETE FROM importacao_previas WHERE id_usuario = %s AND plataforma = %s', (id_usuario, plataforma))
+        if plataforma == 'steam':
+            t.executar('DELETE FROM atividade_steam WHERE id_usuario = %s', (id_usuario,))
         t.executar('DELETE FROM integracoes WHERE id_usuario = %s AND plataforma = %s', (id_usuario, plataforma))
 
 

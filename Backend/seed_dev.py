@@ -10,7 +10,11 @@ Cria, sem tocar em RAWG nem AniList:
 - a Lista pessoal do Usuário comum com todos os Estados de consumo de cada Tipo,
   gravada pelo módulo de domínio (`ListaPessoal`), que aplica Concluído ⇔ Progresso = total;
 - Avaliações de Usuários diferentes (há Nota média), Notícias, Atualizações de mídia e
-  as Notificações delas para o Usuário comum, uma lida e outra não.
+  as Notificações delas para o Usuário comum, uma lida e outra não;
+- o perfil social fictício (spec `perfil-social`, `docs/perfil-social-revisao-local.md`): Ana (Pública,
+  com uma obra privada), Bruno (Privado), Carla (Pública) e Diego (conta antiga, sem identidade). Carla
+  segue Ana e tem um pedido pendente para Bruno; Ana e Bruno não têm vínculo. A Lista e a Atividade
+  deles saem da `ListaPessoal` com a Atividade, como na rota da Lista (nenhuma entrada escrita à mão).
 
 Idempotente pelas chaves naturais: `anilist_id`/`rawg_slug` da Mídia, e-mail do Usuário,
 (Usuário, Mídia) do Item e da Avaliação, (título, autor) da Notícia, (Mídia, tipo, título)
@@ -30,9 +34,11 @@ from collections import Counter
 from werkzeug.security import generate_password_hash
 
 import banco
+from dominio.atividade import Atividade
 from dominio.lista_pessoal import ListaPessoal
 from importacao.db import salvar_anime, salvar_jogo, salvar_manga
-from repositories import Catalogo, ItensLista
+from repositories import Catalogo, ItensLista, social
+from repositories.atividades import Atividades
 
 # ---------------------------------------------------------------------------
 # Dados fixos
@@ -207,11 +213,53 @@ _TABELA = {'anime': 'animes', 'manga': 'mangas', 'jogo': 'jogos'}
 
 TESTE = 'teste@medialist.dev'
 ADMIN = 'admin@medialist.dev'
+ANA = 'ana@medialist.dev'
+BRUNO = 'bruno@medialist.dev'
+CARLA = 'carla@medialist.dev'
+DIEGO = 'diego@medialist.dev'
 
 #: e-mail -> (nome, senha, Nível de acesso)
 USUARIOS = {
     TESTE: ('Usuário de Teste', 'teste123', 'usuario'),
     ADMIN: ('Admin de Dev', 'admin123', 'admin'),
+    ANA: ('Ana Souza', 'ana12345', 'usuario'),
+    BRUNO: ('Bruno Lima', 'bruno123', 'usuario'),
+    CARLA: ('Carla Dias', 'carla123', 'usuario'),
+    DIEGO: ('Diego Antigo', 'diego123', 'usuario'),
+}
+
+#: Perfil social: e-mail -> (@, nome de exibição, visibilidade). Diego fica sem: é a conta antiga.
+IDENTIDADES = {
+    ANA: ('ana', 'Ana Souza', 'publico'),
+    BRUNO: ('bruno', 'Bruno Lima', 'privado'),
+    CARLA: ('carla', 'Carla Dias', 'publico'),
+}
+
+#: (quem segue, quem é seguido): Ana é Pública (aceito na hora); Bruno é Privado (pedido pendente).
+VINCULOS = [(CARLA, ANA), (CARLA, BRUNO)]
+
+#: A Lista de cada conta social: ((tipo, chave), payload da adição, progressos confirmados depois, um a um).
+ITENS_SOCIAIS = {
+    ANA: [
+        (('anime', 154587), {'status_consumo': 'assistindo', 'progresso_atual': 3}, [4, 5]),
+        (('manga', 30013), {'status_consumo': 'lendo', 'progresso_atual': 1090, 'favorito': True}, [1100]),
+        (('jogo', 'elden-ring'), {'status_consumo': 'jogando'}, []),
+        (('anime', 1), {'status_consumo': 'completo'}, []),
+        # A obra privada: o histórico fica só para a Ana.
+        (('anime', 9253), {'status_consumo': 'assistindo', 'progresso_atual': 2, 'privado': True}, [3]),
+    ],
+    BRUNO: [
+        (('anime', 5114), {'status_consumo': 'assistindo', 'progresso_atual': 10}, [11, 12]),
+        (('manga', 30001), {'status_consumo': 'lendo', 'progresso_atual': 20}, []),
+        (('jogo', 'hollow-knight'), {'status_consumo': 'jogando'}, []),
+    ],
+    CARLA: [
+        (('anime', 1535), {'status_consumo': 'assistindo', 'progresso_atual': 1}, [2]),
+        (('jogo', 'celeste'), {'status_consumo': 'jogando'}, []),
+    ],
+    DIEGO: [
+        (('manga', 30011), {'status_consumo': 'lendo', 'progresso_atual': 100}, []),
+    ],
 }
 
 #: Lista pessoal do Usuário comum: ((tipo, chave da fonte), payload do Item). Cobre todos
@@ -289,6 +337,7 @@ class Relatorio:
     ENTIDADES = {
         'Mídias': 'criadas', 'Usuários': 'criados', 'Itens de lista': 'criados', 'Avaliações': 'criadas',
         'Notícias': 'criadas', 'Atualizações de mídia': 'criadas', 'Notificações': 'criadas',
+        'Identidades sociais': 'criadas', 'Vínculos': 'criados',
     }
 
     def __init__(self):
@@ -405,6 +454,44 @@ def _semear_atualizacoes(rel: Relatorio, id_teste: str, midias: dict) -> None:
         rel.contar('Notificações', notificada is not None)
 
 
+def _semear_social(rel: Relatorio, usuarios: dict, midias: dict) -> None:
+    """Identidades, vínculos e, por último, a Lista com a Atividade: as entradas saem com a audiência de
+    agora (Ana já Pública, Carla já seguindo), como se cada confirmação viesse da rota da Lista."""
+    for email, (arroba, nome, visibilidade) in IDENTIDADES.items():
+        criada = banco.consultar_um(
+            'INSERT INTO identidades_sociais (id_usuario, arroba, nome_exibicao, visibilidade) '
+            'VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING RETURNING id_usuario',
+            (usuarios[email], arroba, nome, visibilidade),
+        )
+        rel.contar('Identidades sociais', criada is not None)
+    for seguidor, seguido in VINCULOS:
+        existia = banco.consultar_um('SELECT 1 FROM vinculos WHERE id_seguidor = %s AND id_seguido = %s',
+                                     (usuarios[seguidor], usuarios[seguido]))
+        if existia is None:
+            social.seguir(usuarios[seguidor], usuarios[seguido])
+        rel.contar('Vínculos', existia is None)
+    for email, itens in ITENS_SOCIAIS.items():
+        id_usuario = usuarios[email]
+        for midia, payload, progressos in itens:
+            if ItensLista().obter_item_usuario(id_usuario, midias[midia]):
+                rel.contar('Itens de lista', False)
+                continue
+            id_lista = _confirmar('adicionar', id_usuario, {**payload, 'id_midia': midias[midia]}).id_lista
+            for progresso in progressos:
+                _confirmar('atualizar', id_usuario, id_lista, {'progresso_atual': progresso})
+            rel.contar('Itens de lista', True)
+
+
+def _confirmar(metodo: str, *args):
+    """Uma confirmação da Lista com a Atividade na mesma transação, como `routes.lista._escrita`."""
+    with banco.transacao() as t:
+        lista = ListaPessoal(ItensLista(t), Catalogo(), atividade=Atividade(Atividades(t)))
+        resultado = getattr(lista, metodo)(*args)
+    if not resultado.bem_sucedido:
+        raise RuntimeError(f'Escrita do seed recusada pelo domínio: {resultado.detalhes}')
+    return resultado
+
+
 def _apagar_dados_do_seed() -> int:
     """Apaga os Usuários do seed; o CASCADE leva Itens, Avaliações e Notificações.
     As Notícias deles saem antes: a FK do autor é SET NULL, e elas ficariam órfãs."""
@@ -426,6 +513,7 @@ def semear(recriar: bool = False) -> Relatorio:
     _semear_avaliacoes(rel, usuarios, midias)
     _semear_noticias(rel, usuarios[ADMIN])
     _semear_atualizacoes(rel, usuarios[TESTE], midias)
+    _semear_social(rel, usuarios, midias)
     return rel
 
 

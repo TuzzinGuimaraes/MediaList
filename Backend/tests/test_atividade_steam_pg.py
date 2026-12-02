@@ -248,6 +248,25 @@ def test_reconectar_a_conta_antiga_nao_ressuscita_o_consentimento(client, jogado
     assert client.get(CONSENTIMENTO, headers=ana_h).get_json() == {'ativa': False}
 
 
+def test_desconectar_e_reconectar_a_mesma_conta_exige_consentir_de_novo(client, jogador):
+    """Desconectar apaga consentimento e referências: reconectar a mesma conta começa desligado, e o
+    consentimento novo recomeça da referência, sem delta contra a leitura de antes."""
+    id_ana, ana_h, _ = jogador()
+    _consentir(client, ana_h)
+    jogador.ler(40)
+    _sincronizar(client, ana_h)
+
+    assert client.delete('/api/integracoes/steam', headers=ana_h).status_code == 200
+    assert banco.consultar('SELECT 1 FROM atividade_steam WHERE id_usuario = %s', (id_ana,)) == []
+    assert banco.consultar('SELECT 1 FROM atividade_steam_referencias WHERE id_usuario = %s', (id_ana,)) == []
+    repositorio.gravar_conta(id_ana, 'steam', Conta(STEAMID, 'Ana'))
+    assert client.get(CONSENTIMENTO, headers=ana_h).get_json() == {'ativa': False}
+
+    _consentir(client, ana_h)
+    jogador.ler(45)
+    _sincronizar(client, ana_h)  # referência nova, não 40→45
+    assert _minhas_horas(client, ana_h) == []
+
 def test_consentir_sem_steam_e_409_e_repetir_nao_recomeca(client, jogador, pessoa):
     _, sem_h, _ = pessoa()
     assert _consentir(client, sem_h).status_code == 409

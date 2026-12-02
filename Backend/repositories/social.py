@@ -35,8 +35,8 @@ def criar(id_usuario: str, arroba: str, nome_exibicao: str, visibilidade: str, e
     )
 
 
-def renomear(id_usuario: str, nome_exibicao: str) -> dict[str, Any] | None:
-    return banco.consultar_um(
+def renomear(id_usuario: str, nome_exibicao: str, executor=banco) -> dict[str, Any] | None:
+    return executor.consultar_um(
         f'UPDATE identidades_sociais i SET nome_exibicao = %s WHERE i.id_usuario = %s RETURNING {_IDENTIDADE}',
         (nome_exibicao, id_usuario),
     )
@@ -275,33 +275,45 @@ class PendentesMudaram(Exception):
     """Publicar com uma contagem de pendentes que não é mais a de agora: o cliente confirma de novo."""
 
 
-def mudar_visibilidade(id_usuario: str, visibilidade: str, manter: list[str], pendentes_vistos: int | None):
-    """Fechar ou publicar o perfil, numa transação com a identidade travada. Mesma visibilidade: nada muda.
+def editar(id_usuario: str, nome_exibicao: str | None, visibilidade: str | None, manter: list[str],
+           pendentes_vistos: int | None) -> dict[str, Any] | None:
+    """Audiência (`mudar_visibilidade`) e nome numa transação só: nada muda pela metade. None sem identidade;
+    `PendentesMudaram` como em `mudar_visibilidade`."""
+    with banco.transacao() as t:
+        if visibilidade and not mudar_visibilidade(id_usuario, visibilidade, manter, pendentes_vistos, t):
+            return None
+        if nome_exibicao:
+            return renomear(id_usuario, nome_exibicao, t)
+        return t.consultar_um(f'SELECT {_IDENTIDADE} FROM identidades_sociais i WHERE i.id_usuario = %s',
+                              (id_usuario,))
+
+
+def mudar_visibilidade(id_usuario: str, visibilidade: str, manter: list[str], pendentes_vistos: int | None, t):
+    """Fechar ou publicar o perfil, na transação `t`, com a identidade travada. Mesma visibilidade: nada muda.
 
     Fechar apaga todo vínculo aceito de quem não está em `manter` (inclusive quem seguiu depois de o
     diálogo abrir). Publicar exige `pendentes_vistos` igual aos pendentes de agora (senão `PendentesMudaram`)
     e converte os pendentes em aceitos a partir de agora; recusas e bloqueios ficam.
     False se a conta não tem identidade.
     """
-    with banco.transacao() as t:
-        atual = _travar_perfis(t, id_usuario).get(str(id_usuario))
-        if atual is None:
-            return False
-        if atual == visibilidade:
-            return True
-        if visibilidade == 'privado':
-            t.executar(
-                """
-                DELETE FROM vinculos v WHERE v.id_seguido = %s AND v.estado = 'aceito' AND NOT EXISTS (
-                    SELECT 1 FROM identidades_sociais i WHERE i.id_usuario = v.id_seguidor AND i.arroba = ANY(%s))
-                """,
-                (id_usuario, manter),
-            )
-        else:
-            agora = pendentes(id_usuario, t)
-            if agora != pendentes_vistos:
-                raise PendentesMudaram(agora)
-            t.executar("UPDATE vinculos SET estado = 'aceito', aceito_em = now() "
-                       "WHERE id_seguido = %s AND estado = 'pendente'", (id_usuario,))
-        t.executar('UPDATE identidades_sociais SET visibilidade = %s WHERE id_usuario = %s', (visibilidade, id_usuario))
+    atual = _travar_perfis(t, id_usuario).get(str(id_usuario))
+    if atual is None:
+        return False
+    if atual == visibilidade:
         return True
+    if visibilidade == 'privado':
+        t.executar(
+            """
+            DELETE FROM vinculos v WHERE v.id_seguido = %s AND v.estado = 'aceito' AND NOT EXISTS (
+                SELECT 1 FROM identidades_sociais i WHERE i.id_usuario = v.id_seguidor AND i.arroba = ANY(%s))
+            """,
+            (id_usuario, manter),
+        )
+    else:
+        agora = pendentes(id_usuario, t)
+        if agora != pendentes_vistos:
+            raise PendentesMudaram(agora)
+        t.executar("UPDATE vinculos SET estado = 'aceito', aceito_em = now() "
+                   "WHERE id_seguido = %s AND estado = 'pendente'", (id_usuario,))
+    t.executar('UPDATE identidades_sociais SET visibilidade = %s WHERE id_usuario = %s', (visibilidade, id_usuario))
+    return True

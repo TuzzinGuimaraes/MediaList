@@ -108,14 +108,11 @@ def editar_identidade(json: EdicaoIdentidade):
     Fechar: só os seguidores em `manter` continuam. Publicar: `pendentes_vistos` é a quantidade da prévia
     (`GET /identidade/publicacao`); se mudou, 409 e nada muda.
     """
-    id_usuario = get_jwt_identity()
-    if json.visibilidade:
-        try:
-            if not social.mudar_visibilidade(id_usuario, json.visibilidade, json.manter, json.pendentes_vistos):
-                return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_SEM_IDENTIDADE)
-        except social.PendentesMudaram:
-            return resposta_erro(409, CodigoErro.CONFLITO, ERRO_PENDENTES_MUDARAM)
-    identidade = social.renomear(id_usuario, json.nome_exibicao) if json.nome_exibicao else social.da_conta(id_usuario)
+    try:
+        identidade = social.editar(get_jwt_identity(), json.nome_exibicao, json.visibilidade, json.manter,
+                                   json.pendentes_vistos)
+    except social.PendentesMudaram:
+        return resposta_erro(409, CodigoErro.CONFLITO, ERRO_PENDENTES_MUDARAM)
     if not identidade:
         return resposta_erro(404, CodigoErro.NAO_ENCONTRADO, ERRO_SEM_IDENTIDADE)
     return {'identidade': identidade}

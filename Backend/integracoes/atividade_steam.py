@@ -2,6 +2,7 @@
 
 Desligada por padrão. Consentir grava o `steamid` da conta Steam conectada e `desde`; nenhuma referência
 ainda. Desligar apaga o consentimento e as referências (FK em cascata); religar é um consentimento novo.
+Desconectar a Steam nas Integrações também apaga os dois (`repositorio.remover_conta`).
 Vínculo com outro `steamid` invalida o consentimento: a leitura de terceiros já não o aceita
 (`repositories.atividades.STEAM_AUTORIZADA`) e a próxima sincronização o apaga. Nunca se subtraem horas entre contas.
 
