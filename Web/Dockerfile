@@ -16,7 +16,7 @@ COPY Web /src/Web
 # A API fica no mesmo domínio: o cliente chama /api e o nginx encaminha ao backend.
 RUN npm run build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 
 COPY Web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/Web/dist /usr/share/nginx/html
