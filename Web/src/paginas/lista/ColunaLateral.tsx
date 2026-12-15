@@ -223,6 +223,7 @@ type PropsOrdem = {
 /** Seletor da Ordem e o ↑/↓ ao lado; escolher outra Ordem volta à direção natural dela. */
 export function OrdemColuna({ ordem, inversa, tipo, mudar }: PropsOrdem) {
   const subindo = crescente(ordem, inversa);
+  const opcoes = tipo === 'filme' ? ORDENS_DA_LISTA.filter((o) => o !== 'horas') : ORDENS_DA_LISTA;
   return (
     <section aria-labelledby="titulo-ordem-lista">
       <Titulo id="titulo-ordem-lista">{textos.ordem}</Titulo>
@@ -234,7 +235,7 @@ export function OrdemColuna({ ordem, inversa, tipo, mudar }: PropsOrdem) {
             aria-labelledby="titulo-ordem-lista"
             className="w-full min-w-0 appearance-none truncate bg-transparent font-semibold text-texto-forte focus:outline-none"
           >
-            {ORDENS_DA_LISTA.map((o) => (
+            {opcoes.map((o) => (
               <option key={o} value={o} className="bg-superficie">
                 {nomeDaOrdem(o, tipo)}
               </option>

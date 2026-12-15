@@ -27,7 +27,7 @@ const COLUNAS = 'grid-cols-[minmax(0,1fr)_56px_88px_28px] md:grid-cols-[minmax(0
 
 const ALTURA = { compacta: 64, texto: 34 } as const;
 
-const autoria = (i: ItemLista) => i.desenvolvedor ?? i.estudio ?? i.autor ?? null;
+const autoria = (i: ItemLista) => i.desenvolvedor ?? i.estudio ?? i.autor ?? i.diretor ?? null;
 
 /** A coluna que a Ordem em vigor ordena: a padrão (Q120) é a nota no anime/mangá e as horas no jogo. */
 function colunaDaOrdem(ordem: OrdemLista, tipo: TipoMidia | null): OrdemLista {
