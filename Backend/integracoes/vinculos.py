@@ -24,7 +24,10 @@ from integracoes.steam import link_da_loja
 
 #: Tipos de Mídia a que cada plataforma pode vincular (Q116).
 TIPOS_DA_PLATAFORMA: dict[str, tuple[str, ...]] = {
-    'anilist': ('anime', 'manga'), 'mal': ('anime', 'manga'), 'steam': ('jogo',),
+    'anilist': ('anime', 'manga'),
+    'mal': ('anime', 'manga'),
+    'steam': ('jogo',),
+    'letterboxd': ('filme',),
 }
 
 
@@ -37,6 +40,11 @@ def link(plataforma: str, tipo: str, origem_id: str) -> str | None:
         return f'https://anilist.co/{tipo}/{origem_id}'
     if plataforma == 'mal':
         return f'https://myanimelist.net/{tipo}/{origem_id}'
+    if plataforma == 'letterboxd':
+        if origem_id.startswith('boxd:'):
+            return f"https://boxd.it/{origem_id.removeprefix('boxd:')}"
+        if origem_id.startswith('film:'):
+            return f"https://letterboxd.com/film/{origem_id.removeprefix('film:')}/"
     return None
 
 

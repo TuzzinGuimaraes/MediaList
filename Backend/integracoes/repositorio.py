@@ -151,7 +151,8 @@ def itens_do_usuario(id_usuario: str, id_midias: list[str], db=banco) -> dict[st
     if not id_midias:
         return {}
     linhas = db.consultar(
-        'SELECT id_lista, id_midia, status_consumo, progresso_atual, nota_usuario, data_inicio, data_conclusao '
+        'SELECT id_lista, id_midia, status_consumo, progresso_atual, nota_usuario, '
+        'data_inicio, data_conclusao, total_rewatches '
         'FROM lista_usuarios WHERE id_usuario = %s AND id_midia = ANY(%s::uuid[])',
         (id_usuario, id_midias),
     )

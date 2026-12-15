@@ -10,10 +10,19 @@ export const PEDIDO_DE_CONTA: Record<NomePlataforma, { rotulo: string; exemplo: 
   anilist: { rotulo: 'Nome de usuário do AniList', exemplo: 'ex.: Fulano ou anilist.co/user/Fulano' },
   mal: { rotulo: 'Nome de usuário do MyAnimeList', exemplo: 'ex.: Fulano' },
   steam: { rotulo: 'URL do perfil da Steam', exemplo: 'ex.: steamcommunity.com/id/fulano' },
+  letterboxd: { rotulo: 'Arquivo .zip do Letterboxd', exemplo: 'Export Your Data (.zip)' },
 };
 
 /** Nome da plataforma onde a API não manda o `rotulo` (a lista de vínculos do admin). */
-export const ROTULO_DA_PLATAFORMA: Record<NomePlataforma, string> = { anilist: 'AniList', mal: 'MyAnimeList', steam: 'Steam' };
+export const ROTULO_DA_PLATAFORMA: Record<NomePlataforma, string> = {
+  anilist: 'AniList',
+  mal: 'MyAnimeList',
+  steam: 'Steam',
+  letterboxd: 'Letterboxd',
+};
+
+/** Plataformas importadas apenas por arquivo exportado (sem perfil conectável; ADR 0016). */
+export const SOMENTE_ARQUIVO: ReadonlySet<NomePlataforma> = new Set<NomePlataforma>(['letterboxd']);
 
 function contagem(n: number, singular: string, plural: string): string {
   return `${n} ${n === 1 ? singular : plural}`;
@@ -46,6 +55,12 @@ export const SINCRONIZA_SEM_PREVIA: ReadonlySet<NomePlataforma> = new Set<NomePl
 export function textoDePendentes(pendentes: number): string | null {
   if (pendentes <= 0) return null;
   return `${contagem(pendentes, 'jogo', 'jogos')} ainda em processamento`;
+}
+
+/** Aviso quando buscas externas na prévia por arquivo atingiram o orçamento de tempo (ADR 0016). */
+export function textoDePendentesArquivo(pendentes: number | undefined): string | null {
+  if (!pendentes || pendentes <= 0) return null;
+  return `${contagem(pendentes, 'filme ficou pendente', 'filmes ficaram pendentes')} pelo limite de tempo da busca: confirme os já encontrados e envie o .zip novamente para processar o restante.`;
 }
 
 /** Não encontrado que dá para vincular a uma Mídia: os resultados antigos não trazem `origem_id` nem Tipo. */

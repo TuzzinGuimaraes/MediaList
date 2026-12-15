@@ -63,3 +63,19 @@ def nota_anilist(score) -> float | None:
 def nota_mal(score) -> float | None:
     """Nota do MAL (1 a 10); 0 é sem nota."""
     return _nota(score, Decimal('1'), Decimal('10'))
+
+
+def nota_letterboxd(rating) -> float | None:
+    """Nota do Letterboxd (0.5 a 5.0 em passos de 0.5) convertida para 1.0..10.0."""
+    if rating is None or isinstance(rating, bool):
+        return None
+    texto = str(rating).strip()
+    if not texto:
+        return None
+    try:
+        estrelas = Decimal(texto)
+    except InvalidOperation:
+        return None
+    if not Decimal('0.5') <= estrelas <= Decimal('5'):
+        return None
+    return _nota(estrelas * Decimal('2'), Decimal('1'), Decimal('10'))

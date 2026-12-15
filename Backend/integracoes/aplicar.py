@@ -101,16 +101,46 @@ def _jogo(item: dict[str, Any] | None, origem: ItemDeOrigem, hoje: date) -> Muda
     return _resultado(ATUALIZADO, campos)
 
 
+def _filme(item: dict[str, Any] | None, origem: ItemDeOrigem, hoje: date) -> Mudanca | None:
+    """Filme (ADR 0016): sem progresso; `planejado` sobe para `assistido`, nunca regride."""
+    estado = origem.status or PLANEJADO
+    recontagem = origem.recontagem if origem.recontagem and origem.recontagem > 0 else None
+
+    if item is None:
+        campos: dict[str, Any] = {'status_consumo': rotulo_para(estado, 'filme'), 'progresso_atual': 0}
+        if origem.nota is not None:
+            campos['nota_usuario'] = origem.nota
+        if origem.data_conclusao and estado == CONCLUIDO:
+            campos['data_conclusao'] = origem.data_conclusao
+        if recontagem and estado == CONCLUIDO:
+            campos['total_rewatches'] = recontagem
+        return Mudanca(NOVO, _sem_datas_invalidas(campos, {}, hoje))
+
+    campos = {}
+    estado_atual = estado_de(item.get('status_consumo'), 'filme')
+    concluido_final = estado == CONCLUIDO or estado_atual == CONCLUIDO
+    if estado == CONCLUIDO and estado_atual == PLANEJADO:
+        campos['status_consumo'] = rotulo_para(CONCLUIDO, 'filme')
+    if origem.data_conclusao and concluido_final and not item.get('data_conclusao'):
+        campos['data_conclusao'] = origem.data_conclusao
+    if recontagem and concluido_final and recontagem > (item.get('total_rewatches') or 0):
+        campos['total_rewatches'] = recontagem
+    _nota_se_vazia(campos, item, origem)
+    return _resultado(ATUALIZADO, _sem_datas_invalidas(campos, item, hoje))
+
+
 def aplicar(
     item: dict[str, Any] | None, origem: ItemDeOrigem, *, total: int | None, hoje: date,
 ) -> Mudanca | None:
     """O que gravar para `origem` no Item atual (None: não está na Lista), ou None se nada muda.
 
-    `item` traz `status_consumo`, `progresso_atual`, `nota_usuario`, `data_inicio` e
-    `data_conclusao`; `total` é o da Mídia (episódios/capítulos; None no jogo).
+    `item` traz `status_consumo`, `progresso_atual`, `nota_usuario`, `data_inicio`,
+    `data_conclusao` e `total_rewatches`; `total` é o da Mídia (episódios/capítulos; None em jogo/filme).
     """
     if origem.tipo == 'jogo':
         return _jogo(item, origem, hoje)
+    if origem.tipo == 'filme':
+        return _filme(item, origem, hoje)
 
     tipo = origem.tipo
     progresso = _limitado(origem.progresso, total)

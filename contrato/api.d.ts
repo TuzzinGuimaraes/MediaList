@@ -285,6 +285,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integracoes/letterboxd/arquivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prévia a partir do `.zip` oficial exportado do Letterboxd (só web). Não exige conta conectada. */
+        post: operations["post__api_integracoes_letterboxd_arquivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integracoes/mal/xml": {
         parameters: {
             query?: never;
@@ -1026,6 +1043,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ArquivoLetterboxd
+         * @description O arquivo `.zip` oficial exportado do Letterboxd (`Export Your Data`), até 10 MB.
+         */
+        ArquivoLetterboxd: {
+            /**
+             * Arquivo
+             * Format: binary
+             */
+            arquivo: string;
+        };
         /**
          * ArquivoXml
          * @description O XML exportado do MyAnimeList (também o do AniList e do Kitsu), `.xml` ou `.xml.gz`, até 5 MB.
@@ -2153,7 +2181,7 @@ export interface components {
              * Plataforma
              * @enum {string}
              */
-            plataforma: "anilist" | "mal" | "steam";
+            plataforma: "anilist" | "mal" | "steam" | "letterboxd";
             /**
              * Rotulo
              * @description Nome da plataforma para a tela
@@ -2925,7 +2953,7 @@ export interface components {
              * Plataforma
              * @enum {string}
              */
-            plataforma: "anilist" | "mal" | "steam";
+            plataforma: "anilist" | "mal" | "steam" | "letterboxd";
         };
         /** Pagina[AvaliacaoDaMidia] */
         PaginaAvaliacaoDaMidia: {
@@ -3126,6 +3154,12 @@ export interface components {
             nao_encontrados: components["schemas"]["NaoEncontrado"][];
             /** Novos */
             novos: number;
+            /**
+             * Pendentes
+             * @description Itens que não couberam no orçamento de buscas externas: confirme e reenvie o arquivo
+             * @default 0
+             */
+            pendentes?: number;
             /** Total Nao Encontrados */
             total_nao_encontrados: number;
         };
@@ -3727,7 +3761,7 @@ export interface components {
              * Plataforma
              * @enum {string}
              */
-            plataforma: "anilist" | "mal" | "steam";
+            plataforma: "anilist" | "mal" | "steam" | "letterboxd";
             /**
              * Tipo
              * @enum {string}
@@ -4688,6 +4722,84 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    post__api_integracoes_letterboxd_arquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ArquivoLetterboxd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaImportacao"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -87,6 +87,7 @@ class ItemDeOrigem:
     data_conclusao: str | None = None
     horas: int | None = None
     jogado_em: str | None = None
+    recontagem: int | None = None
     catalogo: RefCatalogo | None = field(default=None, compare=False)
 
     def __post_init__(self):

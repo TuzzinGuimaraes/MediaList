@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "ArquivoLetterboxd": {
+        "description": "O arquivo `.zip` oficial exportado do Letterboxd (`Export Your Data`), até 10 MB.",
+        "properties": {
+          "arquivo": {
+            "format": "binary",
+            "title": "Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arquivo"
+        ],
+        "title": "ArquivoLetterboxd",
+        "type": "object"
+      },
       "ArquivoXml": {
         "description": "O XML exportado do MyAnimeList (também o do AniList e do Kitsu), `.xml` ou `.xml.gz`, até 5 MB.",
         "properties": {
@@ -2632,7 +2647,8 @@
             "enum": [
               "anilist",
               "mal",
-              "steam"
+              "steam",
+              "letterboxd"
             ],
             "title": "Plataforma",
             "type": "string"
@@ -5334,7 +5350,8 @@
             "enum": [
               "anilist",
               "mal",
-              "steam"
+              "steam",
+              "letterboxd"
             ],
             "title": "Plataforma",
             "type": "string"
@@ -5760,6 +5777,12 @@
           },
           "novos": {
             "title": "Novos",
+            "type": "integer"
+          },
+          "pendentes": {
+            "default": 0,
+            "description": "Itens que não couberam no orçamento de buscas externas: confirme e reenvie o arquivo",
+            "title": "Pendentes",
             "type": "integer"
           },
           "total_nao_encontrados": {
@@ -7467,7 +7490,8 @@
             "enum": [
               "anilist",
               "mal",
-              "steam"
+              "steam",
+              "letterboxd"
             ],
             "title": "Plataforma",
             "type": "string"
@@ -8810,6 +8834,104 @@
           }
         ],
         "summary": "As plataformas de Integração e as contas conectadas do Usuário.",
+        "tags": [
+          "integracoes"
+        ]
+      }
+    },
+    "/api/integracoes/letterboxd/arquivo": {
+      "post": {
+        "description": "",
+        "operationId": "post__api_integracoes_letterboxd_arquivo",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ArquivoLetterboxd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaImportacao"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Prévia a partir do `.zip` oficial exportado do Letterboxd (só web). Não exige conta conectada.",
         "tags": [
           "integracoes"
         ]

@@ -10,7 +10,7 @@ from spectree import Response
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
-from integracoes import mal, prazo, servico, sincronizacao_steam
+from integracoes import letterboxd, mal, prazo, servico, sincronizacao_steam
 from integracoes.plataforma import (
     ErroDaIntegracao,
     ListaGrandeDemais,
@@ -20,6 +20,7 @@ from integracoes.plataforma import (
     PlataformaIndisponivel,
 )
 from schemas.integracoes import (
+    ArquivoLetterboxd,
     ArquivoXml,
     ConexaoIntegracao,
     Integracao,
@@ -118,13 +119,17 @@ def previa_integracao(plataforma):
 
 @integracoes_bp.before_request
 def _limitar_o_xml():
-    """O upload do XML para de ler no limite (com folga para o envelope multipart)."""
+    """O upload de arquivo para de ler no limite (com folga para o envelope multipart)."""
     if request.endpoint == 'integracoes.previa_do_xml_do_mal':
         request.max_content_length = mal.LIMITE_XML + 64 * 1024
+    elif request.endpoint == 'integracoes.previa_do_zip_do_letterboxd':
+        request.max_content_length = letterboxd.LIMITE_ZIP + 64 * 1024
 
 
 @integracoes_bp.errorhandler(RequestEntityTooLarge)
 def _xml_grande_demais(_erro):
+    if request.endpoint == 'integracoes.previa_do_zip_do_letterboxd':
+        return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, letterboxd.MENSAGEM_GRANDE)
     return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, mal.MENSAGEM_GRANDE)
 
 
@@ -150,6 +155,35 @@ def previa_do_xml_do_mal(form: ArquivoXml):
         except mal.ArquivoInvalido as erro:
             return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, str(erro))
         return servico.previa_de_itens(get_jwt_identity(), 'mal', itens)
+
+    return _executar(acao)
+
+
+@integracoes_bp.route('/letterboxd/arquivo', methods=['POST'])
+@jwt_required()
+@contrato.validate(
+    form=ArquivoLetterboxd,
+    resp=Response(HTTP_200=PreviaImportacao, HTTP_400=Erro, HTTP_413=Erro, HTTP_502=Erro, **ERROS_AUTENTICADA),
+    tags=['integracoes'],
+    security=AUTENTICADO,
+)
+def previa_do_zip_do_letterboxd(form: ArquivoLetterboxd):
+    """Prévia a partir do `.zip` oficial exportado do Letterboxd (só web). Não exige conta conectada."""
+    arquivo = request.files.get('arquivo')
+    if arquivo is None:
+        return resposta_erro(
+            400, CodigoErro.DADOS_INVALIDOS, letterboxd.MENSAGEM_ARQUIVO, {'arquivo': 'Campo obrigatório'},
+        )
+    conteudo = arquivo.stream.read(letterboxd.LIMITE_ZIP + 1)
+
+    def acao():
+        try:
+            itens, pendentes = servico.plataforma('letterboxd').itens_do_zip(conteudo)
+        except letterboxd.ArquivoGrandeDemais as erro:
+            return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, str(erro))
+        except letterboxd.ArquivoInvalido as erro:
+            return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, str(erro))
+        return servico.previa_de_itens(get_jwt_identity(), 'letterboxd', itens, pendentes=pendentes)
 
     return _executar(acao)
 

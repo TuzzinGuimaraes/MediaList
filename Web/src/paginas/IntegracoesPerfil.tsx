@@ -13,8 +13,10 @@ import {
   PEDIDO_DE_CONTA,
   resumoDaImportacao,
   SINCRONIZA_SEM_PREVIA,
+  SOMENTE_ARQUIVO,
   temOQueConfirmar,
   textoDePendentes,
+  textoDePendentesArquivo,
   vinculavel,
 } from '@dominio/integracoes';
 
@@ -157,9 +159,11 @@ function CaixaDaPrevia({
   confirmar: ReturnType<typeof useConfirmarPrevia>;
   fechar: () => void;
 }) {
+  const avisoPendentes = textoDePendentesArquivo(previa.pendentes);
   return (
     <div role="group" aria-label="Prévia da importação" className="flex flex-col gap-3 rounded-lg bg-superficie-alta p-4">
       <p className="font-bold text-texto-forte">{resumoDaImportacao(previa)}</p>
+      {avisoPendentes ? <p className="text-[13px] font-semibold text-texto-forte">{avisoPendentes}</p> : null}
       <p className="text-[13px] text-texto-suave">
         Nada é apagado: o Progresso fica com o maior valor e suas notas, comentários e Avaliações ficam como estão.
       </p>
@@ -284,11 +288,43 @@ function Conectada({ integracao }: { integracao: Integracao }) {
   );
 }
 
-/**
- * O XML exportado do MyAnimeList (o AniList e o Kitsu exportam o mesmo formato), só no web.
- * Não precisa conectar nem da chave do MAL no servidor: aparece mesmo com o MAL indisponível.
- */
-function XmlDoMal() {
+type ConfigArquivo = {
+  plataforma: 'mal' | 'letterboxd';
+  rota: '/api/integracoes/mal/xml' | '/api/integracoes/letterboxd/arquivo';
+  ariaLabel: string;
+  rotuloCampo: string;
+  accept: string;
+  instrucao: string;
+  botao: string;
+  comDivisor?: boolean;
+};
+
+const ARQUIVO_MAL: ConfigArquivo = {
+  plataforma: 'mal',
+  rota: '/api/integracoes/mal/xml',
+  ariaLabel: 'Arquivo XML do MyAnimeList',
+  rotuloCampo: 'Arquivo XML exportado',
+  accept: '.xml,.gz,application/xml,text/xml,application/gzip',
+  instrucao:
+    'No MyAnimeList, em Export, baixe a lista (.xml ou .xml.gz, até 5 MB). O AniList e o Kitsu exportam o mesmo formato.',
+  botao: 'Enviar XML',
+  comDivisor: true,
+};
+
+const ARQUIVO_LETTERBOXD: ConfigArquivo = {
+  plataforma: 'letterboxd',
+  rota: '/api/integracoes/letterboxd/arquivo',
+  ariaLabel: 'Arquivo ZIP do Letterboxd',
+  rotuloCampo: 'Arquivo .zip exportado do Letterboxd',
+  accept: '.zip,application/zip,application/x-zip-compressed',
+  instrucao:
+    'No Letterboxd, acesse Settings → Data → Export Your Data e envie o arquivo .zip baixado (até 10 MB). Importa assistidos, watchlist, notas e diário.',
+  botao: 'Enviar arquivo .zip',
+  comDivisor: false,
+};
+
+/** Upload de arquivo exportado com prévia, confirmação e Não encontrados (MAL XML e Letterboxd ZIP). */
+function EnvioDeArquivo({ config }: { config: ConfigArquivo }) {
   const api = useApi();
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState<Previa | null>(null);
@@ -296,7 +332,7 @@ function XmlDoMal() {
   const enviar = useMutation({
     mutationFn: (escolhido: File) =>
       exigir(
-        api.POST('/api/integracoes/mal/xml', {
+        api.POST(config.rota, {
           body: { arquivo: escolhido.name },
           bodySerializer: () => {
             const corpo = new FormData();
@@ -322,26 +358,24 @@ function XmlDoMal() {
 
   const erro = enviar.error ?? confirmar.error;
   return (
-    <div className="flex flex-col gap-3 border-t border-borda pt-3">
+    <div className={`flex flex-col gap-3 ${config.comDivisor ? 'border-t border-borda pt-3' : ''}`}>
       {previa ? (
-        <CaixaDaPrevia plataforma="mal" previa={previa} confirmar={confirmar} fechar={() => setPrevia(null)} />
+        <CaixaDaPrevia plataforma={config.plataforma} previa={previa} confirmar={confirmar} fechar={() => setPrevia(null)} />
       ) : (
-        <form onSubmit={aoEnviar} className="flex flex-col gap-2" aria-label="Arquivo XML do MyAnimeList">
+        <form onSubmit={aoEnviar} className="flex flex-col gap-2" aria-label={config.ariaLabel}>
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-texto-suave">
-            Arquivo XML exportado
+            {config.rotuloCampo}
             <input
               type="file"
-              accept=".xml,.gz,application/xml,text/xml,application/gzip"
+              accept={config.accept}
               onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
               className="text-[14px] font-normal text-texto-forte"
             />
           </label>
-          <p className="text-[13px] text-texto-suave">
-            No MyAnimeList, em Export, baixe a lista (.xml ou .xml.gz, até 5 MB). O AniList e o Kitsu exportam o mesmo formato.
-          </p>
+          <p className="text-[13px] text-texto-suave">{config.instrucao}</p>
           <div>
             <Botao type="submit" variante="secundario" carregando={enviar.isPending} disabled={!arquivo}>
-              Enviar XML
+              {config.botao}
             </Botao>
           </div>
         </form>
@@ -349,7 +383,7 @@ function XmlDoMal() {
       {importado ? (
         <div role="status" className="flex flex-col gap-2 text-[14px]">
           <p className="text-texto-forte">Importado: {resumoDaImportacao(importado)}</p>
-          <NaoEncontrados resultado={importado} plataforma="mal" />
+          <NaoEncontrados resultado={importado} plataforma={config.plataforma} />
         </div>
       ) : null}
       {erro ? <Alerta erro={erro} /> : null}
@@ -358,17 +392,22 @@ function XmlDoMal() {
 }
 
 function Plataforma({ integracao }: { integracao: Integracao }) {
+  const somenteArquivo = SOMENTE_ARQUIVO.has(integracao.plataforma);
   return (
     <li aria-label={integracao.rotulo} className="flex flex-col gap-3 rounded-lg border border-borda p-4">
       <h3 className="font-bold text-texto-forte">{integracao.rotulo}</h3>
-      {!integracao.disponivel ? (
+      {somenteArquivo ? (
+        integracao.plataforma === 'letterboxd' ? (
+          <EnvioDeArquivo config={ARQUIVO_LETTERBOXD} />
+        ) : null
+      ) : !integracao.disponivel ? (
         <p className="text-[14px] text-texto-suave">Indisponível no momento.</p>
       ) : integracao.conectada ? (
         <Conectada integracao={integracao} />
       ) : (
         <Conectar integracao={integracao} />
       )}
-      {integracao.plataforma === 'mal' ? <XmlDoMal /> : null}
+      {integracao.plataforma === 'mal' ? <EnvioDeArquivo config={ARQUIVO_MAL} /> : null}
     </li>
   );
 }
