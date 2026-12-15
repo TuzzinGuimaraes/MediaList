@@ -32,13 +32,19 @@ _PADRAO_CHAVE = re.compile(r'(\bkey=)[^&\s\'"]+', re.IGNORECASE)
 def ocultar_segredos(texto: str) -> str:
     """Troca o valor de `key=` (chaves da RAWG e da Steam na query string) e as chaves cruas por ***.
 
-    Chaves cruas: RAWG, Steam e o `MAL_CLIENT_ID` (lido do ambiente a cada vez, como o MAL lê).
+    Chaves cruas: RAWG, Steam, `MAL_CLIENT_ID` e `TMDB_ACCESS_TOKEN`.
     """
     texto = _PADRAO_CHAVE.sub(r'\1***', texto)
     from config import STEAM_API_KEY
-    from importacao.config import RAWG_API_KEY
+    from importacao.config import RAWG_API_KEY, TMDB_ACCESS_TOKEN
 
-    for chave in (RAWG_API_KEY, STEAM_API_KEY, (os.getenv('MAL_CLIENT_ID') or '').strip()):
+    for chave in (
+        RAWG_API_KEY,
+        STEAM_API_KEY,
+        TMDB_ACCESS_TOKEN,
+        (os.getenv('MAL_CLIENT_ID') or '').strip(),
+        (os.getenv('TMDB_ACCESS_TOKEN') or '').strip(),
+    ):
         if chave:
             texto = texto.replace(chave, '***')
     return texto
@@ -321,6 +327,11 @@ def nota_fonte_anilist(mean_score: int | None) -> Decimal | None:
 def nota_fonte_rawg(rating: float | None) -> Decimal | None:
     """rating da RAWG (0..5) * 2. A RAWG manda 0 para jogo sem avaliações."""
     return _nota_fonte(rating, Decimal('2'))
+
+
+def nota_fonte_tmdb(vote_average: float | None) -> Decimal | None:
+    """vote_average do TMDB (0..10), arredondado a uma casa; 0 ou ausente é sem nota."""
+    return _nota_fonte(vote_average, Decimal('1'))
 
 
 def formatar_data_anilist(start_date: dict | None) -> str | None:

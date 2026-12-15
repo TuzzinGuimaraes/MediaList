@@ -9,6 +9,7 @@ import sys
 from importacao import relacoes, serie_jogos
 from importacao.anilist import PAGINAS_ATUALIZACAO, TEMPORADAS
 from importacao.importar_animes import importar_animes
+from importacao.importar_filmes import importar_filmes
 from importacao.importar_jogos import importar_jogos
 from importacao.importar_mangas import importar_mangas
 from importacao.utils import ImportStats, configurar_log, logger, registrar_falha_importacao
@@ -44,8 +45,8 @@ def carregar_relacoes(tipo: str) -> None:
             stats, erro_fatal = executar_importacao(tipo_midia, 'AniList', relacoes.carregar, tipo_midia)
             resumo.append(stats)
             houve_erro_fatal = houve_erro_fatal or erro_fatal
-    if tipo == 'jogo':
-        print('Jogo não tem carga única de Relações.')
+    if tipo in ('jogo', 'filme'):
+        print(f'{tipo.capitalize()} não tem carga única de Relações.')
 
     print('=== Resumo da carga das Relações ===')
     for stats in resumo:
@@ -56,7 +57,7 @@ def carregar_relacoes(tipo: str) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description='Importador de mídias para MediaList DB')
-    parser.add_argument('--tipo', choices=['anime', 'manga', 'jogo', 'todos'], default='todos')
+    parser.add_argument('--tipo', choices=['anime', 'manga', 'jogo', 'filme', 'todos'], default='todos')
     parser.add_argument(
         '--paginas', type=int, default=20,
         help='Páginas a importar a partir do cursor de cada Tipo de mídia (no AniList, as do crescimento)',
@@ -125,6 +126,15 @@ def main():
             stats, erro_fatal = executar_importacao('jogo', 'RAWG', serie_jogos.passada, limite=args.serie_jogos)
             resumo.append(stats)
             houve_erro_fatal = houve_erro_fatal or erro_fatal
+
+    if args.tipo in ('filme', 'todos'):
+        print('=== Importando Filmes (TMDB) ===')
+        stats, erro_fatal = executar_importacao(
+            'filme', 'TMDB', importar_filmes, paginas=args.paginas,
+            paginas_atualizacao=args.paginas_atualizacao, workers=args.workers, do_inicio=args.do_inicio,
+        )
+        resumo.append(stats)
+        houve_erro_fatal = houve_erro_fatal or erro_fatal
 
     print('=== Resumo da importação ===')
     for stats in resumo:
