@@ -82,7 +82,13 @@ SELECT_MIDIA = f"""
         j.classificacao,
         j.trailer_url AS jogo_trailer_url,
         j.rawg_slug,
-        COALESCE(a.trailer_url, j.trailer_url) AS trailer_url,
+        f.status_filme,
+        f.duracao_minutos,
+        f.diretor,
+        f.idioma_original,
+        f.trailer_url AS filme_trailer_url,
+        f.tmdb_id,
+        COALESCE(a.trailer_url, j.trailer_url, f.trailer_url) AS trailer_url,
         {por_tipo('tm.nome_tipo', lambda t: f'{t.apelido}.{t.coluna_status}')} AS status_catalogo,
         {por_tipo('tm.nome_tipo', lambda t: t.coluna_total and f'{t.apelido}.{t.coluna_total}')}
             AS progresso_total_padrao,
@@ -128,7 +134,7 @@ ORDENS = {
     # Itens em Concluído ou Platinado (o Platinado também conta como Concluído).
     'mais_concluidos': f'total_concluidos DESC, {NOTA_DE_RANKING}',
     # Os mais esperados: a Popularidade da fonte (a do AniList), não a do MediaList.
-    'popularidade_fonte': f'a.popularidade_fonte DESC NULLS LAST, {NOTA_DE_RANKING}',
+    'popularidade_fonte': f'COALESCE(a.popularidade_fonte, f.popularidade_fonte) DESC NULLS LAST, {NOTA_DE_RANKING}',
     # Só a Nota da fonte (a do AniList/RAWG), sem a Nota média (ADR 0010).
     'nota_fonte': 'm.nota_fonte DESC NULLS LAST',
 }
@@ -139,6 +145,7 @@ FILTROS_PARCIAIS = {
     'estudio': 'a.estudio',
     'desenvolvedor': 'j.desenvolvedor',
     'artista': 'ma.artista',
+    'diretor': 'f.diretor',
 }
 #: Filtros de valor exato: filtro -> coluna.
 FILTROS_EXATOS = {
@@ -157,16 +164,18 @@ POPULARES = f"""
 """
 
 
-def obra_adulta(anime: str, manga: str, jogo: str | None = None) -> str:
+def obra_adulta(anime: str, manga: str, jogo: str | None = None, filme: str | None = None) -> str:
     """Expressão SQL (booleana, nunca nula): a obra é adulta pelo que a Importação gravou nela.
 
-    O anime com `classificacao_etaria` 18 e o mangá com `adulto` (o `isAdult` do AniList), e o
-    jogo ESRB Adults Only. Os argumentos são os aliases das tabelas filhas na consulta; sem `jogo`,
-    o jogo não entra.
+    O anime com `classificacao_etaria` 18, o mangá com `adulto` (o `isAdult` do AniList), o
+    jogo ESRB Adults Only e o filme com `adulto` (TMDB). Os argumentos são os aliases das tabelas
+    filhas na consulta; sem `jogo` ou `filme`, ficam de fora.
     """
     condicoes = [f"{anime}.classificacao_etaria = '18'", f'{manga}.adulto']
     if jogo:
         condicoes.append(f"{jogo}.classificacao = 'ESRB: Adults Only'")
+    if filme:
+        condicoes.append(f'{filme}.adulto')
     return f"({' OR '.join(condicoes)}) IS TRUE"
 
 

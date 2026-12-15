@@ -20,6 +20,7 @@ ROTULOS_NOTIFICADOS = {
     'anime': ('assistindo', 'planejado'),
     'manga': ('lendo', 'planejado'),
     'jogo': ('jogando', 'na_fila', 'planejado'),
+    'filme': ('assistindo', 'planejado'),
 }
 
 #: Rótulos de quem recebe a Atualização de episódio (além dos favoritos): a estreia avisa também

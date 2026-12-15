@@ -33,6 +33,7 @@ type ItemFiltravel = TitulosDaMidia & {
   status_anime: string | null;
   status_manga: string | null;
   status_jogo: string | null;
+  status_filme?: string | null;
   nota_usuario: number | null;
   /** Episódios, capítulos ou, em jogo, horas jogadas. */
   progresso_atual?: number | null;

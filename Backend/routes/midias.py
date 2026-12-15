@@ -62,7 +62,7 @@ relacoes = Relacoes()
 #: Filtros de GET /midias, repassados ao Catálogo com o mesmo nome.
 FILTROS = (
     'busca', 'genero', 'status', 'autor', 'estudio', 'demografia', 'plataforma', 'desenvolvedor', 'modo_jogo',
-    'artista', 'ano_min', 'ano_max', 'temporada_estacao', 'temporada_ano',
+    'artista', 'diretor', 'ano_min', 'ano_max', 'temporada_estacao', 'temporada_ano',
 )
 
 ERROS_DE_ESCRITA = {**ERROS_AUTENTICADA, 'HTTP_404': Erro}

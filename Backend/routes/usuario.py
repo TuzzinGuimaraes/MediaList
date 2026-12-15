@@ -45,12 +45,22 @@ ESTATISTICAS_POR_TIPO = f"""
         count(DISTINCT lu.id_midia) AS total_midias,
         count(*) FILTER (WHERE lu.status_consumo IN ({sql_rotulos(CONCLUIDO, PLATINADO)})) AS concluidos,
         count(*) FILTER (WHERE lu.status_consumo IN ({sql_rotulos(EM_PROGRESSO)})) AS em_andamento,
-        COALESCE(sum(lu.progresso_atual), 0) AS progresso_total_consumido,
+        CASE
+            WHEN tm.nome_tipo = 'filme' THEN COALESCE(round(sum(
+                CASE
+                    WHEN lu.status_consumo IN ({sql_rotulos(CONCLUIDO, PLATINADO)})
+                    THEN COALESCE(f.duracao_minutos, 0) * (1 + COALESCE(lu.total_rewatches, 0))
+                    ELSE 0
+                END
+            ) / 60.0)::int, 0)
+            ELSE COALESCE(sum(lu.progresso_atual), 0)
+        END AS progresso_total_consumido,
         round(avg(lu.nota_usuario), 2) AS nota_media,
         count(DISTINCT lu.id_midia) FILTER (WHERE lu.favorito) AS favoritos
     FROM lista_usuarios lu
     JOIN midias m ON m.id_midia = lu.id_midia
     JOIN tipo_midia tm ON tm.id_tipo = m.id_tipo
+    LEFT JOIN filmes f ON f.id_midia = m.id_midia
     WHERE lu.id_usuario = %s
     GROUP BY tm.id_tipo, tm.nome_tipo, tm.label
     ORDER BY tm.id_tipo

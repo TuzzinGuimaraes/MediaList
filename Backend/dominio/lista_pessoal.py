@@ -91,7 +91,10 @@ CAMPOS_NAO_ANULAVEIS = frozenset({
 
 #: Tipos sem Progresso mensurável: não há total contra o qual medir, então
 #: nenhum progresso deles conclui coisa alguma (ver CONTEXT.md, Progresso).
-TIPOS_SEM_PROGRESSO = frozenset({'jogo'})
+#: Tipos sem Progresso mensurável contra total (jogos usam horas; filmes não têm progresso).
+TIPOS_SEM_PROGRESSO = frozenset({'jogo', 'filme'})
+#: Tipos sem progresso que ainda registram data de conclusão e Recontagem ao entrar em Concluído (ADR 0016).
+TIPOS_COM_CONCLUSAO_DIRETA = frozenset({'filme'})
 
 
 def _validar_campos(payload: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
@@ -266,12 +269,18 @@ def _concluido_segue_o_progresso(
 
     `item` é o Item antes da escrita; ausente em `adicionar`.
     """
-    if tipo in TIPOS_SEM_PROGRESSO or total is None or total <= 0:
-        return
-
     item = item or {}
     ja_concluido = estado_de(item.get('status_consumo'), tipo) == CONCLUIDO
     estado = estado_de(campos.get('status_consumo') or item.get('status_consumo'), tipo)
+
+    if tipo in TIPOS_COM_CONCLUSAO_DIRETA:
+        if estado == CONCLUIDO and not ja_concluido:
+            _registrar_conclusao(campos, item, hoje, contar_recontagem)
+        return
+
+    if tipo in TIPOS_SEM_PROGRESSO or total is None or total <= 0:
+        return
+
     progresso = campos.get('progresso_atual')
 
     if estado == CONCLUIDO and not ja_concluido:

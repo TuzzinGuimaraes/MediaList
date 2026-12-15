@@ -71,7 +71,13 @@ export function haQuanto(iso: string, agora: number = Date.now()): string {
 }
 
 /** O Tipo na coluna e nas subseções do "Todos". */
-export const NOMES_TIPO_DA_LISTA: Record<TipoDaLista, string> = { todos: 'Todos', anime: 'Anime', manga: 'Mangá', jogo: 'Jogos' };
+export const NOMES_TIPO_DA_LISTA: Record<TipoDaLista, string> = {
+  todos: 'Todos',
+  anime: 'Anime',
+  manga: 'Mangá',
+  jogo: 'Jogos',
+  filme: 'Filmes',
+};
 
 /** Nome da Ordem no seletor; o padrão e as horas dizem o que valem para o Tipo escolhido. */
 export function nomeDaOrdem(ordem: OrdemLista, tipo: TipoDaLista): string {

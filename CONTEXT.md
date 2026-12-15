@@ -11,7 +11,7 @@ são texto de apresentação, não sinônimos (ver **Rótulo de estado**).
 
 ## Mídia
 
-Uma obra do catálogo: um anime, um mangá ou um jogo. É a entidade que os usuários
+Uma obra do catálogo: um anime, um mangá, um jogo ou um filme. É a entidade que os usuários
 acompanham, avaliam e colocam nas suas listas.
 
 Toda Mídia tem exatamente um **Tipo de mídia** e existe uma única vez no catálogo,
@@ -25,17 +25,18 @@ Mídia, mas vem da Importação, não dos Usuários.
 ### Título
 
 Um anime ou mangá tem até três títulos, todos da fonte: o **inglês**, o **romanizado** (romaji)
-e o **original** (japonês). Onde quer que a Mídia apareça, o **título exibido** é o inglês; sem
-ele, o romanizado; sem os dois, o original. O Detalhe mostra os outros títulos abaixo do principal, e a
-busca procura nos três. Um jogo tem um título só. Não existe título em português.
+e o **original** (japonês). Um filme tem até dois títulos: o **inglês** e o **original**. Onde quer
+que a Mídia apareça, o **título exibido** é o inglês; sem ele, o romanizado; sem os dois, o original.
+O Detalhe mostra os outros títulos abaixo do principal, e a busca procura nos três. Um jogo tem um
+título só. Não existe título em português.
 
 ## Tipo de mídia
 
-Uma das três naturezas de obra que o sistema conhece: `anime`, `manga`, `jogo`.
+Uma das quatro naturezas de obra que o sistema conhece: `anime`, `manga`, `jogo`, `filme`.
 
 O Tipo determina quais atributos específicos a Mídia tem (episódios para anime, capítulos
-e demografia para mangá, plataformas para jogo), quais **Gêneros** se aplicam a ela, e
-quais **Rótulos de estado** são válidos na lista de um usuário.
+e demografia para mangá, plataformas para jogo, duração e diretor para filme), quais **Gêneros**
+se aplicam a ela, e quais **Rótulos de estado** são válidos na lista de um usuário.
 
 O Tipo é imutável: uma Mídia não muda de tipo. A adaptação de um mangá em anime são duas
 Mídias distintas, não uma que mudou.
@@ -110,10 +111,16 @@ inteiras todo dia (sem os adultos), para o Catálogo ter todos os animes anuncia
 populares. Uma Temporada que falha não impede as outras nem mexe no cursor. Temporadas passadas
 não são completadas.
 
+No TMDB (**filmes**), a Importação também usa duas passadas com cursor (ADR-0016), porque o
+`/discover/movie` trava em 500 páginas: **Atualização dos populares** em rodízio de páginas por
+popularidade e **Crescimento** ordenado por popularidade a partir do Daily ID Export diário do TMDB
+(`movie_ids_*.json.gz`), pulando obras adultas, vídeos não-filme, sem pôster ou sem data de
+lançamento. Cada filme é hidratado com detalhes, diretor, ID externo (`imdb_id`), coleção e trailer.
+
 ## Integração
 
-A conta pública do Usuário numa plataforma externa (AniList, MyAnimeList, Steam), conectada
-pelo nome de usuário ou pela URL do perfil, sem senha nem OAuth (ADR-0015). Importar por uma
+A conta pública do Usuário numa plataforma externa (AniList, MyAnimeList, Steam) ou o arquivo oficial
+exportado dela (XML do MyAnimeList, `.zip` do Letterboxd), sem senha nem OAuth (ADR-0015, ADR-0016). Importar por uma
 Integração traz os itens da lista dele na plataforma para a **Lista pessoal**: primeiro uma
 **prévia** (novos, atualizados e "Não encontrados"), que só grava ao confirmar. Confirmar é
 tudo ou nada: falhou no meio, nenhum Item muda e a prévia continua valendo. Uma importação lê
@@ -126,9 +133,17 @@ plataforma leva ao total um Item que já tinha conclusão: vira Concluído sem s
 (a maior) e `na_fila` → `jogando`; Zerado e Platinado nunca vêm da plataforma.
 
 Obra da lista que falta no Catálogo entra por **Importação** sob demanda, da mesma fonte do
-Catálogo (AniList para anime e mangá, RAWG para jogo). O que não casa com segurança fica em
+Catálogo (AniList para anime e mangá, RAWG para jogo, TMDB para filme). O que não casa com segurança fica em
 **Não encontrados** (título e link), sem palpite; `idMal` que o AniList dá para mais de uma
-obra também. O link só sai se for `https://` da própria plataforma (AniList, MyAnimeList, Steam, RAWG).
+obra também. O link só sai se for `https://` da própria plataforma (AniList, MyAnimeList, Steam, RAWG, Letterboxd, TMDB).
+
+No **Letterboxd**, a importação usa o `.zip` oficial exportado pelo Usuário (`watched.csv`,
+`watchlist.csv`, `ratings.csv` e `diary.csv`; curtidas e resenhas ficam de fora), com notas
+multiplicadas por 2 (0,5–5 → 1–10), sem regressão de `assistido` para `planejado`, preenchendo data
+de conclusão vazia e mantendo o maior valor de Recontagem do diário. O casamento procura primeiro no
+Catálogo local, depois no TMDB (ano exato único, ou ±1 ano somente com título normalizado idêntico e
+candidato único) e por fim no Vínculo global (`boxd.it`); o que excede o orçamento de buscas externas
+fica pendente para reenvio após confirmar.
 
 Da Steam vêm os jogos já abertos (`playtime_forever` > 0), com as horas arredondadas e no mínimo 1,
 gravadas no `progresso_atual` como em todo jogo. Ela não tem prévia: **sincroniza** todo dia e por "Sincronizar agora"; jogo
@@ -166,7 +181,7 @@ item do Resultado e baixa o total.
 ## Recorte de catálogo
 
 O agrupamento de Tipos de mídia que o usuário está visualizando no momento: `animanga`
-(animes e mangás juntos) ou `jogos`.
+(animes e mangás juntos), `jogos` ou `filmes`.
 
 **É estado de interface, não de domínio.** Não existe no backend, não é persistido na conta
 do usuário e não altera o que está armazenado — apenas filtra o que a tela mostra. Duas
@@ -175,7 +190,7 @@ pessoas com Recortes diferentes veem o mesmo Catálogo.
 > Não confundir com **sessão**, que neste projeto significa a sessão autenticada (login,
 > token, logout). O Recorte de catálogo não tem relação com autenticação.
 
-Na interface aparece só como o valor ("Anime & Mangá", "Jogos"); a palavra Recorte não vai
+Na interface aparece só como o valor ("Anime & Mangá", "Jogos", "Filmes"); a palavra Recorte não vai
 para a tela, e o leitor de tela diz "Catálogo".
 
 ---
@@ -266,14 +281,14 @@ como **Situação**, para não colidir.
 O nome que um **Estado de consumo** recebe para um **Tipo de mídia** específico. O estado é
 o mesmo; a palavra muda com o tipo da obra.
 
-| Estado de consumo | anime | manga | jogo |
-|---|---|---|---|
-| Planejado | `planejado` | `planejado` | `na_fila` |
-| Em progresso | `assistindo` | `lendo` | `jogando` |
-| Pausado | `pausado` | `pausado` | `pausado` |
-| Abandonado | `abandonado` | `abandonado` | `abandonado` |
-| Concluído | `completo` | `lido` | `zerado` |
-| Platinado | — | — | `platinado` |
+| Estado de consumo | anime | manga | jogo | filme |
+|---|---|---|---|---|
+| Planejado | `planejado` | `planejado` | `na_fila` | `planejado` |
+| Em progresso | `assistindo` | `lendo` | `jogando` | `assistindo` |
+| Pausado | `pausado` | `pausado` | `pausado` | `pausado` |
+| Abandonado | `abandonado` | `abandonado` | `abandonado` | `abandonado` |
+| Concluído | `completo` | `lido` | `zerado` | `assistido` |
+| Platinado | — | — | `platinado` | — |
 
 Um Rótulo só é válido para o Tipo da Mídia do Item: um anime nunca está `platinado` nem
 `jogando`.
@@ -287,10 +302,11 @@ e não termos do domínio.
 Quanto da Mídia o Usuário já consumiu, em unidades do Tipo: episódios para anime, capítulos
 para mangá.
 
-**Jogos não têm Progresso mensurável** — não existe uma contagem total contra a qual medir,
-então um Item de jogo tem Estado de consumo mas não fração completada. Um Item de jogo
+**Jogos e filmes não têm Progresso mensurável** — não existe uma contagem total contra a qual medir,
+então um Item de jogo ou de filme tem Estado de consumo mas não fração completada. Um Item de jogo
 aceita o número de horas jogadas, mas **horas não medem Progresso**: nenhuma quantidade
-delas leva o Item a Concluído.
+delas leva o Item a Concluído. Filmes não têm campo de progresso nem horas no Item; nas Estatísticas
+do Perfil, exibem **Horas assistidas** calculadas pela duração dos filmes concluídos e suas recontagens.
 
 O Progresso nunca excede o total da Mídia. Quando o total é conhecido, **Concluído ⇔
 Progresso = total** (ADR-0009): atingir o total leva o Item a **Concluído**, baixar dele
@@ -314,7 +330,7 @@ também conta como em dia). Sem Episódios lançados conhecidos, não há Atraso
 Quantas vezes o Usuário reconsumiu uma Mídia depois de concluí-la pela primeira vez —
 reassistir um anime, reler um mangá, rejogar um jogo.
 
-Na interface aparece pelo Tipo: "Reassistido N×" (anime), "Relido N×" (mangá) e
+Na interface aparece pelo Tipo: "Reassistido N×" (anime e filme), "Relido N×" (mangá) e
 "Rejogado N×" (jogo).
 
 **O sistema conta recontagens, não guarda o histórico delas.** Um Item de lista tem um único
@@ -371,12 +387,12 @@ nota aparece com o seu rótulo, sem se misturarem.
 ## Nota da fonte
 
 A nota que a fonte externa dá à Mídia: a do AniList para animes e mangás, a da RAWG para
-jogos. Chega pela **Importação**, que é a única que a grava, e cada reimportação a atualiza.
+jogos e a do TMDB para filmes. Chega pela **Importação**, que é a única que a grava, e cada reimportação a atualiza.
 A origem é a fonte de onde a Mídia foi importada.
 
 Não é **Nota média** (não vem de Avaliações do MediaList e não entra na conta delas) nem
 **Nota pessoal** (não pertence a nenhum Usuário). Aparece com o nome da fonte ("Nota
-AniList", "Nota RAWG"), separada da Nota média. Uma Mídia sem Nota média mostra só a Nota da
+AniList", "Nota RAWG", "Nota TMDB"), separada da Nota média. Uma Mídia sem Nota média mostra só a Nota da
 fonte; sem nenhuma das duas, não mostra nota alguma.
 
 ## Popularidade

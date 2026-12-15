@@ -71,8 +71,8 @@ def test_get_midias_repassa_filtros_ao_catalogo(client, catalogo):
     filtros = {
         'busca': 'zelda', 'genero': 'Aventura', 'status': 'lancado', 'autor': None, 'estudio': None,
         'demografia': None, 'plataforma': 'Switch', 'desenvolvedor': 'Nintendo', 'modo_jogo': 'single',
-        'artista': None, 'ano_min': 2000, 'ano_max': 2010, 'temporada_estacao': None, 'temporada_ano': None,
-        'ordem': 'titulo',
+        'artista': None, 'diretor': None, 'ano_min': 2000, 'ano_max': 2010, 'temporada_estacao': None,
+        'temporada_ano': None, 'ordem': 'titulo',
     }
     assert falso.chamadas == [('buscar', 'jogo', 1, 15, filtros), ('contar', 'jogo', filtros)]
 
@@ -94,7 +94,7 @@ def test_get_midias_sem_ordem_deixa_a_ordem_padrao_ao_catalogo(client, catalogo)
     assert falso.chamadas[0][4]['ordem'] is None
 
 
-@pytest.mark.parametrize('consulta, campo', [('tipo=filme', 'tipo'), ('ordem=aleatoria', 'ordem')])
+@pytest.mark.parametrize('consulta, campo', [('tipo=desconhecido', 'tipo'), ('ordem=aleatoria', 'ordem')])
 def test_get_midias_com_tipo_ou_ordem_desconhecidos_responde_400(client, catalogo, consulta, campo):
     falso = catalogo()
 

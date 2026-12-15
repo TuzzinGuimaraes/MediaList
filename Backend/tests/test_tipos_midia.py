@@ -22,9 +22,9 @@ def test_outras_colunas_passam_como_vieram():
     assert valor_de_coluna('autor', 'Urasawa, Naoki') == 'Urasawa, Naoki'
 
 
-def test_so_jogo_nao_tem_total_de_progresso():
+def test_jogo_e_filme_nao_tem_total_de_progresso():
     assert {nome: tipo.coluna_total for nome, tipo in TIPOS.items()} == {
-        'anime': 'numero_episodios', 'manga': 'numero_capitulos', 'jogo': None,
+        'anime': 'numero_episodios', 'manga': 'numero_capitulos', 'jogo': None, 'filme': None,
     }
 
 

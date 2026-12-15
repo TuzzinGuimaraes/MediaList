@@ -1,4 +1,12 @@
-import { contagemDeEpisodios, notaDeRanking, notasDaMidia, outrosTitulos, tituloDaMidia } from './midia';
+import {
+  contagemDeEpisodios,
+  formatarDuracao,
+  nomeDoIdioma,
+  notaDeRanking,
+  notasDaMidia,
+  outrosTitulos,
+  tituloDaMidia,
+} from './midia';
 
 describe('contagemDeEpisodios', () => {
   it.each([
@@ -92,5 +100,28 @@ describe('outrosTitulos', () => {
     expect(outrosTitulos(midia('Hollow Knight', 'Hollow Knight', 'Hollow Knight'))).toEqual([]);
     expect(outrosTitulos(midia('Steins;Gate', 'Steins;Gate', 'STEINS;GATE'))).toEqual(['STEINS;GATE']);
     expect(outrosTitulos(midia('', 'Hollow Knight', ''))).toEqual([]);
+  });
+});
+
+describe('formatarDuracao e nomeDoIdioma', () => {
+  it('formata minutos em horas e minutos', () => {
+    expect(formatarDuracao(135)).toBe('2 h 15 min');
+    expect(formatarDuracao(120)).toBe('2 h');
+    expect(formatarDuracao(45)).toBe('45 min');
+    expect(formatarDuracao(0)).toBeNull();
+    expect(formatarDuracao(null)).toBeNull();
+  });
+
+  it('converte código ISO de idioma para português ou fallback', () => {
+    expect(nomeDoIdioma('fr')).toBe('Francês');
+    expect(nomeDoIdioma('en')).toBe('Inglês');
+    expect(nomeDoIdioma('')).toBeNull();
+    expect(nomeDoIdioma(null)).toBeNull();
+  });
+
+  it('filme traz a nota do TMDB', () => {
+    expect(notasDaMidia({ nota_media: null, nota_fonte: 8.2, origem_nota: 'TMDB' })).toEqual([
+      { rotulo: 'Nota TMDB', curto: 'TMDB', valor: '8.2' },
+    ]);
   });
 });
