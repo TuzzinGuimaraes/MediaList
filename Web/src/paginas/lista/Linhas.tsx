@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 
 import { estadoDe, NOMES_ESTADO, type TipoMidia } from '@dominio/estadoConsumo';
 import { crescente, type OrdemLista } from '@dominio/filtrosLista';
-import { proporcaoDoFio, temProgresso } from '@dominio/itemLista';
+import { proporcaoDoFio, temHoras, temProgresso } from '@dominio/itemLista';
 import { tituloDaMidia } from '@dominio/midia';
 
 import { FOCO } from '../../componentes/estilos';
@@ -157,7 +157,7 @@ function Linha({ item, indice, formato, mudarStatus }: PropsLinha) {
         <Nota nota={item.nota_usuario} tamanho={compacta ? 14 : 13} />
       </span>
       <span role="cell" className="justify-self-end">
-        <Consumo item={item} tamanho={compacta ? (temProgresso(item.tipo) ? 14 : 17) : 13} />
+        <Consumo item={item} tamanho={compacta ? (temHoras(item.tipo) ? 17 : 14) : 13} />
       </span>
       <span role="cell" className="min-w-0 justify-self-center md:justify-self-stretch">
         <StatusDaLinha item={item} mudar={mudarStatus} />

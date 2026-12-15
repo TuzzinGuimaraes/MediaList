@@ -195,7 +195,10 @@ export function doTipo<T extends { tipo: TipoMidia }>(itens: readonly T[], tipo:
 
 /** Quantos Itens há de cada Tipo e no total (as contagens do seletor de Tipo). */
 export function contagemPorTipo(itens: readonly { tipo: TipoMidia }[]): Record<TipoDaLista, number> {
-  const contagem: Record<TipoDaLista, number> = { todos: itens.length, anime: 0, manga: 0, jogo: 0 };
+  const contagem = Object.fromEntries([
+    ['todos', itens.length],
+    ...TIPOS.map((t) => [t, 0] as const),
+  ]) as Record<TipoDaLista, number>;
   for (const i of itens) contagem[i.tipo] += 1;
   return contagem;
 }

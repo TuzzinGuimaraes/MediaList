@@ -5,7 +5,7 @@
 import { Link } from '@tanstack/react-router';
 
 import { estadoDe, NOMES_ESTADO } from '@dominio/estadoConsumo';
-import { proporcaoDoFio, temProgresso } from '@dominio/itemLista';
+import { modoDoProgresso, proporcaoDoFio, temProgresso } from '@dominio/itemLista';
 import { tituloDaMidia } from '@dominio/midia';
 
 import { FOCO } from '../../componentes/estilos';
@@ -32,7 +32,14 @@ function rotuloDoCard(item: ItemLista, consumo: string | null, platinado: boolea
   if (platinado) partes.push('platinado');
   if (item.nota_usuario != null) partes.push(`nota ${formatarNumero(item.nota_usuario)}`);
   if (item.favorito) partes.push('favorito');
-  if (consumo) partes.push(item.tipo === 'jogo' ? `${consumo} jogadas` : `${consumo} ${UNIDADE[item.tipo]}`);
+  if (consumo) {
+    const modo = modoDoProgresso(item.tipo);
+    if (modo === 'horas') partes.push(`${consumo} jogadas`);
+    else if (modo === 'unidades') {
+      const unidade = UNIDADE[item.tipo];
+      partes.push(unidade ? `${consumo} ${unidade}` : consumo);
+    }
+  }
   return partes.join(', ');
 }
 
