@@ -110,7 +110,7 @@ def upgrade() -> None:
 
         CREATE TABLE filmes (
             id_midia uuid PRIMARY KEY REFERENCES midias (id_midia) ON DELETE CASCADE,
-            status_filme text NOT NULL
+            status_filme text NOT NULL DEFAULT 'lancado'
                 CONSTRAINT ck_filmes_status_filme CHECK (status_filme IN (
                     'lancado', 'em_producao', 'anunciado', 'cancelado'
                 )),

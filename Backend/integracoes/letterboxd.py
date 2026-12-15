@@ -24,14 +24,12 @@ import logging
 import re
 import time
 import zipfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
 import banco
-from importacao.importar_filmes import _token as token_tmdb
-from importacao.importar_filmes import buscar_detalhe_filme, buscar_filmes_tmdb
+from importacao.importar_filmes import buscar_detalhe_filme, buscar_filmes_tmdb, token_tmdb
 from importacao.importar_jogos import titulo_normalizado
-from importacao.utils import RateLimiter
+from importacao.utils import RateLimiter, executar_em_paralelo, ocultar_segredos
 from integracoes import prazo
 from integracoes.mapeamento import nota_letterboxd
 from integracoes.plataforma import (
@@ -163,40 +161,56 @@ def _uri_para_id_e_link(uri: str | None, nome: str, ano: int | None) -> tuple[st
 
 
 def extrair_filmes_do_zip(conteudo: bytes) -> list[_FilmeExportado]:
-    """Mescla `watched.csv`, `watchlist.csv`, `ratings.csv` e `diary.csv` num registro por filme."""
-    csvs = _ler_csvs_do_zip(conteudo)
-    por_chave: dict[tuple[str, int | None], _FilmeExportado] = {}
+    """Mescla `watched.csv`, `watchlist.csv`, `ratings.csv` e `diary.csv` num registro por filme.
 
-    def obter(nome: str, ano: int | None, uri: str | None, *, uri_e_do_filme: bool) -> _FilmeExportado | None:
+    Chave primária: `origem_id` da URI do filme (`boxd:`/`film:`), preservando filmes distintos
+    com mesmo título e ano; `diary.csv` (cujo URI aponta para a entrada do diário) casa por
+    `(titulo_normalizado, ano)` somente quando único.
+    """
+    csvs = _ler_csvs_do_zip(conteudo)
+    por_id: dict[str, _FilmeExportado] = {}
+    por_titulo_ano: dict[tuple[str, int | None], list[str]] = {}
+
+    def registrar_filme(nome: str, ano: int | None, uri: str | None) -> _FilmeExportado | None:
         nome_limpo = (nome or '').strip()
-        if not nome_limpo:
+        norm = titulo_normalizado(nome_limpo)
+        if not norm:
             return None
-        chave = (titulo_normalizado(nome_limpo), ano)
-        if not chave[0]:
-            return None
-        existente = por_chave.get(chave)
+        origem_id, link = _uri_para_id_e_link(uri, nome_limpo, ano)
+        existente = por_id.get(origem_id)
         if existente is None:
-            origem_id, link = _uri_para_id_e_link(uri if uri_e_do_filme else None, nome_limpo, ano)
-            if not uri_e_do_filme and uri:
-                link_diario = link_seguro(uri.strip())
-                if link_diario:
-                    link = link_diario
             existente = _FilmeExportado(nome=nome_limpo, ano=ano, origem_id=origem_id, link=link)
-            por_chave[chave] = existente
-        elif uri_e_do_filme and not existente.origem_id.startswith(('boxd:', 'film:')):
-            origem_id, link = _uri_para_id_e_link(uri, nome_limpo, ano)
-            existente.origem_id = origem_id
-            if link:
-                existente.link = link
+            por_id[origem_id] = existente
+            por_titulo_ano.setdefault((norm, ano), []).append(origem_id)
+        return existente
+
+    def obter_para_diario(nome: str, ano: int | None, uri: str | None) -> _FilmeExportado | None:
+        nome_limpo = (nome or '').strip()
+        norm = titulo_normalizado(nome_limpo)
+        if not norm:
+            return None
+        candidatos = por_titulo_ano.get((norm, ano)) or []
+        if len(candidatos) == 1:
+            return por_id[candidatos[0]]
+        if len(candidatos) > 1:
+            # Dois filmes diferentes com mesmo título e ano: não adivinhar a qual entrada o diário pertence.
+            return None
+        origem_id, _ = _uri_para_id_e_link(None, nome_limpo, ano)
+        existente = por_id.get(origem_id)
+        if existente is None:
+            link = link_seguro((uri or '').strip())
+            existente = _FilmeExportado(nome=nome_limpo, ano=ano, origem_id=origem_id, link=link)
+            por_id[origem_id] = existente
+            por_titulo_ano.setdefault((norm, ano), []).append(origem_id)
         return existente
 
     for linha in csvs.get('watched.csv', []):
-        reg = obter(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'), uri_e_do_filme=True)
+        reg = registrar_filme(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'))
         if reg:
             reg.assistido = True
 
     for linha in csvs.get('ratings.csv', []):
-        reg = obter(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'), uri_e_do_filme=True)
+        reg = registrar_filme(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'))
         if reg:
             reg.assistido = True
             nota = nota_letterboxd(linha.get('Rating'))
@@ -204,12 +218,12 @@ def extrair_filmes_do_zip(conteudo: bytes) -> list[_FilmeExportado]:
                 reg.nota = nota
 
     for linha in csvs.get('watchlist.csv', []):
-        reg = obter(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'), uri_e_do_filme=True)
+        reg = registrar_filme(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'))
         if reg:
             reg.watchlist = True
 
     for linha in csvs.get('diary.csv', []):
-        reg = obter(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'), uri_e_do_filme=False)
+        reg = obter_para_diario(linha.get('Name', ''), _ano(linha.get('Year')), linha.get('Letterboxd URI'))
         if not reg:
             continue
         reg.assistido = True
@@ -224,7 +238,7 @@ def extrair_filmes_do_zip(conteudo: bytes) -> list[_FilmeExportado]:
             if nota is not None:
                 reg.nota = nota
 
-    filmes = list(por_chave.values())
+    filmes = list(por_id.values())
     conferir_tamanho(len(filmes))
     return filmes
 
@@ -274,12 +288,10 @@ def _ano_tmdb(item: dict) -> int | None:
     return _ano(str(item.get('release_date') or '')[:4])
 
 
-def escolher_candidato_tmdb(nome: str, ano: int | None, resultados: list[dict]) -> int | None:
-    """Devolve `tmdb_id` somente quando há match inequívoco (ano exato único, ou ±1 ano único)."""
+def _classificar_candidatos_tmdb(nome: str, ano: int | None, resultados: list[dict]) -> tuple[list[int], list[int]]:
     alvo = titulo_normalizado(nome)
     if not alvo or ano is None:
-        return None
-
+        return [], []
     exatos: list[int] = []
     vizinhos: list[int] = []
     vistos: set[int] = set()
@@ -298,7 +310,12 @@ def escolher_candidato_tmdb(nome: str, ano: int | None, resultados: list[dict]) 
             exatos.append(mid)
         elif ano_r is not None and abs(ano_r - ano) == 1:
             vizinhos.append(mid)
+    return exatos, vizinhos
 
+
+def escolher_candidato_tmdb(nome: str, ano: int | None, resultados: list[dict]) -> int | None:
+    """Devolve `tmdb_id` somente quando há match inequívoco (ano exato único, ou ±1 ano único)."""
+    exatos, vizinhos = _classificar_candidatos_tmdb(nome, ano, resultados)
     if len(exatos) == 1:
         return exatos[0]
     if len(exatos) > 1:
@@ -318,9 +335,13 @@ def _buscar_no_tmdb(
     if reg.ano is None:
         return None
     resultados = buscar_busca(reg.nome, reg.ano, limiter=limiter)
-    tmdb_id = escolher_candidato_tmdb(reg.nome, reg.ano, resultados)
+    exatos, vizinhos = _classificar_candidatos_tmdb(reg.nome, reg.ano, resultados)
+    if len(exatos) > 1:
+        # Ambíguo no ano exato: não tentar fallback ±1 ano nem palpitar.
+        return None
+    tmdb_id = exatos[0] if len(exatos) == 1 else (vizinhos[0] if len(vizinhos) == 1 else None)
     if tmdb_id is None:
-        # Fallback controlado ±1 ano (diferença festival vs estreia comercial).
+        # Fallback controlado ±1 ano (só quando não houve nenhum candidato no ano exato).
         resultados_amplos = buscar_busca(reg.nome, None, limiter=limiter)
         tmdb_id = escolher_candidato_tmdb(reg.nome, reg.ano, resultados_amplos)
     if tmdb_id is None:
@@ -378,27 +399,23 @@ def casar_do_zip(
     pendentes = 0
     idx = 0
     lote_tam = WORKERS_TMDB * 2
-    with ThreadPoolExecutor(max_workers=WORKERS_TMDB) as pool:
-        while idx < len(faltantes):
-            if time.monotonic() >= fim_orcamento:
-                pendentes = len(faltantes) - idx
-                break
-            lote = faltantes[idx : idx + lote_tam]
-            idx += len(lote)
-            futuros = {
-                pool.submit(
-                    _buscar_no_tmdb, reg, limiter=limiter, buscar_busca=buscar_busca, buscar_detalhe=buscar_detalhe,
-                ): reg
-                for reg in lote
-            }
-            for fut in as_completed(futuros):
-                reg = futuros[fut]
-                try:
-                    ref = fut.result()
-                except Exception as exc:
-                    logger.warning('Falha ao buscar "%s" (%s) no TMDB: %s', reg.nome, reg.ano, exc)
-                    ref = None
-                itens.append(_para_item(reg, ref))
+    while idx < len(faltantes):
+        if time.monotonic() >= fim_orcamento:
+            pendentes = len(faltantes) - idx
+            break
+        lote = faltantes[idx : idx + lote_tam]
+        idx += len(lote)
+        for reg, ref, exc in executar_em_paralelo(
+            lote,
+            lambda r: _buscar_no_tmdb(r, limiter=limiter, buscar_busca=buscar_busca, buscar_detalhe=buscar_detalhe),
+            WORKERS_TMDB,
+        ):
+            if exc is not None:
+                logger.warning(
+                    'Falha ao buscar "%s" (%s) no TMDB: %s', reg.nome, reg.ano, ocultar_segredos(str(exc)),
+                )
+                ref = None
+            itens.append(_para_item(reg, ref))
 
     return itens, pendentes
 

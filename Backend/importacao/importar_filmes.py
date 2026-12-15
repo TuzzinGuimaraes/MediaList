@@ -81,7 +81,8 @@ _YOUTUBE_KEY = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 _TMDB_THREAD_LOCAL = local()
 
 
-def _token() -> str:
+def token_tmdb() -> str:
+    """Token Bearer v4 do TMDB configurado no ambiente ou no config."""
     return (os.getenv('TMDB_ACCESS_TOKEN') or TMDB_ACCESS_TOKEN or '').strip()
 
 
@@ -94,7 +95,7 @@ def _exports_url() -> str:
 
 
 def _headers(token: str | None = None) -> dict[str, str]:
-    chave = token if token is not None else _token()
+    chave = token if token is not None else token_tmdb()
     return {'Authorization': f'Bearer {chave}', 'Accept': 'application/json'}
 
 
@@ -385,7 +386,7 @@ def importar_filmes(
 ) -> ImportStats:
     """Importa filmes do TMDB em duas passadas: crescimento (Daily ID Export) e populares (discover)."""
     stats = ImportStats(tipo_midia='filme', origem='TMDB')
-    if not _token():
+    if not token_tmdb():
         logger.warning('TMDB_ACCESS_TOKEN ausente: pulando importação de filmes.')
         stats.pulado = 'TMDB_ACCESS_TOKEN ausente'
         return stats
@@ -429,7 +430,7 @@ def importar_filmes(
 
     # Passada 2: atualização rotativa das páginas 1–100 de populares no discover.
     if paginas_atualizacao > 0:
-        atual = 1 if do_inicio else cursor.ler_anilist('filme')['atualizacao_pagina']
+        atual = 1 if do_inicio else cursor.ler_atualizacao('filme')
         if do_inicio:
             cursor.gravar_atualizacao('filme', 1)
 

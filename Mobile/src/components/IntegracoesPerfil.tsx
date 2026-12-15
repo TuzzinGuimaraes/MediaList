@@ -291,7 +291,7 @@ function Plataforma({ integracao }: { integracao: Integracao }) {
       </Text>
       {somenteArquivo ? (
         <Text className="text-corpo text-texto-suave">
-          A importação pelo arquivo .zip do Letterboxd está disponível pelo navegador (Web).
+          {`A importação por arquivo do ${integracao.rotulo} está disponível pelo navegador (Web).`}
         </Text>
       ) : !integracao.disponivel ? (
         <Text className="text-corpo text-texto-suave">{textos.indisponivel}</Text>

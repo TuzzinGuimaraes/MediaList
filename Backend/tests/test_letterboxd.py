@@ -235,3 +235,49 @@ def test_rota_letterboxd_arquivo_devolve_previa_e_recusa_invalido(client, auth_h
     # Sem arquivo -> 400
     vazio = client.post('/api/integracoes/letterboxd/arquivo', headers=auth_headers)
     assert vazio.status_code == 400
+
+    # Conectar ou previa direta em plataforma só-arquivo -> 400 claro (não 404 "Conecte antes")
+    direto = client.post('/api/integracoes/letterboxd/previa', headers=auth_headers)
+    assert direto.status_code == 400
+
+
+def test_aplicar_filme_nao_grava_data_nem_recontagem_em_item_abandonado():
+    hoje = date(2026, 12, 15)
+    visto = ItemDeOrigem(
+        origem_id='boxd:1', tipo='filme', titulo='La Haine', link='https://boxd.it/1',
+        status=CONCLUIDO, nota=9.0, data_conclusao='2025-06-19', recontagem=2,
+    )
+    abandonado = {
+        'status_consumo': 'abandonado', 'progresso_atual': 0, 'nota_usuario': 4.0,
+        'data_inicio': None, 'data_conclusao': None, 'total_rewatches': 0,
+    }
+    assert aplicar.aplicar(abandonado, visto, total=None, hoje=hoje) is None
+
+
+def test_extrair_preserva_filmes_distintos_com_mesmo_titulo_e_ano_por_uri():
+    conteudo = _zip_de({
+        'watched.csv': (
+            'Date,Name,Year,Letterboxd URI\n'
+            '2025-01-01,Same Name,2020,https://boxd.it/uriA\n'
+            '2025-01-02,Same Name,2020,https://boxd.it/uriB\n'
+        ),
+    })
+    ids = {f.origem_id for f in letterboxd.extrair_filmes_do_zip(conteudo)}
+    assert ids == {'boxd:uriA', 'boxd:uriB'}
+
+
+def test_busca_tmdb_nao_faz_fallback_vizinho_quando_ano_exato_e_ambiguo():
+    chamadas: list[int | None] = []
+
+    def busca(nome, ano=None, limiter=None):
+        chamadas.append(ano)
+        return [
+            {'id': 1, 'title': 'Duplicate', 'original_title': 'Duplicate', 'release_date': '2020-01-01'},
+            {'id': 2, 'title': 'Duplicate', 'original_title': 'Duplicate', 'release_date': '2020-09-01'},
+        ]
+
+    reg = letterboxd._FilmeExportado(nome='Duplicate', ano=2020, origem_id='boxd:dup', link='https://boxd.it/dup')
+    res = letterboxd._buscar_no_tmdb(reg, limiter=letterboxd.RateLimiter(0), buscar_busca=busca)
+
+    assert res is None
+    assert chamadas == [2020]  # nunca chamou sem ano (fallback ±1)

@@ -13,7 +13,6 @@ import {
   PEDIDO_DE_CONTA,
   resumoDaImportacao,
   SINCRONIZA_SEM_PREVIA,
-  SOMENTE_ARQUIVO,
   temOQueConfirmar,
   textoDePendentes,
   textoDePendentesArquivo,
@@ -323,8 +322,12 @@ const ARQUIVO_LETTERBOXD: ConfigArquivo = {
   comDivisor: false,
 };
 
+const CONFIG_SOMENTE_ARQUIVO: Partial<Record<NomePlataforma, ConfigArquivo>> = {
+  letterboxd: ARQUIVO_LETTERBOXD,
+};
+
 /** Upload de arquivo exportado com prévia, confirmação e Não encontrados (MAL XML e Letterboxd ZIP). */
-function EnvioDeArquivo({ config }: { config: ConfigArquivo }) {
+function EnvioDeArquivo({ config, ultimoResultado }: { config: ConfigArquivo; ultimoResultado?: Resultado | null }) {
   const api = useApi();
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState<Previa | null>(null);
@@ -385,6 +388,8 @@ function EnvioDeArquivo({ config }: { config: ConfigArquivo }) {
           <p className="text-texto-forte">Importado: {resumoDaImportacao(importado)}</p>
           <NaoEncontrados resultado={importado} plataforma={config.plataforma} />
         </div>
+      ) : !previa && ultimoResultado ? (
+        <NaoEncontrados resultado={ultimoResultado} plataforma={config.plataforma} />
       ) : null}
       {erro ? <Alerta erro={erro} /> : null}
     </div>
@@ -392,14 +397,12 @@ function EnvioDeArquivo({ config }: { config: ConfigArquivo }) {
 }
 
 function Plataforma({ integracao }: { integracao: Integracao }) {
-  const somenteArquivo = SOMENTE_ARQUIVO.has(integracao.plataforma);
+  const configArquivo = CONFIG_SOMENTE_ARQUIVO[integracao.plataforma];
   return (
     <li aria-label={integracao.rotulo} className="flex flex-col gap-3 rounded-lg border border-borda p-4">
       <h3 className="font-bold text-texto-forte">{integracao.rotulo}</h3>
-      {somenteArquivo ? (
-        integracao.plataforma === 'letterboxd' ? (
-          <EnvioDeArquivo config={ARQUIVO_LETTERBOXD} />
-        ) : null
+      {configArquivo ? (
+        <EnvioDeArquivo config={configArquivo} ultimoResultado={integracao.ultimo_resultado} />
       ) : !integracao.disponivel ? (
         <p className="text-[14px] text-texto-suave">Indisponível no momento.</p>
       ) : integracao.conectada ? (

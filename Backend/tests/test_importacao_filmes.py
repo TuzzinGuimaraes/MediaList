@@ -154,7 +154,7 @@ def test_importar_filmes_duas_passadas_pula_invalidos_e_avanca_cursores(monkeypa
         cursor, 'iniciar', lambda tipo, do_inicio=False: 1 if do_inicio else estado_cursor['proxima_pagina'],
     )
     monkeypatch.setattr(cursor, 'gravar', lambda tipo, p: estado_cursor.__setitem__('proxima_pagina', p))
-    monkeypatch.setattr(cursor, 'ler_anilist', lambda tipo: {'atualizacao_pagina': estado_cursor['atualizacao_pagina']})
+    monkeypatch.setattr(cursor, 'ler_atualizacao', lambda tipo: estado_cursor['atualizacao_pagina'])
     monkeypatch.setattr(
         cursor, 'gravar_atualizacao', lambda tipo, p: estado_cursor.__setitem__('atualizacao_pagina', p),
     )
@@ -204,7 +204,7 @@ def test_importar_filmes_nao_avanca_cursor_quando_pagina_falha(monkeypatch):
     monkeypatch.setenv('TMDB_ACCESS_TOKEN', 'token-teste')
 
     estado_cursor = {'atualizacao_pagina': 5}
-    monkeypatch.setattr(cursor, 'ler_anilist', lambda tipo: {'atualizacao_pagina': estado_cursor['atualizacao_pagina']})
+    monkeypatch.setattr(cursor, 'ler_atualizacao', lambda tipo: estado_cursor['atualizacao_pagina'])
     monkeypatch.setattr(
         cursor, 'gravar_atualizacao', lambda tipo, p: estado_cursor.__setitem__('atualizacao_pagina', p),
     )

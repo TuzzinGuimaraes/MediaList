@@ -258,7 +258,7 @@ def _registrar_conclusao(
 
 def _concluido_segue_o_progresso(
     campos: dict[str, Any], tipo: str | None, total: int | None, hoje: date, item: dict[str, Any] | None = None,
-    contar_recontagem: bool = True,
+    contar_recontagem: bool = True, conclusao_automatica: bool = True,
 ) -> None:
     """Concluído ⇔ Progresso = total (ADR 0009), escrito direto em `campos`.
 
@@ -266,6 +266,8 @@ def _concluido_segue_o_progresso(
     - Progresso enviado no total promove a Concluído; abaixo dele, um Item
       concluído volta ao Em progresso do Tipo, e a data de conclusão fica.
     - Sem total conhecido, ou jogo (horas não medem Progresso), nada muda.
+    - `filme` (sem progresso): entrar em Concluído grava `data_conclusao` e Recontagem
+      quando `conclusao_automatica=True` (desligado em integrações para histórico sem data).
 
     `item` é o Item antes da escrita; ausente em `adicionar`.
     """
@@ -274,7 +276,7 @@ def _concluido_segue_o_progresso(
     estado = estado_de(campos.get('status_consumo') or item.get('status_consumo'), tipo)
 
     if tipo in TIPOS_COM_CONCLUSAO_DIRETA:
-        if estado == CONCLUIDO and not ja_concluido:
+        if conclusao_automatica and estado == CONCLUIDO and not ja_concluido:
             _registrar_conclusao(campos, item, hoje, contar_recontagem)
         return
 
@@ -293,7 +295,7 @@ def _concluido_segue_o_progresso(
     else:
         return
 
-    if not ja_concluido:
+    if conclusao_automatica and not ja_concluido:
         _registrar_conclusao(campos, item, hoje, contar_recontagem)
 
 
@@ -305,7 +307,10 @@ class ListaPessoal:
         self._lista = itens
         self._catalogo = catalogo
 
-    def adicionar(self, id_usuario: str, payload: dict[str, Any] | None, *, hoje: date | None = None) -> Resultado:
+    def adicionar(
+        self, id_usuario: str, payload: dict[str, Any] | None, *, hoje: date | None = None,
+        conclusao_automatica: bool = True,
+    ) -> Resultado:
         """Põe uma Mídia na Lista do Usuário. Item já existente é conflito.
 
         `hoje` (padrão `date.today()`) é o limite das datas e o dia da conclusão automática.
@@ -339,7 +344,7 @@ class ListaPessoal:
         if erro:
             return _invalido('progresso_atual', erro)
 
-        _concluido_segue_o_progresso(campos, tipo, total, hoje)
+        _concluido_segue_o_progresso(campos, tipo, total, hoje, conclusao_automatica=conclusao_automatica)
 
         id_lista = self._lista.criar_item(id_usuario, id_midia, campos)
         if id_lista is None:
@@ -349,7 +354,7 @@ class ListaPessoal:
 
     def atualizar(
         self, id_usuario: str, id_lista: str, payload: dict[str, Any] | None, *, contar_recontagem: bool = True,
-        hoje: date | None = None,
+        conclusao_automatica: bool = True, hoje: date | None = None,
     ) -> Resultado:
         """Grava os campos enviados num Item do Usuário, numa escrita só.
 
@@ -382,7 +387,9 @@ class ListaPessoal:
 
         # Sem status no payload, o estado atual do Item é o que vale: atualizar
         # o progresso não é uma decisão sobre o estado de consumo.
-        _concluido_segue_o_progresso(campos, tipo, total, hoje, item, contar_recontagem)
+        _concluido_segue_o_progresso(
+            campos, tipo, total, hoje, item, contar_recontagem, conclusao_automatica=conclusao_automatica,
+        )
 
         if campos:
             self._lista.atualizar_campos(id_lista, campos)

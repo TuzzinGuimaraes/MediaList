@@ -118,12 +118,14 @@ def _filme(item: dict[str, Any] | None, origem: ItemDeOrigem, hoje: date) -> Mud
 
     campos = {}
     estado_atual = estado_de(item.get('status_consumo'), 'filme')
-    concluido_final = estado == CONCLUIDO or estado_atual == CONCLUIDO
     if estado == CONCLUIDO and estado_atual == PLANEJADO:
         campos['status_consumo'] = rotulo_para(CONCLUIDO, 'filme')
-    if origem.data_conclusao and concluido_final and not item.get('data_conclusao'):
+        estado_final = CONCLUIDO
+    else:
+        estado_final = estado_atual
+    if origem.data_conclusao and estado_final == CONCLUIDO and not item.get('data_conclusao'):
         campos['data_conclusao'] = origem.data_conclusao
-    if recontagem and concluido_final and recontagem > (item.get('total_rewatches') or 0):
+    if recontagem and estado_final == CONCLUIDO and recontagem > (item.get('total_rewatches') or 0):
         campos['total_rewatches'] = recontagem
     _nota_se_vazia(campos, item, origem)
     return _resultado(ATUALIZADO, _sem_datas_invalidas(campos, item, hoje))

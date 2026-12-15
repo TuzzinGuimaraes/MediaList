@@ -118,7 +118,7 @@ def previa_integracao(plataforma):
 
 
 @integracoes_bp.before_request
-def _limitar_o_xml():
+def _limitar_upload():
     """O upload de arquivo para de ler no limite (com folga para o envelope multipart)."""
     if request.endpoint == 'integracoes.previa_do_xml_do_mal':
         request.max_content_length = mal.LIMITE_XML + 64 * 1024
@@ -127,10 +127,28 @@ def _limitar_o_xml():
 
 
 @integracoes_bp.errorhandler(RequestEntityTooLarge)
-def _xml_grande_demais(_erro):
+def _arquivo_grande_demais(_erro):
     if request.endpoint == 'integracoes.previa_do_zip_do_letterboxd':
         return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, letterboxd.MENSAGEM_GRANDE)
     return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, mal.MENSAGEM_GRANDE)
+
+
+def _previa_de_arquivo(nome_plataforma: str, limite: int, mensagem_vazio: str, extrair, erro_grande, erro_invalido):
+    arquivo = request.files.get('arquivo')
+    if arquivo is None:
+        return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, mensagem_vazio, {'arquivo': 'Campo obrigatório'})
+    conteudo = arquivo.stream.read(limite + 1)
+
+    def acao():
+        try:
+            itens, pendentes = extrair(conteudo)
+        except erro_grande as erro:
+            return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, str(erro))
+        except erro_invalido as erro:
+            return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, str(erro))
+        return servico.previa_de_itens(get_jwt_identity(), nome_plataforma, itens, pendentes=pendentes)
+
+    return _executar(acao)
 
 
 @integracoes_bp.route('/mal/xml', methods=['POST'])
@@ -142,21 +160,14 @@ def _xml_grande_demais(_erro):
 )
 def previa_do_xml_do_mal(form: ArquivoXml):
     """Prévia a partir do XML exportado do MyAnimeList (só web). Não precisa conectar nem da chave do MAL."""
-    arquivo = request.files.get('arquivo')
-    if arquivo is None:
-        return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, mal.MENSAGEM_ARQUIVO, {'arquivo': 'Campo obrigatório'})
-    conteudo = arquivo.stream.read(mal.LIMITE_XML + 1)
-
-    def acao():
-        try:
-            itens = servico.plataforma('mal').itens_do_xml(conteudo)
-        except mal.ArquivoGrandeDemais as erro:
-            return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, str(erro))
-        except mal.ArquivoInvalido as erro:
-            return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, str(erro))
-        return servico.previa_de_itens(get_jwt_identity(), 'mal', itens)
-
-    return _executar(acao)
+    return _previa_de_arquivo(
+        'mal',
+        mal.LIMITE_XML,
+        mal.MENSAGEM_ARQUIVO,
+        lambda conteudo: (servico.plataforma('mal').itens_do_xml(conteudo), 0),
+        mal.ArquivoGrandeDemais,
+        mal.ArquivoInvalido,
+    )
 
 
 @integracoes_bp.route('/letterboxd/arquivo', methods=['POST'])
@@ -169,23 +180,14 @@ def previa_do_xml_do_mal(form: ArquivoXml):
 )
 def previa_do_zip_do_letterboxd(form: ArquivoLetterboxd):
     """Prévia a partir do `.zip` oficial exportado do Letterboxd (só web). Não exige conta conectada."""
-    arquivo = request.files.get('arquivo')
-    if arquivo is None:
-        return resposta_erro(
-            400, CodigoErro.DADOS_INVALIDOS, letterboxd.MENSAGEM_ARQUIVO, {'arquivo': 'Campo obrigatório'},
-        )
-    conteudo = arquivo.stream.read(letterboxd.LIMITE_ZIP + 1)
-
-    def acao():
-        try:
-            itens, pendentes = servico.plataforma('letterboxd').itens_do_zip(conteudo)
-        except letterboxd.ArquivoGrandeDemais as erro:
-            return resposta_erro(413, CodigoErro.DADOS_INVALIDOS, str(erro))
-        except letterboxd.ArquivoInvalido as erro:
-            return resposta_erro(400, CodigoErro.DADOS_INVALIDOS, str(erro))
-        return servico.previa_de_itens(get_jwt_identity(), 'letterboxd', itens, pendentes=pendentes)
-
-    return _executar(acao)
+    return _previa_de_arquivo(
+        'letterboxd',
+        letterboxd.LIMITE_ZIP,
+        letterboxd.MENSAGEM_ARQUIVO,
+        lambda conteudo: servico.plataforma('letterboxd').itens_do_zip(conteudo),
+        letterboxd.ArquivoGrandeDemais,
+        letterboxd.ArquivoInvalido,
+    )
 
 
 @integracoes_bp.route('/previas/<string:id_previa>/confirmar', methods=['POST'])

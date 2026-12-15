@@ -54,6 +54,9 @@ PLATAFORMAS: dict[str, Plataforma] = {
 #: Plataformas sem prévia: só sincronizam (`integracoes.sincronizacao_steam`).
 SO_SINCRONIZAM = frozenset({'steam'})
 
+#: Plataformas importadas só por arquivo exportado (sem conta pública conectável; ADR 0016).
+SO_ARQUIVO = frozenset({'letterboxd'})
+
 
 class PlataformaDesconhecida(LookupError):
     """Nome de plataforma fora de `PLATAFORMAS`."""
@@ -115,13 +118,14 @@ def plataforma_disponivel(nome: str) -> Plataforma:
 
 def _visao(escolhida: Plataforma, conta: dict[str, Any] | None) -> dict[str, Any]:
     guardado = (conta or {}).get('ultimo_resultado')
+    conectada = conta is not None and escolhida.nome not in SO_ARQUIVO
     return {
         'plataforma': escolhida.nome,
         'rotulo': escolhida.rotulo,
         'disponivel': escolhida.disponivel(),
-        'conectada': conta is not None,
-        'identificador': (conta or {}).get('identificador'),
-        'nome_exibicao': (conta or {}).get('nome_exibicao'),
+        'conectada': conectada,
+        'identificador': (conta or {}).get('identificador') if conectada else None,
+        'nome_exibicao': (conta or {}).get('nome_exibicao') if conectada else None,
         'ultima_sincronizacao': (conta or {}).get('ultima_sincronizacao'),
         'ultimo_resultado': resultado.de_guardado(guardado).resposta() if guardado else None,
     }
@@ -135,6 +139,9 @@ def listar(id_usuario: str) -> list[dict[str, Any]]:
 
 def conectar(id_usuario: str, nome: str, identificador: str) -> dict[str, Any]:
     """Valida o perfil público na plataforma e grava a conta."""
+    if nome in SO_ARQUIVO:
+        rotulo = plataforma(nome).rotulo
+        raise SemPrevia(f'O {rotulo} é importado enviando o arquivo exportado no Web.')
     escolhida = plataforma_disponivel(nome)
     conta = escolhida.conectar(identificador)
     return _visao(escolhida, repositorio.gravar_conta(id_usuario, nome, conta))
@@ -193,6 +200,9 @@ def previa(id_usuario: str, nome: str) -> dict[str, Any]:
     if nome in SO_SINCRONIZAM:
         rotulo = plataforma(nome).rotulo
         raise SemPrevia(f'A {rotulo} não tem prévia: use "Sincronizar agora".')
+    if nome in SO_ARQUIVO:
+        rotulo = plataforma(nome).rotulo
+        raise SemPrevia(f'O {rotulo} é importado enviando o arquivo exportado no Web.')
     escolhida = plataforma_disponivel(nome)
     conta = repositorio.conta(id_usuario, nome)
     if conta is None:
@@ -214,13 +224,25 @@ def _gravar(db, id_usuario: str, casados: Iterable[casamento.Casado],
 
     novos = atualizados = 0
     for item, midia, atual, mudanca in planos:
+        # Importação externa nunca inventa `data_conclusao = hoje` para histórico sem data (ADR 0016).
+        conclusao_auto = item.tipo != 'filme'
         if mudanca.tipo == NOVO:
-            gravado = lista.adicionar(id_usuario, {**mudanca.campos, 'id_midia': midia['id_midia']}, hoje=hoje)
+            gravado = lista.adicionar(
+                id_usuario,
+                {**mudanca.campos, 'id_midia': midia['id_midia']},
+                hoje=hoje,
+                conclusao_automatica=conclusao_auto,
+            )
             novos += gravado.bem_sucedido
         else:
             # Q114b: a origem chegar ao total nunca soma Recontagem.
             gravado = lista.atualizar(
-                id_usuario, atual['id_lista'], mudanca.campos, contar_recontagem=False, hoje=hoje,
+                id_usuario,
+                atual['id_lista'],
+                mudanca.campos,
+                contar_recontagem=False,
+                conclusao_automatica=conclusao_auto,
+                hoje=hoje,
             )
             atualizados += gravado.bem_sucedido
         if not gravado.bem_sucedido:

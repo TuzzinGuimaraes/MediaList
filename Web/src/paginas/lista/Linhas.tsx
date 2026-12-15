@@ -75,7 +75,9 @@ function Cabecalho({ tipo, ordenacao, capa }: { tipo: TipoMidia | null; ordenaca
     >
       {coluna('titulo', textos.colunaTitulo, `justify-self-start ${capa ? 'ml-11' : '-ml-1'}`)}
       {coluna('nota', textos.colunaNota, 'justify-self-end -mr-1')}
-      {coluna('horas', tipo === 'jogo' ? textos.colunaHoras : textos.colunaProgresso, 'justify-self-end -mr-1')}
+      {tipo === 'filme'
+        ? coluna(null, '')
+        : coluna('horas', tipo === 'jogo' ? textos.colunaHoras : textos.colunaProgresso, 'justify-self-end -mr-1')}
       {coluna(null, textos.status)}
       {coluna('atualizacao', textos.colunaAtualizado, 'hidden md:block justify-self-end -mr-1')}
     </div>
