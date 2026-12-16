@@ -29,7 +29,7 @@ Cada regra aponta para a decisão que a sustenta. Se a regra e o ADR divergirem,
 - Recontagem é um contador, sem histórico (ADR 0003). Histórico novo precisa de ADR.
 - Importação e Integrações nunca apagam trabalho do Usuário: Progresso fica com o maior valor,
   notas pessoais e Avaliações não são tocadas, Zerado e Platinado nunca são automáticos (ADR 0015).
-- Dado vindo de fonte externa (AniList, RAWG, MAL, Steam) é validado antes de gravar: URL de capa
+- Dado vindo de fonte externa (AniList, RAWG, MAL, Steam, TMDB, Letterboxd, Open Library) é validado antes de gravar: URL de capa
   só `https://` de host conhecido, texto com teto, sem palpite no casamento (ADR 0015).
 
 ## Backend
@@ -56,6 +56,8 @@ Cada regra aponta para a decisão que a sustenta. Se a regra e o ADR divergirem,
   por EAS Update. O app nunca chama rota que ainda não está em produção (ADR 0014).
 - Web e API no mesmo domínio: sem CORS em produção, refresh em cookie `httpOnly`, CSP com
   `connect-src 'self'` (ADR 0006, 0013). Header ou CSP novo vai no `vercel.json` e no `nginx.conf`.
+  Antes de fechar `img-src` de nova fonte externa, confirme a cadeia de redirects (`curl -sIL`) de
+  uma URL real — testes offline não enxergam `302` de CDN.
 
 ## Segurança
 
