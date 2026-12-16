@@ -11,6 +11,7 @@ from importacao.anilist import PAGINAS_ATUALIZACAO, TEMPORADAS
 from importacao.importar_animes import importar_animes
 from importacao.importar_filmes import importar_filmes
 from importacao.importar_jogos import importar_jogos
+from importacao.importar_livros import importar_livros
 from importacao.importar_mangas import importar_mangas
 from importacao.importar_series import importar_series
 from importacao.utils import ImportStats, configurar_log, logger, registrar_falha_importacao
@@ -46,7 +47,7 @@ def carregar_relacoes(tipo: str) -> None:
             stats, erro_fatal = executar_importacao(tipo_midia, 'AniList', relacoes.carregar, tipo_midia)
             resumo.append(stats)
             houve_erro_fatal = houve_erro_fatal or erro_fatal
-    if tipo in ('jogo', 'filme', 'serie'):
+    if tipo in ('jogo', 'filme', 'serie', 'livro'):
         print(f'{tipo.capitalize()} não tem carga única de Relações.')
 
     print('=== Resumo da carga das Relações ===')
@@ -58,7 +59,9 @@ def carregar_relacoes(tipo: str) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description='Importador de mídias para MediaList DB')
-    parser.add_argument('--tipo', choices=['anime', 'manga', 'jogo', 'filme', 'serie', 'todos'], default='todos')
+    parser.add_argument(
+        '--tipo', choices=['anime', 'manga', 'jogo', 'filme', 'serie', 'livro', 'todos'], default='todos',
+    )
     parser.add_argument(
         '--paginas', type=int, default=20,
         help='Páginas a importar a partir do cursor de cada Tipo de mídia (no AniList, as do crescimento)',
@@ -142,6 +145,15 @@ def main():
         stats, erro_fatal = executar_importacao(
             'serie', 'TMDB', importar_series, paginas=args.paginas,
             paginas_atualizacao=args.paginas_atualizacao, workers=args.workers, do_inicio=args.do_inicio,
+        )
+        resumo.append(stats)
+        houve_erro_fatal = houve_erro_fatal or erro_fatal
+
+    if args.tipo in ('livro', 'todos'):
+        print('=== Importando Livros (Open Library) ===')
+        stats, erro_fatal = executar_importacao(
+            'livro', 'Open Library', importar_livros, paginas=args.paginas,
+            workers=min(args.workers, 2), do_inicio=args.do_inicio,
         )
         resumo.append(stats)
         houve_erro_fatal = houve_erro_fatal or erro_fatal
