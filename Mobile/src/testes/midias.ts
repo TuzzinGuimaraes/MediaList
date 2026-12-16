@@ -127,7 +127,12 @@ export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
 
 /** Item de GET /lista: a parte da Mídia que o Item traz mais os campos do Item. */
 export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {}): ItemLista {
-  const total = midia.tipo === 'anime' ? midia.numero_episodios : midia.tipo === 'manga' ? midia.numero_capitulos : null;
+  const total =
+    midia.tipo === 'anime' || midia.tipo === 'serie'
+      ? midia.numero_episodios
+      : midia.tipo === 'manga'
+        ? midia.numero_capitulos
+        : null;
   return {
     id_midia: midia.id_midia,
     tipo: midia.tipo,
@@ -163,6 +168,14 @@ export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {})
     desenvolvedor: midia.desenvolvedor,
     publicadora: midia.publicadora,
     modo_jogo: midia.modo_jogo,
+    status_filme: midia.status_filme,
+    duracao_minutos: midia.duracao_minutos,
+    diretor: midia.diretor,
+    idioma_original: midia.idioma_original,
+    status_serie: midia.status_serie,
+    numero_temporadas: midia.numero_temporadas,
+    emissora: midia.emissora,
+    criador: midia.criador,
     id_lista: `LST-${midia.id_midia}`,
     status_consumo: 'planejado',
     progresso_atual: 0,

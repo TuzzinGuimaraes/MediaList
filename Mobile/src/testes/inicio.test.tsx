@@ -156,7 +156,7 @@ describe('Início', () => {
     expect(within(menu).getAllByRole('menuitem').map((o) => o.props.accessibilityLabel)).toEqual([
       'Anime & Mangá',
       'Jogos',
-      'Filmes',
+      'Filmes & Séries',
     ]);
     expect(within(menu).getByRole('menuitem', { name: 'Anime & Mangá', selected: true })).toBeOnTheScreen();
     expect(within(menu).getByRole('menuitem', { name: 'Jogos', selected: false })).toBeOnTheScreen();

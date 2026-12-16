@@ -136,6 +136,18 @@ export function Filtros({ busca, tipo, tipos, generos, facetas, mudar, trocarTip
           />
         </Secao>
       ) : null}
+      {tipo === 'serie' ? (
+        <Secao titulo="Emissora" resumo={busca.emissora}>
+          <input
+            type="search"
+            aria-label="Emissora"
+            placeholder="Nome da emissora"
+            value={busca.emissora ?? ''}
+            onChange={(e) => mudar({ emissora: e.target.value || undefined })}
+            className="h-9 w-full rounded-md border border-borda bg-superficie px-3 text-[13px] text-texto-forte placeholder:text-texto-suave focus:border-marca-texto focus:outline-none"
+          />
+        </Secao>
+      ) : null}
       <Secao titulo="Ano" resumo={resumoDoAno(busca)}>
         <Anos busca={busca} mudar={mudar} />
       </Secao>

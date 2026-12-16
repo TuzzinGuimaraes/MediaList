@@ -22,6 +22,7 @@ PERFIL = {
     'total_mangas': 0,
     'total_jogos': 1,
     'total_filmes': 0,
+    'total_series': 0,
     'nota_media_usuario': Decimal('8.50'),
     'total_favoritos': 1,
     'nivel_acesso': 'usuario',

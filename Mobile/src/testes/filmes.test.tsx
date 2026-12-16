@@ -51,7 +51,7 @@ describe('Filmes no Mobile', () => {
     await abrirLogado('/explorar');
     await screen.findByRole('link', { name: /Sousou no Frieren/ });
 
-    await trocarRecorte('Filmes');
+    await trocarRecorte('Filmes & Séries');
 
     const resultados = await screen.findByLabelText('Resultados');
     expect(await within(resultados).findByRole('link', { name: 'La Haine, Filme' })).toBeOnTheScreen();

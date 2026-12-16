@@ -50,7 +50,7 @@ describe('Filmes no Web', () => {
     });
 
     const grupo = await screen.findByRole('group', { name: 'Catálogo' });
-    const botaoFilmes = within(grupo).getByRole('button', { name: 'Filmes' });
+    const botaoFilmes = within(grupo).getByRole('button', { name: 'Filmes & Séries' });
     await user.click(botaoFilmes);
 
     expect(botaoFilmes).toHaveAttribute('aria-pressed', 'true');

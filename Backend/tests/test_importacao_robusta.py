@@ -205,6 +205,9 @@ def test_sem_chave_rawg_jogos_sao_pulados_e_import_all_nao_sai_com_erro(monkeypa
 
     importar_jogos = _preparar_jogos(monkeypatch, tmp_path, _SessaoFixa(None), chave='')
     monkeypatch.setattr(importar_jogos, 'salvar_jogo', sem_banco)
+    monkeypatch.setenv('TMDB_ACCESS_TOKEN', '')
+    monkeypatch.setattr('importacao.importar_filmes.TMDB_ACCESS_TOKEN', '')
+    monkeypatch.setattr('importacao.tmdb.TMDB_ACCESS_TOKEN', '')
 
     _anilist(monkeypatch, _AniListPaginas([]))
 
