@@ -20,7 +20,14 @@ import { destaqueDoItem } from '@dominio/assistirAgora';
 import { formatarData } from '@dominio/datas';
 import { nomeDoRotulo, nomeDoTipo } from '@dominio/estadoConsumo';
 import { passoDeProgresso, proporcaoDoFio, temProgresso, textoDoProgresso } from '@dominio/itemLista';
-import { atributosDoTipo, notasDaMidia, outrosTitulos, ROTULO_NOTA_MEDIA, tituloDaMidia } from '@dominio/midia';
+import {
+  atributosDoTipo,
+  notasDaMidia,
+  outrosTitulos,
+  ROTULO_NOTA_MEDIA,
+  tituloDaMidia,
+  urlEmbedTrailer,
+} from '@dominio/midia';
 import { emLancamento } from '@dominio/situacao';
 import { useItemDaMidia, useMudarProgresso } from '../lista/api';
 import { useEditorItem } from '../lista/EditorItemContext';
@@ -86,14 +93,8 @@ function Poster({ midia, item }: { midia: MidiaDetalhe; item: Item | null | unde
   );
 }
 
-function trailerSeguro(url: string | null | undefined): string | null {
-  if (!url) return null;
-  return /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{1,64}$/.test(url) ? url : null;
-}
-
 function Ficha({ midia, item }: { midia: MidiaDetalhe; item: Item | null | undefined }) {
   const lancamento = formatarData(midia.data_lancamento);
-  const trailer = trailerSeguro(midia.trailer_url);
   const linhas: [string, string][] = [
     ...(item ? [['Status', nomeDoRotulo(item.status_consumo, midia.tipo)] as [string, string]] : []),
     ...(item && temProgresso(midia.tipo) ? [['Progresso', textoDoProgresso(item)] as [string, string]] : []),
@@ -109,21 +110,6 @@ function Ficha({ midia, item }: { midia: MidiaDetalhe; item: Item | null | undef
           <dd className="text-right font-semibold text-texto-forte">{valor}</dd>
         </div>
       ))}
-      {trailer ? (
-        <div className="flex justify-between gap-4 px-4 py-2.5 text-[14px]">
-          <dt className="text-texto-suave">Trailer</dt>
-          <dd className="text-right font-semibold">
-            <a
-              href={trailer}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-marca-texto underline hover:text-texto-forte"
-            >
-              Assistir trailer
-            </a>
-          </dd>
-        </div>
-      ) : null}
     </dl>
   );
 }
@@ -233,6 +219,29 @@ function Sinopse({ texto }: { texto: string | null }) {
   );
 }
 
+function Trailer({ url, titulo }: { url: string | null | undefined; titulo: string }) {
+  const embed = urlEmbedTrailer(url);
+  if (!embed) return null;
+  return (
+    <section aria-labelledby="titulo-trailer">
+      <TituloSecao>
+        <span id="titulo-trailer">Trailer</span>
+      </TituloSecao>
+      <div className="aspect-video w-full max-w-[720px] overflow-hidden rounded-lg border border-borda bg-superficie">
+        <iframe
+          src={embed}
+          title={`Trailer de ${titulo}`}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          className="h-full w-full border-0"
+        />
+      </div>
+    </section>
+  );
+}
+
 function Atualizacoes({ atualizacoes }: { atualizacoes: MidiaDetalhe['atualizacoes'] }) {
   if (atualizacoes.length === 0) return null;
   return (
@@ -281,6 +290,7 @@ function DetalheDaMidia({ midia }: { midia: MidiaDetalhe }) {
           <Cabecalho midia={midia} />
           <EpisodioNovo item={item.data} />
           <Sinopse texto={midia.sinopse} />
+          <Trailer url={midia.trailer_url} titulo={tituloDaMidia(midia)} />
           <Relacoes midia={midia} />
           <Atualizacoes atualizacoes={midia.atualizacoes} />
           <DistribuicaoNotas idMidia={midia.id_midia} />

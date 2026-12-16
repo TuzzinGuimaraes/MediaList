@@ -52,3 +52,8 @@ def test_hosts_de_imagem_do_tmdb_na_csp_sao_os_que_o_backend_aceita():
     img_src = re.search(r'img-src ([^;]*)', _headers_nginx()['Content-Security-Policy']).group(1).split()
     do_tmdb = {fonte.removeprefix('https://') for fonte in img_src if 'tmdb' in fonte}
     assert do_tmdb == set(HOSTS_DE_IMAGEM_TMDB)
+
+
+def test_frame_src_na_csp_permite_so_youtube_nocookie():
+    frame_src = re.search(r'frame-src ([^;]*)', _headers_nginx()['Content-Security-Policy']).group(1).split()
+    assert frame_src == ['https://www.youtube-nocookie.com']

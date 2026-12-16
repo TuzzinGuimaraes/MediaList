@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAvaliacoes, useNotas } from '@/api/avaliacoes';
@@ -15,6 +15,7 @@ import { DestaqueDePlatinado, ResumoDasConquistas } from '@/components/Conquista
 import { EditorItem } from '@/components/EditorItem';
 import { Carregando, Falha, FalhaParcial } from '@/components/EstadoTela';
 import { Info } from '@/components/Info';
+import { PlayerTrailer } from '@/components/PlayerTrailer';
 import { SecaoRelacoes, SugestaoDeSequencia } from '@/components/Relacoes';
 import { Secao } from '@/components/Secao';
 import { SecaoAvaliacoes } from '@/components/SecaoAvaliacoes';
@@ -155,17 +156,7 @@ function DetalheMidia() {
           ) : null}
 
           {m.sinopse ? <Text className="text-corpo text-texto">{m.sinopse}</Text> : null}
-          {m.trailer_url && /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{1,64}$/.test(m.trailer_url) ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Assistir trailer"
-              onPress={() => void Linking.openURL(m.trailer_url!).catch(() => {})}
-              className="flex-row items-center gap-2 self-start rounded-md border border-borda bg-superficie px-3 py-2 active:opacity-75"
-            >
-              <Ionicons name="play-circle-outline" size={18} color={cores['marca-texto']} />
-              <Text className="text-corpo font-semibold text-marca-texto">Assistir trailer</Text>
-            </Pressable>
-          ) : null}
+          <PlayerTrailer url={m.trailer_url} titulo={titulo} />
           <SecaoRelacoes midia={m} />
 
           {m.atualizacoes.length ? (

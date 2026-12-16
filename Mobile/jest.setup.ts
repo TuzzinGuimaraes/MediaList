@@ -36,6 +36,9 @@ jest.mock('@react-native-community/datetimepicker', () => require('./src/testes/
 // Páginas deslizáveis da Lista: o componente nativo não existe no Jest.
 jest.mock('react-native-pager-view', () => require('./src/testes/pagerSimulado'));
 
+// WebView do player de trailer: o componente nativo não existe no Jest.
+jest.mock('react-native-webview', () => require('./src/testes/webviewSimulado'));
+
 
 // expo-updates de mentira: por padrão desligado, como no dev e no Expo Go. O teste do Perfil
 // liga com `__definir` para simular um APK (embutido, com update em execução ou com update pendente).

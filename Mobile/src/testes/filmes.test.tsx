@@ -56,4 +56,49 @@ describe('Filmes no Mobile', () => {
     const resultados = await screen.findByLabelText('Resultados');
     expect(await within(resultados).findByRole('link', { name: 'La Haine, Filme' })).toBeOnTheScreen();
   });
+
+  it('exibe player embutido de trailer no Detalhe quando há URL válida do YouTube', async () => {
+    simularFetch({
+      'GET /midias/MID-FILME-1': {
+        status: 200,
+        corpo: {
+          ...filme,
+          trailer_url: 'https://www.youtube.com/watch?v=abcDEF123_-',
+          avaliacoes: [],
+          atualizacoes: [],
+        },
+      },
+      'GET /midias/MID-FILME-1/avaliacoes?pagina=1&por_pagina=20': paginaDe([], { pagina: 1, por_pagina: 20 }),
+      'GET /midias/MID-FILME-1/notas': { status: 200, corpo: { distribuicao: [], minha_avaliacao: null } },
+      'GET /midias/MID-FILME-1/distribuicao': { status: 200, corpo: { distribuicao: [] } },
+      'GET /midias/MID-FILME-1/relacoes': { status: 200, corpo: { relacoes: [] } },
+      'GET /lista': { status: 200, corpo: { lista: [] } },
+    });
+
+    await abrirLogado('/midia/MID-FILME-1');
+    const player = await screen.findByLabelText('Trailer de La Haine');
+    expect(player.props.source).toEqual({
+      uri: 'https://www.youtube-nocookie.com/embed/abcDEF123_-?rel=0',
+      headers: { Referer: 'https://dev.medialist.app' },
+    });
+    expect(screen.queryByRole('link', { name: 'Assistir trailer' })).toBeNull();
+  });
+
+  it('omite a seção Trailer no Detalhe quando não há trailer válido', async () => {
+    simularFetch({
+      'GET /midias/MID-FILME-1': {
+        status: 200,
+        corpo: { ...filme, trailer_url: 'https://exemplo.com/trailer', avaliacoes: [], atualizacoes: [] },
+      },
+      'GET /midias/MID-FILME-1/avaliacoes?pagina=1&por_pagina=20': paginaDe([], { pagina: 1, por_pagina: 20 }),
+      'GET /midias/MID-FILME-1/notas': { status: 200, corpo: { distribuicao: [], minha_avaliacao: null } },
+      'GET /midias/MID-FILME-1/distribuicao': { status: 200, corpo: { distribuicao: [] } },
+      'GET /midias/MID-FILME-1/relacoes': { status: 200, corpo: { relacoes: [] } },
+      'GET /lista': { status: 200, corpo: { lista: [] } },
+    });
+
+    await abrirLogado('/midia/MID-FILME-1');
+    await screen.findByRole('header', { name: 'La Haine' });
+    expect(screen.queryByLabelText('Trailer de La Haine')).toBeNull();
+  });
 });
