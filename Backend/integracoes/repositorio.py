@@ -61,12 +61,27 @@ def remover_conta(id_usuario: str, plataforma: str) -> None:
 
 
 def registrar_resultado(id_usuario: str, plataforma: str, resultado: Resultado, db=banco) -> None:
-    """Guarda o Resultado da integração (todos os Não encontrados) e a hora da sincronização."""
-    db.executar(
+    """Guarda o Resultado da integração (todos os Não encontrados) e a hora da sincronização.
+
+    Para plataformas de arquivo sem conta conectada (`letterboxd`), cria a linha de registro
+    para preservar `ultimo_resultado` e permitir Vincular após a confirmação.
+    """
+    atualizadas = db.executar(
         'UPDATE integracoes SET ultima_sincronizacao = now(), ultimo_resultado = %s '
         'WHERE id_usuario = %s AND plataforma = %s',
         (Jsonb(resultado.guardado()), id_usuario, plataforma),
     )
+    if atualizadas == 0 and plataforma == 'letterboxd':
+        db.executar(
+            """
+            INSERT INTO integracoes (id_usuario, plataforma, identificador, ultima_sincronizacao, ultimo_resultado)
+            VALUES (%s, %s, 'arquivo', now(), %s)
+            ON CONFLICT (id_usuario, plataforma) DO UPDATE SET
+                ultima_sincronizacao = now(),
+                ultimo_resultado = EXCLUDED.ultimo_resultado
+            """,
+            (id_usuario, plataforma, Jsonb(resultado.guardado())),
+        )
 
 
 def ultimo_resultado_travado(db, id_usuario: str, plataforma: str) -> Resultado | None:
@@ -151,7 +166,8 @@ def itens_do_usuario(id_usuario: str, id_midias: list[str], db=banco) -> dict[st
     if not id_midias:
         return {}
     linhas = db.consultar(
-        'SELECT id_lista, id_midia, status_consumo, progresso_atual, nota_usuario, data_inicio, data_conclusao '
+        'SELECT id_lista, id_midia, status_consumo, progresso_atual, nota_usuario, '
+        'data_inicio, data_conclusao, total_rewatches '
         'FROM lista_usuarios WHERE id_usuario = %s AND id_midia = ANY(%s::uuid[])',
         (id_usuario, id_midias),
     )

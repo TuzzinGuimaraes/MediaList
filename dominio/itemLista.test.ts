@@ -5,11 +5,14 @@ import {
   formularioDoItem,
   iniciarEdicao,
   itensDoEstado,
+  modoDoProgresso,
   mudancaDeStatus,
   mudarEdicao,
   passoDeProgresso,
   proporcaoDoFio,
   rotuloInicial,
+  temCampoDeProgresso,
+  temHoras,
   temProgresso,
   totalDoItem,
   validarItem,
@@ -20,10 +23,33 @@ const manga = { tipo: 'manga' as const, numero_episodios: null, numero_capitulos
 const jogo = { tipo: 'jogo' as const, numero_episodios: null, numero_capitulos: null };
 
 describe('Progresso', () => {
-  it('jogos não têm Progresso; anime e mangá têm', () => {
+  it('modos de progresso distinguem unidades, horas e ausência de campo', () => {
+    expect(modoDoProgresso('anime')).toBe('unidades');
+    expect(modoDoProgresso('manga')).toBe('unidades');
+    expect(modoDoProgresso('jogo')).toBe('horas');
+    expect(modoDoProgresso('filme')).toBe('nenhum');
     expect(temProgresso('anime')).toBe(true);
     expect(temProgresso('manga')).toBe(true);
     expect(temProgresso('jogo')).toBe(false);
+    expect(temProgresso('filme')).toBe(false);
+    expect(temHoras('jogo')).toBe(true);
+    expect(temHoras('anime')).toBe(false);
+    expect(temHoras('filme')).toBe(false);
+    expect(temCampoDeProgresso('anime')).toBe(true);
+    expect(temCampoDeProgresso('jogo')).toBe(true);
+    expect(temCampoDeProgresso('filme')).toBe(false);
+  });
+
+  it('validarItem aceita filme em assistido sem validar progresso numérico', () => {
+    const edicao = iniciarEdicao(null, { tipo: 'filme', numero_episodios: null, numero_capitulos: null });
+    const atualizada = mudarEdicao(edicao, { status_consumo: 'assistido', nota: '8,5', progresso: 'invalido' });
+    const res = validarItem(atualizada, '2026-12-15');
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.dados.status_consumo).toBe('assistido');
+      expect(res.dados.progresso_atual).toBe(0);
+      expect(res.dados.nota_usuario).toBe(8.5);
+    }
   });
 
   it('o total é o do Item, ou o da Mídia pelo Tipo; jogo não tem total', () => {

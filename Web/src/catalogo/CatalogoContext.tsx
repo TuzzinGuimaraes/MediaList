@@ -3,7 +3,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 import type { TipoMidia } from '@dominio/estadoConsumo';
-import { type Recorte, TIPOS_DO_RECORTE } from '@dominio/recorte';
+import { type Recorte, RECORTES, TIPOS_DO_RECORTE } from '@dominio/recorte';
 
 const CHAVE = 'medialist.catalogo';
 /** O web antigo guardava o Recorte com o nome "sessão"; a chave é descartada. */
@@ -12,7 +12,8 @@ const CHAVE_ANTIGA = 'medialist_sessao';
 function lerRecorte(): Recorte {
   try {
     localStorage.removeItem(CHAVE_ANTIGA);
-    return localStorage.getItem(CHAVE) === 'jogos' ? 'jogos' : 'animanga';
+    const salvo = localStorage.getItem(CHAVE);
+    return salvo && RECORTES.includes(salvo as Recorte) ? (salvo as Recorte) : 'animanga';
   } catch {
     return 'animanga';
   }

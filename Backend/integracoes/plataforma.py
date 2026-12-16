@@ -9,14 +9,17 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
-TipoDeMidia = Literal['anime', 'manga', 'jogo']
+TipoDeMidia = Literal['anime', 'manga', 'jogo', 'filme']
 
 #: Teto de itens de origem por importação (anime + mangá, ou jogos): acima disso, `ListaGrandeDemais`
 #: em vez de estourar o tempo da função.
 MAXIMO_ITENS = 5000
 
 #: Hosts aceitos no link de um item (e dos Não encontrados), sempre em `https://`; subdomínios valem.
-HOSTS_DE_LINK = ('anilist.co', 'myanimelist.net', 'store.steampowered.com', 'rawg.io')
+HOSTS_DE_LINK = (
+    'anilist.co', 'myanimelist.net', 'store.steampowered.com', 'rawg.io',
+    'letterboxd.com', 'boxd.it', 'themoviedb.org',
+)
 
 
 def link_seguro(link: str | None) -> str | None:
@@ -58,7 +61,7 @@ class RefCatalogo:
     está no Catálogo; None quando só dá para localizar.
     """
 
-    fonte: Literal['anilist', 'rawg', 'steam', 'midia']
+    fonte: Literal['anilist', 'rawg', 'steam', 'tmdb', 'midia']
     id_fonte: str
     dados: dict[str, Any] | None = None
 
@@ -84,6 +87,7 @@ class ItemDeOrigem:
     data_conclusao: str | None = None
     horas: int | None = None
     jogado_em: str | None = None
+    recontagem: int | None = None
     catalogo: RefCatalogo | None = field(default=None, compare=False)
 
     def __post_init__(self):

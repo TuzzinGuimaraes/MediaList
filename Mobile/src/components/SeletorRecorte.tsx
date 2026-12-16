@@ -3,11 +3,10 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { NOMES_RECORTE, type Recorte, useRecorte } from '../recorte/RecorteContext';
+import { NOMES_RECORTE, type Recorte, RECORTES, useRecorte } from '../recorte/RecorteContext';
 import { useCores } from '../tema/TemaContext';
 import { useReduzirMovimento } from '../tema/movimento';
 
-const RECORTES: Recorte[] = ['animanga', 'jogos'];
 // A palavra Recorte não aparece na tela: o leitor de tela diz "Catálogo".
 const ROTULO = 'Catálogo';
 const ABRIR_MS = 150;

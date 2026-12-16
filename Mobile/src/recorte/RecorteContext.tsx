@@ -5,7 +5,7 @@ import type { Recorte } from '@dominio/recorte';
 import { useReduzirMovimento } from '../tema/movimento';
 
 /** Recorte de catálogo: no app, estado de interface em memória, não persistido (CONTEXT.md). */
-export { NOMES_RECORTE, type Recorte, TIPOS_DO_RECORTE } from '@dominio/recorte';
+export { NOMES_RECORTE, type Recorte, RECORTES, TIPOS_DO_RECORTE } from '@dominio/recorte';
 
 /** Fade-out e fade-in do conteúdo ao trocar: ~200ms no total. */
 const METADE_TROCA_MS = 100;

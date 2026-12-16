@@ -14,9 +14,33 @@ import {
   type TipoMidia,
 } from './estadoConsumo';
 
-/** Jogos não têm Progresso mensurável: o campo guarda horas, que nunca concluem. */
+/**
+ * Como cada Tipo registra acompanhamento numérico:
+ * - `unidades`: progresso mensurável contra um total (episódios, capítulos, páginas).
+ * - `horas`: horas jogadas sem total (nunca concluem o Item).
+ * - `nenhum`: sem campo de progresso nem horas (ex.: filme).
+ */
+export type ModoProgresso = 'unidades' | 'horas' | 'nenhum';
+
+export function modoDoProgresso(tipo: TipoMidia): ModoProgresso {
+  if (tipo === 'anime' || tipo === 'manga') return 'unidades';
+  if (tipo === 'jogo') return 'horas';
+  return 'nenhum';
+}
+
+/** Tipos com Progresso mensurável em unidades (episódios, capítulos...). */
 export function temProgresso(tipo: TipoMidia): boolean {
-  return tipo === 'anime' || tipo === 'manga';
+  return modoDoProgresso(tipo) === 'unidades';
+}
+
+/** Tipos cujo campo numérico guarda horas (sem total nem conclusão automática). */
+export function temHoras(tipo: TipoMidia): boolean {
+  return modoDoProgresso(tipo) === 'horas';
+}
+
+/** Se o editor mostra um campo numérico de progresso ou horas. */
+export function temCampoDeProgresso(tipo: TipoMidia): boolean {
+  return modoDoProgresso(tipo) !== 'nenhum';
 }
 
 type ComTotal = {
@@ -305,12 +329,16 @@ export function validarItem(edicao: EdicaoItem, hoje: string): ResultadoItem {
     return falha('Escolha um Status válido para o Tipo.');
   }
 
+  const modo = modoDoProgresso(midia.tipo);
   const textoProgresso = f.progresso.trim() || '0';
-  const progresso = Number(textoProgresso);
-  const teto = temProgresso(midia.tipo) ? midia.total : null;
-  if (!INTEIRO.test(textoProgresso) || (teto !== null && progresso > teto)) {
-    if (!temProgresso(midia.tipo)) return falha('As horas jogadas são um número inteiro a partir de 0.');
-    return falha(teto !== null ? `O Progresso vai de 0 a ${teto}.` : 'O Progresso é um número inteiro a partir de 0.');
+  let progresso = 0;
+  if (modo !== 'nenhum') {
+    progresso = Number(textoProgresso);
+    const teto = modo === 'unidades' ? midia.total : null;
+    if (!INTEIRO.test(textoProgresso) || (teto !== null && progresso > teto)) {
+      if (modo === 'horas') return falha('As horas jogadas são um número inteiro a partir de 0.');
+      return falha(teto !== null ? `O Progresso vai de 0 a ${teto}.` : 'O Progresso é um número inteiro a partir de 0.');
+    }
   }
 
   let nota: number | null = null;

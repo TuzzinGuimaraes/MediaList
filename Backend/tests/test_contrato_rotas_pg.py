@@ -23,24 +23,25 @@ pytestmark = pytest.mark.skipif(
 
 CHAVES_MIDIA = {
     'anime_anilist_id', 'anime_trailer_url', 'autor', 'banner_url', 'classificacao', 'classificacao_etaria',
-    'codigo_anime', 'codigo_midia', 'data_lancamento', 'demografia', 'desenvolvedor', 'duracao_episodio',
-    'episodios_lancados', 'estudio', 'fonte_original', 'generos', 'generos_lista', 'id_anime', 'id_midia',
-    'jogo_trailer_url',
+    'codigo_anime', 'codigo_midia', 'data_lancamento', 'demografia', 'desenvolvedor', 'diretor', 'duracao_episodio',
+    'duracao_minutos', 'episodios_lancados', 'estudio', 'filme_trailer_url', 'fonte_original', 'generos',
+    'generos_lista', 'id_anime', 'id_midia', 'idioma_original', 'jogo_trailer_url',
     'manga_anilist_id', 'manga_artista', 'modo_jogo', 'nota_fonte', 'nota_media', 'numero_capitulos',
     'numero_episodios', 'numero_volumes', 'origem_nota', 'plataformas', 'poster_url', 'progresso_total_padrao',
     'proximo_episodio_em', 'temporada_estacao', 'temporada_ano', 'temporada_estimada', 'formato',
     'publicadora', 'publicadora_original', 'rawg_slug', 'revista', 'sinopse', 'status_anime', 'status_catalogo',
-    'status_jogo', 'status_manga', 'tipo', 'tipo_label', 'titulo_ingles', 'titulo_original', 'titulo_romaji',
-    'total_avaliacoes', 'total_concluidos', 'total_usuarios', 'trailer_url', 'unidade_progresso',
+    'status_filme', 'status_jogo', 'status_manga', 'tipo', 'tipo_label', 'titulo_ingles', 'titulo_original',
+    'titulo_romaji', 'tmdb_id', 'total_avaliacoes', 'total_concluidos', 'total_usuarios', 'trailer_url',
+    'unidade_progresso',
 }
 #: Chaves de cada Item de GET /lista (modelo `ItemLista`). Explícitas, e não
 #: `CHAVES_MIDIA | ...`: a parte da Mídia no Item é `CamposDaMidia`, sem os campos só do detalhe.
 CHAVES_ITEM = {
-    'autor', 'banner_url', 'data_lancamento', 'demografia', 'desenvolvedor', 'episodios_lancados', 'estudio',
-    'fonte_original', 'proximo_episodio_em',
+    'autor', 'banner_url', 'data_lancamento', 'demografia', 'desenvolvedor', 'diretor', 'duracao_minutos',
+    'episodios_lancados', 'estudio', 'fonte_original', 'idioma_original', 'proximo_episodio_em',
     'generos', 'generos_lista', 'id_midia', 'modo_jogo', 'nota_fonte', 'nota_media', 'numero_capitulos',
     'numero_episodios', 'numero_volumes', 'origem_nota', 'plataformas', 'poster_url',
-    'publicadora', 'sinopse', 'status_anime', 'status_catalogo', 'status_jogo', 'status_manga', 'tipo',
+    'publicadora', 'sinopse', 'status_anime', 'status_catalogo', 'status_filme', 'status_jogo', 'status_manga', 'tipo',
     'titulo_ingles', 'titulo_original', 'titulo_romaji', 'total_avaliacoes', 'total_concluidos',
     'total_usuarios',
     'comentario', 'data_adicao', 'data_atualizacao', 'data_conclusao', 'data_inicio', 'favorito', 'id_lista',
@@ -49,11 +50,12 @@ CHAVES_ITEM = {
 }
 #: A Mídia em GET /midias, no detalhe e em trending (contrato-api 03): sem os apelidos legados
 #: (`id_anime`, `codigo_anime`, `*_trailer_url`, `*_anilist_id`, `manga_artista`), sem `codigo_midia`,
-#: `tipo_label`, `rawg_slug`, `progresso_total_padrao` e `unidade_progresso`; `artista` no lugar de
+#: `tipo_label`, `rawg_slug`, `tmdb_id`, `progresso_total_padrao` e `unidade_progresso`; `artista` no lugar de
 #: `manga_artista`.
 CHAVES_MIDIA_CONTRATO = CHAVES_MIDIA - {
-    'anime_anilist_id', 'anime_trailer_url', 'codigo_anime', 'codigo_midia', 'id_anime', 'jogo_trailer_url',
-    'manga_anilist_id', 'manga_artista', 'progresso_total_padrao', 'rawg_slug', 'tipo_label', 'unidade_progresso',
+    'anime_anilist_id', 'anime_trailer_url', 'codigo_anime', 'codigo_midia', 'filme_trailer_url', 'id_anime',
+    'jogo_trailer_url', 'manga_anilist_id', 'manga_artista', 'progresso_total_padrao', 'rawg_slug', 'tipo_label',
+    'tmdb_id', 'unidade_progresso',
 } | {'artista'}
 CHAVES_POPULAR = {
     'generos', 'id_midia', 'nota_fonte', 'nota_media', 'origem_nota', 'poster_url', 'tipo', 'titulo_original',

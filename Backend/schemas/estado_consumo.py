@@ -46,6 +46,13 @@ ROTULOS_POR_TIPO: dict[str, dict[str, str]] = {
         CONCLUIDO: 'zerado',
         PLATINADO: 'platinado',
     },
+    'filme': {
+        PLANEJADO: 'planejado',
+        EM_PROGRESSO: 'assistindo',
+        PAUSADO: 'pausado',
+        ABANDONADO: 'abandonado',
+        CONCLUIDO: 'assistido',
+    },
 }
 
 TIPOS = tuple(ROTULOS_POR_TIPO)
@@ -122,5 +129,5 @@ def erro_de_rotulo(rotulo: str | None, tipo: str | None) -> str | None:
 #: Os Rótulos de estado no contrato da API (enum no OpenAPI); o mesmo conjunto de `ROTULOS_VALIDOS`.
 RotuloDeEstado = Literal[
     'planejado', 'assistindo', 'lendo', 'na_fila', 'jogando', 'pausado', 'abandonado', 'completo', 'lido', 'zerado',
-    'platinado',
+    'platinado', 'assistido',
 ]

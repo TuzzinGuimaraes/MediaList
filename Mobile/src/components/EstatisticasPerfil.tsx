@@ -57,16 +57,30 @@ export function EstatisticasPerfil() {
   });
 
   const media = formatarNota(mediaNotasPessoais(itens.data));
+  const linhaFilme = porTipo.data.find((l) => l.tipo === 'filme');
+  const horasFilmes = linhaFilme && linhaFilme.total_midias > 0 ? linhaFilme.progresso_total_consumido : null;
 
   return (
     <View className="gap-6">
-      <View
-        accessible
-        accessibilityLabel={`${textos.media}: ${media}`}
-        className="items-center gap-1 rounded-md bg-superficie p-4"
-      >
-        <Text className="text-titulo-tela font-bold text-texto-forte">{media}</Text>
-        <Text className="text-center text-legenda text-texto-suave">{textos.media}</Text>
+      <View className="flex-row gap-3">
+        <View
+          accessible
+          accessibilityLabel={`${textos.media}: ${media}`}
+          className="flex-1 items-center gap-1 rounded-md bg-superficie p-4"
+        >
+          <Text className="text-titulo-tela font-bold text-texto-forte">{media}</Text>
+          <Text className="text-center text-legenda text-texto-suave">{textos.media}</Text>
+        </View>
+        {horasFilmes !== null ? (
+          <View
+            accessible
+            accessibilityLabel={`Horas assistidas: ${horasFilmes}`}
+            className="flex-1 items-center gap-1 rounded-md bg-superficie p-4"
+          >
+            <Text className="text-titulo-tela font-bold text-texto-forte">{`${horasFilmes} h`}</Text>
+            <Text className="text-center text-legenda text-texto-suave">Horas assistidas</Text>
+          </View>
+        ) : null}
       </View>
       <Barras titulo={textos.porEstado} barras={barrasEstado} />
       <Barras titulo={textos.porTipo} barras={barrasTipo} />

@@ -28,6 +28,7 @@ from dominio.lista_pessoal import ListaPessoal
 from integracoes import casamento, prazo, repositorio, resultado, vinculos
 from integracoes.anilist import AniList
 from integracoes.aplicar import NOVO, aplicar
+from integracoes.letterboxd import Letterboxd
 from integracoes.mal import MAL
 from integracoes.plataforma import (
     Conta,
@@ -42,11 +43,19 @@ from integracoes.resultado import Resultado, nao_encontrado
 from integracoes.steam import Steam
 from repositories.itens_lista import ItensLista
 
-#: As plataformas registradas, na ordem da tela. Os tickets do MAL e da Steam somam aqui.
-PLATAFORMAS: dict[str, Plataforma] = {'anilist': AniList(), 'mal': MAL(), 'steam': Steam()}
+#: As plataformas registradas, na ordem da tela.
+PLATAFORMAS: dict[str, Plataforma] = {
+    'anilist': AniList(),
+    'mal': MAL(),
+    'steam': Steam(),
+    'letterboxd': Letterboxd(),
+}
 
 #: Plataformas sem prévia: só sincronizam (`integracoes.sincronizacao_steam`).
 SO_SINCRONIZAM = frozenset({'steam'})
+
+#: Plataformas importadas só por arquivo exportado (sem conta pública conectável; ADR 0016).
+SO_ARQUIVO = frozenset({'letterboxd'})
 
 
 class PlataformaDesconhecida(LookupError):
@@ -109,13 +118,14 @@ def plataforma_disponivel(nome: str) -> Plataforma:
 
 def _visao(escolhida: Plataforma, conta: dict[str, Any] | None) -> dict[str, Any]:
     guardado = (conta or {}).get('ultimo_resultado')
+    conectada = conta is not None and escolhida.nome not in SO_ARQUIVO
     return {
         'plataforma': escolhida.nome,
         'rotulo': escolhida.rotulo,
         'disponivel': escolhida.disponivel(),
-        'conectada': conta is not None,
-        'identificador': (conta or {}).get('identificador'),
-        'nome_exibicao': (conta or {}).get('nome_exibicao'),
+        'conectada': conectada,
+        'identificador': (conta or {}).get('identificador') if conectada else None,
+        'nome_exibicao': (conta or {}).get('nome_exibicao') if conectada else None,
         'ultima_sincronizacao': (conta or {}).get('ultima_sincronizacao'),
         'ultimo_resultado': resultado.de_guardado(guardado).resposta() if guardado else None,
     }
@@ -129,6 +139,9 @@ def listar(id_usuario: str) -> list[dict[str, Any]]:
 
 def conectar(id_usuario: str, nome: str, identificador: str) -> dict[str, Any]:
     """Valida o perfil público na plataforma e grava a conta."""
+    if nome in SO_ARQUIVO:
+        rotulo = plataforma(nome).rotulo
+        raise SemPrevia(f'O {rotulo} é importado enviando o arquivo exportado no Web.')
     escolhida = plataforma_disponivel(nome)
     conta = escolhida.conectar(identificador)
     return _visao(escolhida, repositorio.gravar_conta(id_usuario, nome, conta))
@@ -162,8 +175,10 @@ def _sem_dados_se_localizado(item: ItemDeOrigem, midia) -> ItemDeOrigem:
     return replace(item, catalogo=replace(item.catalogo, dados=None))
 
 
-def previa_de_itens(id_usuario: str, nome: str, itens: list[ItemDeOrigem]) -> dict[str, Any]:
-    """Conta e guarda a prévia de itens já lidos (a da plataforma ou a de um arquivo, como o XML do MAL)."""
+def previa_de_itens(
+    id_usuario: str, nome: str, itens: list[ItemDeOrigem], *, pendentes: int = 0,
+) -> dict[str, Any]:
+    """Conta e guarda a prévia de itens já lidos (a da plataforma ou a de um arquivo, como MAL/Letterboxd)."""
     conferir_tamanho(len(itens))
     casados = casamento.casar(nome, itens, casamento.pelo_catalogo)
     planos = _planejar(id_usuario, casados.todos, date.today())
@@ -172,7 +187,12 @@ def previa_de_itens(id_usuario: str, nome: str, itens: list[ItemDeOrigem]) -> di
     guardada = repositorio.criar_previa(id_usuario, nome, nova)
     novos = sum(1 for *_, m in planos if m.tipo == NOVO)
     contagens = resultado.criar(novos=novos, atualizados=len(planos) - novos, nao_encontrados=nova.nao_encontrados)
-    return {'id_previa': guardada['id_previa'], 'expira_em': guardada['expira_em'], **contagens.resposta()}
+    return {
+        'id_previa': guardada['id_previa'],
+        'expira_em': guardada['expira_em'],
+        'pendentes': pendentes,
+        **contagens.resposta(),
+    }
 
 
 def previa(id_usuario: str, nome: str) -> dict[str, Any]:
@@ -180,6 +200,9 @@ def previa(id_usuario: str, nome: str) -> dict[str, Any]:
     if nome in SO_SINCRONIZAM:
         rotulo = plataforma(nome).rotulo
         raise SemPrevia(f'A {rotulo} não tem prévia: use "Sincronizar agora".')
+    if nome in SO_ARQUIVO:
+        rotulo = plataforma(nome).rotulo
+        raise SemPrevia(f'O {rotulo} é importado enviando o arquivo exportado no Web.')
     escolhida = plataforma_disponivel(nome)
     conta = repositorio.conta(id_usuario, nome)
     if conta is None:
@@ -201,13 +224,25 @@ def _gravar(db, id_usuario: str, casados: Iterable[casamento.Casado],
 
     novos = atualizados = 0
     for item, midia, atual, mudanca in planos:
+        # Importação externa nunca inventa `data_conclusao = hoje` para histórico sem data (ADR 0016).
+        conclusao_auto = item.tipo != 'filme'
         if mudanca.tipo == NOVO:
-            gravado = lista.adicionar(id_usuario, {**mudanca.campos, 'id_midia': midia['id_midia']}, hoje=hoje)
+            gravado = lista.adicionar(
+                id_usuario,
+                {**mudanca.campos, 'id_midia': midia['id_midia']},
+                hoje=hoje,
+                conclusao_automatica=conclusao_auto,
+            )
             novos += gravado.bem_sucedido
         else:
             # Q114b: a origem chegar ao total nunca soma Recontagem.
             gravado = lista.atualizar(
-                id_usuario, atual['id_lista'], mudanca.campos, contar_recontagem=False, hoje=hoje,
+                id_usuario,
+                atual['id_lista'],
+                mudanca.campos,
+                contar_recontagem=False,
+                conclusao_automatica=conclusao_auto,
+                hoje=hoje,
             )
             atualizados += gravado.bem_sucedido
         if not gravado.bem_sucedido:
@@ -250,7 +285,7 @@ def confirmar(id_usuario: str, id_previa: str, *, hoje: date | None = None) -> d
     return final.resposta()
 
 
-_ARTIGO_DO_TIPO = {'anime': 'um anime', 'manga': 'um mangá', 'jogo': 'um jogo'}
+_ARTIGO_DO_TIPO = {'anime': 'um anime', 'manga': 'um mangá', 'jogo': 'um jogo', 'filme': 'um filme'}
 
 
 def vincular(id_usuario: str, nome: str, origem_id: str, id_midia: str, *, hoje: date | None = None) -> dict[str, Any]:

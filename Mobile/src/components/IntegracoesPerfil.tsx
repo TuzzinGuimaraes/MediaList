@@ -13,6 +13,7 @@ import {
   PEDIDO_DE_CONTA,
   resumoDaImportacao,
   SINCRONIZA_SEM_PREVIA,
+  SOMENTE_ARQUIVO,
   temOQueConfirmar,
   textoDePendentes,
   vinculavel,
@@ -282,12 +283,17 @@ function Conectada({ integracao }: { integracao: Integracao }) {
 }
 
 function Plataforma({ integracao }: { integracao: Integracao }) {
+  const somenteArquivo = SOMENTE_ARQUIVO.has(integracao.plataforma);
   return (
     <View accessibilityLabel={integracao.rotulo} className="gap-3 rounded-md border border-borda p-4">
       <Text accessibilityRole="header" className="text-corpo font-bold text-texto-forte">
         {integracao.rotulo}
       </Text>
-      {!integracao.disponivel ? (
+      {somenteArquivo ? (
+        <Text className="text-corpo text-texto-suave">
+          {`A importação por arquivo do ${integracao.rotulo} está disponível pelo navegador (Web).`}
+        </Text>
+      ) : !integracao.disponivel ? (
         <Text className="text-corpo text-texto-suave">{textos.indisponivel}</Text>
       ) : integracao.conectada ? (
         <Conectada integracao={integracao} />

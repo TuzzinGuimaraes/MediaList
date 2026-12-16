@@ -42,6 +42,16 @@ export function VersaoDoApp() {
         <Text className="text-legenda text-texto-suave">{textos.versao}</Text>
         <Text className="text-corpo text-texto-forte">{valor}</Text>
       </View>
+      <View className="gap-1.5 border-t border-borda pt-3">
+        <View className="self-start rounded px-2 py-0.5" style={{ backgroundColor: '#0d253f' }}>
+          <Text className="text-legenda font-bold" style={{ color: '#01b4e4' }}>
+            TMDB
+          </Text>
+        </View>
+        <Text className="text-legenda text-texto-suave">
+          This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+        </Text>
+      </View>
       {Updates.isEnabled && isUpdatePending ? (
         <Botao
           titulo={textos.atualizar}

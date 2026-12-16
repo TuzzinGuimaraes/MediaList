@@ -98,7 +98,7 @@ def test_get_lista_tipa_a_midia_do_item_com_os_enums_da_midia(client, auth_heade
 def test_get_lista_recusa_tipo_desconhecido_no_envelope(client, auth_headers, listar):
     chamadas = listar([])
 
-    response = client.get('/api/lista?tipo=filme', headers=auth_headers)
+    response = client.get('/api/lista?tipo=desconhecido', headers=auth_headers)
 
     assert response.status_code == 400
     assert response.get_json()['codigo'] == 'dados_invalidos'

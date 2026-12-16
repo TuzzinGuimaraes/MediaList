@@ -44,3 +44,11 @@ def test_hosts_de_imagem_da_steam_na_csp_sao_os_que_o_backend_aceita():
     img_src = re.search(r'img-src ([^;]*)', _headers_nginx()['Content-Security-Policy']).group(1).split()
     da_steam = {fonte.removeprefix('https://') for fonte in img_src if 'steam' in fonte or 'akamaihd' in fonte}
     assert da_steam == set(HOSTS_DE_IMAGEM_STEAM)
+
+
+def test_hosts_de_imagem_do_tmdb_na_csp_sao_os_que_o_backend_aceita():
+    from importacao.importar_filmes import HOSTS_DE_IMAGEM_TMDB
+
+    img_src = re.search(r'img-src ([^;]*)', _headers_nginx()['Content-Security-Policy']).group(1).split()
+    do_tmdb = {fonte.removeprefix('https://') for fonte in img_src if 'tmdb' in fonte}
+    assert do_tmdb == set(HOSTS_DE_IMAGEM_TMDB)

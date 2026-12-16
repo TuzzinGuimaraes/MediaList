@@ -14,6 +14,7 @@ from typing import Any, Callable, Iterable
 
 from banco import consultar
 from importacao.importar_animes import processar_e_inserir_anime
+from importacao.importar_filmes import processar_e_inserir_filme
 from importacao.importar_jogos import processar_e_inserir_jogo_do_detalhe, processar_e_inserir_jogo_steam
 from importacao.importar_mangas import processar_e_inserir_manga
 from integracoes.plataforma import ItemDeOrigem, uuid_valido
@@ -30,6 +31,8 @@ IMPORTADORES: dict[tuple[str, str], Callable[[dict], dict]] = {
     ('rawg', 'jogo'): processar_e_inserir_jogo_do_detalhe,
     # O `data` do `appdetails` da loja da Steam (jogo que o RAWG não reconhece).
     ('steam', 'jogo'): processar_e_inserir_jogo_steam,
+    # O detalhe do TMDB (`GET /3/movie/{id}?append_to_response=credits,external_ids,videos`).
+    ('tmdb', 'filme'): processar_e_inserir_filme,
 }
 
 #: (Tipo, fonte) -> coluna da tabela filha que acha a Mídia (UNIQUE), e se ela é inteira.
@@ -38,6 +41,7 @@ _COLUNAS: dict[tuple[str, str], tuple[str, bool]] = {
     ('manga', 'anilist'): ('anilist_id', True),
     ('jogo', 'rawg'): ('rawg_slug', False),
     ('jogo', 'steam'): ('steam_appid', True),
+    ('filme', 'tmdb'): ('tmdb_id', True),
 }
 
 #: Mídia localizada: `{'id_midia', 'tipo', 'total'}` (total do Progresso; None no jogo).

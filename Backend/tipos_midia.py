@@ -72,6 +72,14 @@ TIPOS: dict[str, TipoMidia] = {
         coluna_status='status_jogo', coluna_total=None, unidade_progresso='horas',
         aplicavel_a=['jogo'], chaves_extras=('steam_appid',),
     ),
+    'filme': TipoMidia(
+        tabela='filmes', apelido='f', chave_fonte='tmdb_id', origem_nota='TMDB',
+        colunas=('status_filme', 'duracao_minutos', 'diretor', 'idioma_original', 'trailer_url'),
+        # Filme não tem Progresso incremental nem horas jogadas (ADR 0016).
+        coluna_status='status_filme', coluna_total=None, unidade_progresso='horas',
+        aplicavel_a=['filme'], chaves_extras=('imdb_id',),
+        colunas_fonte=('adulto', 'popularidade_fonte', 'colecao_tmdb_id'),
+    ),
 }
 
 

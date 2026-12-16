@@ -15,6 +15,7 @@ import {
   mudarEdicao,
   nomeDaRecontagem,
   nomeDoProgresso,
+  temCampoDeProgresso,
   temProgresso,
   validarItem,
 } from '@dominio/itemLista';
@@ -233,6 +234,7 @@ export function EditorItem({ midia, item, aoFechar }: Props) {
     }
   };
 
+  const mostrarProgresso = temCampoDeProgresso(tipo);
   const rotuloProgresso = temProgresso(tipo) && total !== null ? `${nomeDoProgresso(tipo)} (de ${total})` : nomeDoProgresso(tipo);
 
   return (
@@ -314,12 +316,14 @@ export function EditorItem({ midia, item, aoFechar }: Props) {
       </View>
 
       <View className="flex-row gap-2">
-        <CampoCurto
-          rotulo={rotuloProgresso}
-          value={form.progresso}
-          onChangeText={mudar('progresso')}
-          keyboardType="number-pad"
-        />
+        {mostrarProgresso ? (
+          <CampoCurto
+            rotulo={rotuloProgresso}
+            value={form.progresso}
+            onChangeText={mudar('progresso')}
+            keyboardType="number-pad"
+          />
+        ) : null}
         <CampoCurto rotulo={textos.nota} value={form.nota} onChangeText={mudar('nota')} keyboardType="decimal-pad" placeholder="0 a 10" />
         <ContadorRecontagem tipo={tipo} valor={Number(form.recontagem) || 0} mudar={(n) => mudar('recontagem')(String(Math.max(0, n)))} />
       </View>

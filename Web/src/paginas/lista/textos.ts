@@ -1,6 +1,7 @@
 // Textos da tela Minha Lista.
+import type { TipoMidia } from '@dominio/estadoConsumo';
 import type { OrdemLista, TipoDaLista } from '@dominio/filtrosLista';
-import { temProgresso, totalDoItem } from '@dominio/itemLista';
+import { modoDoProgresso, totalDoItem } from '@dominio/itemLista';
 
 import type { ItemLista } from './api';
 import type { FormatoLista } from './preferencias';
@@ -70,7 +71,13 @@ export function haQuanto(iso: string, agora: number = Date.now()): string {
 }
 
 /** O Tipo na coluna e nas subseções do "Todos". */
-export const NOMES_TIPO_DA_LISTA: Record<TipoDaLista, string> = { todos: 'Todos', anime: 'Anime', manga: 'Mangá', jogo: 'Jogos' };
+export const NOMES_TIPO_DA_LISTA: Record<TipoDaLista, string> = {
+  todos: 'Todos',
+  anime: 'Anime',
+  manga: 'Mangá',
+  jogo: 'Jogos',
+  filme: 'Filmes',
+};
 
 /** Nome da Ordem no seletor; o padrão e as horas dizem o que valem para o Tipo escolhido. */
 export function nomeDaOrdem(ordem: OrdemLista, tipo: TipoDaLista): string {
@@ -90,12 +97,14 @@ export function nomeDaOrdem(ordem: OrdemLista, tipo: TipoDaLista): string {
   }
 }
 
-/** Unidade do Progresso de anime e mangá ("12/24 ep", "40 cap"). */
-export const UNIDADE = { anime: 'ep', manga: 'cap' } as const;
+/** Unidade do Progresso nos Tipos medidos em unidades ("12/24 ep", "40 cap"). */
+export const UNIDADE: Partial<Record<TipoMidia, string>> = { anime: 'ep', manga: 'cap' };
 
-/** "12/24" (ou "12" sem total) no anime/mangá; "148 h" no jogo, null sem horas. */
+/** "12/24" (ou "12" sem total) em unidades; "148 h" em horas; null sem consumo mensurável. */
 export function textoDoConsumo(item: ItemLista): string | null {
-  if (!temProgresso(item.tipo)) return item.progresso_atual ? `${formatarNumero(item.progresso_atual)} h` : null;
+  const modo = modoDoProgresso(item.tipo);
+  if (modo === 'nenhum') return null;
+  if (modo === 'horas') return item.progresso_atual ? `${formatarNumero(item.progresso_atual)} h` : null;
   const total = totalDoItem(item);
   const atual = item.progresso_atual ?? 0;
   return total !== null ? `${atual}/${total}` : `${atual}`;

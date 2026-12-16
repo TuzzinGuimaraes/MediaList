@@ -20,5 +20,12 @@
     "abandonado": "abandonado",
     "concluido": "zerado",
     "platinado": "platinado"
+  },
+  "filme": {
+    "planejado": "planejado",
+    "em_progresso": "assistindo",
+    "pausado": "pausado",
+    "abandonado": "abandonado",
+    "concluido": "assistido"
   }
 }

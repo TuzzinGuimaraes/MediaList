@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 
 import { estadoDe, NOMES_ESTADO, type TipoMidia } from '@dominio/estadoConsumo';
 import { crescente, type OrdemLista } from '@dominio/filtrosLista';
-import { proporcaoDoFio, temProgresso } from '@dominio/itemLista';
+import { proporcaoDoFio, temHoras, temProgresso } from '@dominio/itemLista';
 import { tituloDaMidia } from '@dominio/midia';
 
 import { FOCO } from '../../componentes/estilos';
@@ -27,7 +27,7 @@ const COLUNAS = 'grid-cols-[minmax(0,1fr)_56px_88px_28px] md:grid-cols-[minmax(0
 
 const ALTURA = { compacta: 64, texto: 34 } as const;
 
-const autoria = (i: ItemLista) => i.desenvolvedor ?? i.estudio ?? i.autor ?? null;
+const autoria = (i: ItemLista) => i.desenvolvedor ?? i.estudio ?? i.autor ?? i.diretor ?? null;
 
 /** A coluna que a Ordem em vigor ordena: a padrão (Q120) é a nota no anime/mangá e as horas no jogo. */
 function colunaDaOrdem(ordem: OrdemLista, tipo: TipoMidia | null): OrdemLista {
@@ -75,7 +75,9 @@ function Cabecalho({ tipo, ordenacao, capa }: { tipo: TipoMidia | null; ordenaca
     >
       {coluna('titulo', textos.colunaTitulo, `justify-self-start ${capa ? 'ml-11' : '-ml-1'}`)}
       {coluna('nota', textos.colunaNota, 'justify-self-end -mr-1')}
-      {coluna('horas', tipo === 'jogo' ? textos.colunaHoras : textos.colunaProgresso, 'justify-self-end -mr-1')}
+      {tipo === 'filme'
+        ? coluna(null, '')
+        : coluna('horas', tipo === 'jogo' ? textos.colunaHoras : textos.colunaProgresso, 'justify-self-end -mr-1')}
       {coluna(null, textos.status)}
       {coluna('atualizacao', textos.colunaAtualizado, 'hidden md:block justify-self-end -mr-1')}
     </div>
@@ -157,7 +159,7 @@ function Linha({ item, indice, formato, mudarStatus }: PropsLinha) {
         <Nota nota={item.nota_usuario} tamanho={compacta ? 14 : 13} />
       </span>
       <span role="cell" className="justify-self-end">
-        <Consumo item={item} tamanho={compacta ? (temProgresso(item.tipo) ? 14 : 17) : 13} />
+        <Consumo item={item} tamanho={compacta ? (temHoras(item.tipo) ? 17 : 14) : 13} />
       </span>
       <span role="cell" className="min-w-0 justify-self-center md:justify-self-stretch">
         <StatusDaLinha item={item} mudar={mudarStatus} />

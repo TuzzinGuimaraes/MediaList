@@ -715,3 +715,38 @@ def test_conclusao_automatica_usa_o_hoje_injetado():
 
     assert resultado.codigo == OK
     assert repo.itens['LST-1']['data_conclusao'] == '2026-11-25'
+
+
+def test_filme_concluido_grava_data_e_soma_recontagem_em_outro_dia():
+    midias = _catalogo()
+    midias['MID-FILME'] = {'tipo': 'filme', 'progresso_total_padrao': None}
+    item = _item(id_midia='MID-FILME', status_consumo='planejado', progresso_atual=0)
+    lista = FakeItensLista(midias=midias, itens={'LST-1': item})
+    modulo = ListaPessoal(lista, FakeCatalogo(midias))
+
+    primeiro = modulo.atualizar(DONO, 'LST-1', {'status_consumo': 'assistido'}, hoje=date(2026, 10, 1))
+    assert primeiro.codigo == OK
+    assert lista.itens['LST-1']['data_conclusao'] == '2026-10-01'
+    assert lista.itens['LST-1'].get('total_rewatches', 0) == 0
+
+    # Desfazer no mesmo dia não soma recontagem.
+    modulo.atualizar(DONO, 'LST-1', {'status_consumo': 'planejado'}, hoje=date(2026, 10, 1))
+    modulo.atualizar(DONO, 'LST-1', {'status_consumo': 'assistido'}, hoje=date(2026, 10, 1))
+    assert lista.itens['LST-1'].get('total_rewatches', 0) == 0
+
+    # Reassistir em outro dia soma +1 e atualiza a data.
+    modulo.atualizar(DONO, 'LST-1', {'status_consumo': 'assistindo'}, hoje=date(2026, 10, 15))
+    modulo.atualizar(DONO, 'LST-1', {'status_consumo': 'assistido'}, hoje=date(2026, 10, 15))
+    assert lista.itens['LST-1']['total_rewatches'] == 1
+    assert lista.itens['LST-1']['data_conclusao'] == '2026-10-15'
+
+
+def test_filme_recusa_rotulo_de_outro_tipo():
+    midias = _catalogo()
+    midias['MID-FILME'] = {'tipo': 'filme', 'progresso_total_padrao': None}
+    lista = FakeItensLista(midias=midias, itens={})
+    modulo = ListaPessoal(lista, FakeCatalogo(midias))
+
+    resultado = modulo.adicionar(DONO, {'id_midia': 'MID-FILME', 'status_consumo': 'platinado'}, hoje=HOJE)
+    assert resultado.codigo == INVALIDO
+    assert 'status_consumo' in (resultado.detalhes or {})

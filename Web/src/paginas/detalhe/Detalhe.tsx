@@ -86,8 +86,14 @@ function Poster({ midia, item }: { midia: MidiaDetalhe; item: Item | null | unde
   );
 }
 
+function trailerSeguro(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{1,64}$/.test(url) ? url : null;
+}
+
 function Ficha({ midia, item }: { midia: MidiaDetalhe; item: Item | null | undefined }) {
   const lancamento = formatarData(midia.data_lancamento);
+  const trailer = trailerSeguro(midia.trailer_url);
   const linhas: [string, string][] = [
     ...(item ? [['Status', nomeDoRotulo(item.status_consumo, midia.tipo)] as [string, string]] : []),
     ...(item && temProgresso(midia.tipo) ? [['Progresso', textoDoProgresso(item)] as [string, string]] : []),
@@ -103,6 +109,21 @@ function Ficha({ midia, item }: { midia: MidiaDetalhe; item: Item | null | undef
           <dd className="text-right font-semibold text-texto-forte">{valor}</dd>
         </div>
       ))}
+      {trailer ? (
+        <div className="flex justify-between gap-4 px-4 py-2.5 text-[14px]">
+          <dt className="text-texto-suave">Trailer</dt>
+          <dd className="text-right font-semibold">
+            <a
+              href={trailer}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-marca-texto underline hover:text-texto-forte"
+            >
+              Assistir trailer
+            </a>
+          </dd>
+        </div>
+      ) : null}
     </dl>
   );
 }

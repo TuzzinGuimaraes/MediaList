@@ -167,6 +167,19 @@ export function Casca() {
       <main id="conteudo" className="min-h-screen" style={temDestaque ? undefined : { paddingTop: ALTURA_NAV }}>
         <Outlet />
       </main>
+      <footer className="border-t border-borda/60 px-6 py-4 text-[12px] text-texto-suave lg:px-12">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2">
+            <svg aria-hidden width="44" height="16" viewBox="0 0 88 32" className="shrink-0">
+              <rect width="88" height="32" rx="6" fill="#0d253f" />
+              <text x="44" y="21" textAnchor="middle" fill="#01b4e4" fontSize="14" fontWeight="700" fontFamily="sans-serif">
+                TMDB
+              </text>
+            </svg>
+            <span>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
+          </span>
+        </div>
+      </footer>
     </>
   );
 }

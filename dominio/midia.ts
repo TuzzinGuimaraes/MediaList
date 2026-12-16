@@ -62,7 +62,7 @@ export function notaDeRanking(midia: Pick<NotasDaMidia, 'nota_media' | 'nota_fon
   return midia.nota_media ?? midia.nota_fonte ?? null;
 }
 
-type Atributo = [rotulo: string, valor: string | number | null];
+type Atributo = [rotulo: string, valor: string | number | null | undefined];
 
 /** Nomes na tela das Demografias (o enum da API vem em minúsculas). */
 const NOMES_DEMOGRAFIA: Record<NonNullable<Midia['demografia']>, string> = {
@@ -72,6 +72,35 @@ const NOMES_DEMOGRAFIA: Record<NonNullable<Midia['demografia']>, string> = {
   josei: 'Josei',
   kodomomuke: 'Kodomomuke',
 };
+
+/** "2 h 15 min", "2 h", "45 min"; nulo ou zero fica fora. */
+export function formatarDuracao(minutos: number | null | undefined): string | null {
+  if (minutos == null || minutos <= 0) return null;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (horas === 0) return `${resto} min`;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
+
+const nomesDeIdioma =
+  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames(['pt-BR'], { type: 'language' })
+    : null;
+
+/** Código ISO 639-1 ("en", "ja", "pt") em português capitalizado; código desconhecido volta em maiúsculas. */
+export function nomeDoIdioma(codigo: string | null | undefined): string | null {
+  const limpo = codigo?.trim();
+  if (!limpo) return null;
+  try {
+    const nome = nomesDeIdioma?.of(limpo);
+    if (nome && nome.toLowerCase() !== limpo.toLowerCase()) {
+      return nome.charAt(0).toUpperCase() + nome.slice(1);
+    }
+  } catch {
+    // Código fora do padrão ISO cai no fallback em maiúsculas.
+  }
+  return limpo.toUpperCase();
+}
 
 /** Atributos específicos do Tipo de mídia; os vazios ficam de fora. O status de lançamento aparece como
  * "Situação", com o nome legível, porque "Status" na tela é o Estado de consumo. */
@@ -96,6 +125,12 @@ export function atributosDoTipo(midia: Midia): [string, string][] {
       ['Situação', nomeSituacao],
       ['Desenvolvedor', midia.desenvolvedor],
       ['Publicadora', midia.publicadora],
+    ],
+    filme: [
+      ['Duração', formatarDuracao(midia.duracao_minutos)],
+      ['Diretor', midia.diretor],
+      ['Situação', nomeSituacao],
+      ['Idioma original', nomeDoIdioma(midia.idioma_original)],
     ],
   };
   return (porTipo[midia.tipo] ?? [])

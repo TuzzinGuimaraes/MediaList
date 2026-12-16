@@ -11,6 +11,7 @@ import {
   iniciarEdicao,
   mudarEdicao,
   nomeDoProgresso,
+  temCampoDeProgresso,
   temProgresso,
   validarItem,
 } from '@dominio/itemLista';
@@ -87,6 +88,7 @@ export function EditorItem({ midia, item, fechar }: Props) {
     }
   };
 
+  const mostrarProgresso = temCampoDeProgresso(tipo);
   const rotuloProgresso =
     temProgresso(tipo) && total !== null ? `${nomeDoProgresso(tipo)} (de ${total})` : nomeDoProgresso(tipo);
 
@@ -121,8 +123,10 @@ export function EditorItem({ midia, item, fechar }: Props) {
           {item ? textos.editar : textos.adicionar} · {nomeDoTipo(tipo)}
         </p>
         <EscolhaStatus tipo={tipo} valor={form.status_consumo} mudar={mudar('status_consumo')} />
-        <div className="grid grid-cols-3 gap-4">
-          <Campo rotulo={rotuloProgresso} inputMode="numeric" value={form.progresso} onChange={(e) => mudar('progresso')(e.target.value)} />
+        <div className={`grid gap-4 ${mostrarProgresso ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {mostrarProgresso ? (
+            <Campo rotulo={rotuloProgresso} inputMode="numeric" value={form.progresso} onChange={(e) => mudar('progresso')(e.target.value)} />
+          ) : null}
           <Campo rotulo={textos.nota} inputMode="decimal" placeholder="0 a 10" value={form.nota} onChange={(e) => mudar('nota')(e.target.value)} />
           <ContadorRecontagem
             tipo={tipo}

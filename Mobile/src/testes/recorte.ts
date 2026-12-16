@@ -5,7 +5,7 @@ export const pilulaRecorte = (nome?: string) =>
   screen.findByRole('button', { name: nome ? `Catálogo: ${nome}` : /^Catálogo:/ });
 
 /** Abre o menu da pílula e escolhe a opção pelo nome. */
-export async function trocarRecorte(nome: 'Anime & Mangá' | 'Jogos') {
+export async function trocarRecorte(nome: 'Anime & Mangá' | 'Jogos' | 'Filmes') {
   await fireEvent.press(await pilulaRecorte());
   await fireEvent.press(await screen.findByRole('menuitem', { name: nome }));
 }

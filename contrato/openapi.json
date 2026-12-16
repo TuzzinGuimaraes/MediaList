@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "ArquivoLetterboxd": {
+        "description": "O arquivo `.zip` oficial exportado do Letterboxd (`Export Your Data`), até 10 MB.",
+        "properties": {
+          "arquivo": {
+            "format": "binary",
+            "title": "Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arquivo"
+        ],
+        "title": "ArquivoLetterboxd",
+        "type": "object"
+      },
       "ArquivoXml": {
         "description": "O XML exportado do MyAnimeList (também o do AniList e do Kitsu), `.xml` ou `.xml.gz`, até 5 MB.",
         "properties": {
@@ -72,7 +87,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo Midia",
             "type": "string"
@@ -327,7 +343,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -821,7 +838,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -845,7 +863,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -881,7 +900,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -988,6 +1008,18 @@
             ],
             "default": null,
             "title": "Desenvolvedor"
+          },
+          "diretor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diretor"
           },
           "estudio": {
             "anyOf": [
@@ -1128,7 +1160,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -1183,7 +1216,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -1235,7 +1269,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -1279,7 +1314,8 @@
               "completo",
               "lido",
               "zerado",
-              "platinado"
+              "platinado",
+              "assistido"
             ],
             "title": "Status Consumo",
             "type": "string"
@@ -1552,6 +1588,18 @@
             "default": null,
             "title": "Desenvolvedor"
           },
+          "diretor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diretor"
+          },
           "duracao_episodio": {
             "anyOf": [
               {
@@ -1564,6 +1612,19 @@
             "default": null,
             "ge": 0,
             "title": "Duracao Episodio"
+          },
+          "duracao_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "ge": 0,
+            "title": "Duracao Minutos"
           },
           "estudio": {
             "anyOf": [
@@ -1604,6 +1665,18 @@
             "default": null,
             "description": "Ids dos gêneros; presente, substitui os da Mídia",
             "title": "Generos"
+          },
+          "idioma_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Idioma Original"
           },
           "modo_jogo": {
             "anyOf": [
@@ -1764,6 +1837,24 @@
             "default": null,
             "title": "Status Anime"
           },
+          "status_filme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Filme"
+          },
           "status_jogo": {
             "anyOf": [
               {
@@ -1837,6 +1928,18 @@
             ],
             "default": null,
             "title": "Titulo Romaji"
+          },
+          "tmdb_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tmdb Id"
           },
           "trailer_url": {
             "anyOf": [
@@ -2451,7 +2554,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -2480,7 +2584,8 @@
               "enum": [
                 "anime",
                 "manga",
-                "jogo"
+                "jogo",
+                "filme"
               ],
               "type": "string"
             },
@@ -2542,7 +2647,8 @@
             "enum": [
               "anilist",
               "mal",
-              "steam"
+              "steam",
+              "letterboxd"
             ],
             "title": "Plataforma",
             "type": "string"
@@ -2729,6 +2835,30 @@
             ],
             "title": "Desenvolvedor"
           },
+          "diretor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diretor"
+          },
+          "duracao_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duracao Minutos"
+          },
           "episodios_lancados": {
             "anyOf": [
               {
@@ -2794,6 +2924,18 @@
             "title": "Id Midia",
             "type": "string"
           },
+          "idioma_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Idioma Original"
+          },
           "modo_jogo": {
             "anyOf": [
               {
@@ -2821,7 +2963,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nota do AniList/RAWG, gravada pela Importação",
+            "description": "Nota do AniList/RAWG/TMDB, gravada pela Importação",
             "title": "Nota Fonte"
           },
           "nota_media": {
@@ -2890,7 +3032,8 @@
               {
                 "enum": [
                   "AniList",
-                  "RAWG"
+                  "RAWG",
+                  "TMDB"
                 ],
                 "type": "string"
               },
@@ -3033,6 +3176,15 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -3051,10 +3203,29 @@
               "completo",
               "lido",
               "zerado",
-              "platinado"
+              "platinado",
+              "assistido"
             ],
             "title": "Status Consumo",
             "type": "string"
+          },
+          "status_filme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Filme"
           },
           "status_jogo": {
             "anyOf": [
@@ -3095,7 +3266,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -3349,6 +3521,18 @@
             ],
             "title": "Desenvolvedor"
           },
+          "diretor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diretor"
+          },
           "duracao_episodio": {
             "anyOf": [
               {
@@ -3360,6 +3544,18 @@
             ],
             "description": "Minutos",
             "title": "Duracao Episodio"
+          },
+          "duracao_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duracao Minutos"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -3439,6 +3635,18 @@
             "title": "Id Midia",
             "type": "string"
           },
+          "idioma_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Idioma Original"
+          },
           "modo_jogo": {
             "anyOf": [
               {
@@ -3466,7 +3674,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nota do AniList/RAWG, gravada pela Importação",
+            "description": "Nota do AniList/RAWG/TMDB, gravada pela Importação",
             "title": "Nota Fonte"
           },
           "nota_media": {
@@ -3521,7 +3729,8 @@
               {
                 "enum": [
                   "AniList",
-                  "RAWG"
+                  "RAWG",
+                  "TMDB"
                 ],
                 "type": "string"
               },
@@ -3659,11 +3868,38 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
             "description": "O status do Tipo da Mídia",
             "title": "Status Catalogo"
+          },
+          "status_filme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Filme"
           },
           "status_jogo": {
             "anyOf": [
@@ -3745,7 +3981,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -3966,6 +4203,18 @@
             ],
             "title": "Desenvolvedor"
           },
+          "diretor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diretor"
+          },
           "duracao_episodio": {
             "anyOf": [
               {
@@ -3977,6 +4226,18 @@
             ],
             "description": "Minutos",
             "title": "Duracao Episodio"
+          },
+          "duracao_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duracao Minutos"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -4056,6 +4317,18 @@
             "title": "Id Midia",
             "type": "string"
           },
+          "idioma_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Idioma Original"
+          },
           "modo_jogo": {
             "anyOf": [
               {
@@ -4083,7 +4356,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nota do AniList/RAWG, gravada pela Importação",
+            "description": "Nota do AniList/RAWG/TMDB, gravada pela Importação",
             "title": "Nota Fonte"
           },
           "nota_media": {
@@ -4138,7 +4411,8 @@
               {
                 "enum": [
                   "AniList",
-                  "RAWG"
+                  "RAWG",
+                  "TMDB"
                 ],
                 "type": "string"
               },
@@ -4276,11 +4550,38 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
             "description": "O status do Tipo da Mídia",
             "title": "Status Catalogo"
+          },
+          "status_filme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Filme"
           },
           "status_jogo": {
             "anyOf": [
@@ -4362,7 +4663,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -4528,7 +4830,8 @@
               {
                 "enum": [
                   "AniList",
-                  "RAWG"
+                  "RAWG",
+                  "TMDB"
                 ],
                 "type": "string"
               },
@@ -4553,7 +4856,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -4686,7 +4990,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -4873,7 +5178,8 @@
                 "enum": [
                   "anime",
                   "manga",
-                  "jogo"
+                  "jogo",
+                  "filme"
                 ],
                 "type": "string"
               },
@@ -5044,7 +5350,8 @@
             "enum": [
               "anilist",
               "mal",
-              "steam"
+              "steam",
+              "letterboxd"
             ],
             "title": "Plataforma",
             "type": "string"
@@ -5322,6 +5629,11 @@
             "title": "Total Favoritos",
             "type": "integer"
           },
+          "total_filmes": {
+            "default": 0,
+            "title": "Total Filmes",
+            "type": "integer"
+          },
           "total_jogos": {
             "title": "Total Jogos",
             "type": "integer"
@@ -5467,6 +5779,12 @@
             "title": "Novos",
             "type": "integer"
           },
+          "pendentes": {
+            "default": 0,
+            "description": "Itens que não couberam no orçamento de buscas externas: confirme e reenvie o arquivo",
+            "title": "Pendentes",
+            "type": "integer"
+          },
           "total_nao_encontrados": {
             "title": "Total Nao Encontrados",
             "type": "integer"
@@ -5580,7 +5898,8 @@
                   "completo",
                   "lido",
                   "zerado",
-                  "platinado"
+                  "platinado",
+                  "assistido"
                 ],
                 "type": "string"
               },
@@ -5596,7 +5915,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -6339,6 +6659,18 @@
             ],
             "title": "Desenvolvedor"
           },
+          "diretor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diretor"
+          },
           "duracao_episodio": {
             "anyOf": [
               {
@@ -6350,6 +6682,18 @@
             ],
             "description": "Minutos",
             "title": "Duracao Episodio"
+          },
+          "duracao_minutos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duracao Minutos"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -6429,6 +6773,18 @@
             "title": "Id Midia",
             "type": "string"
           },
+          "idioma_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Idioma Original"
+          },
           "modo_jogo": {
             "anyOf": [
               {
@@ -6459,7 +6815,7 @@
                 "type": "null"
               }
             ],
-            "description": "Nota do AniList/RAWG, gravada pela Importação",
+            "description": "Nota do AniList/RAWG/TMDB, gravada pela Importação",
             "title": "Nota Fonte"
           },
           "nota_media": {
@@ -6514,7 +6870,8 @@
               {
                 "enum": [
                   "AniList",
-                  "RAWG"
+                  "RAWG",
+                  "TMDB"
                 ],
                 "type": "string"
               },
@@ -6652,11 +7009,38 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
             "description": "O status do Tipo da Mídia",
             "title": "Status Catalogo"
+          },
+          "status_filme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lancado",
+                  "em_producao",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Filme"
           },
           "status_jogo": {
             "anyOf": [
@@ -6738,7 +7122,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -7105,7 +7490,8 @@
             "enum": [
               "anilist",
               "mal",
-              "steam"
+              "steam",
+              "letterboxd"
             ],
             "title": "Plataforma",
             "type": "string"
@@ -7114,7 +7500,8 @@
             "enum": [
               "anime",
               "manga",
-              "jogo"
+              "jogo",
+              "filme"
             ],
             "title": "Tipo",
             "type": "string"
@@ -8299,7 +8686,8 @@
                   "enum": [
                     "anime",
                     "manga",
-                    "jogo"
+                    "jogo",
+                    "filme"
                   ],
                   "type": "string"
                 },
@@ -8446,6 +8834,104 @@
           }
         ],
         "summary": "As plataformas de Integração e as contas conectadas do Usuário.",
+        "tags": [
+          "integracoes"
+        ]
+      }
+    },
+    "/api/integracoes/letterboxd/arquivo": {
+      "post": {
+        "description": "",
+        "operationId": "post__api_integracoes_letterboxd_arquivo",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ArquivoLetterboxd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaImportacao"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Prévia a partir do `.zip` oficial exportado do Letterboxd (só web). Não exige conta conectada.",
         "tags": [
           "integracoes"
         ]
@@ -9201,7 +9687,8 @@
                   "enum": [
                     "anime",
                     "manga",
-                    "jogo"
+                    "jogo",
+                    "filme"
                   ],
                   "type": "string"
                 },
@@ -9805,7 +10292,8 @@
                   "enum": [
                     "anime",
                     "manga",
-                    "jogo"
+                    "jogo",
+                    "filme"
                   ],
                   "type": "string"
                 },
@@ -9941,7 +10429,8 @@
                   "enum": [
                     "anime",
                     "manga",
-                    "jogo"
+                    "jogo",
+                    "filme"
                   ],
                   "type": "string"
                 },
@@ -10133,6 +10622,24 @@
               ],
               "default": null,
               "title": "Artista"
+            }
+          },
+          {
+            "description": "",
+            "in": "query",
+            "name": "diretor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Diretor"
             }
           },
           {
@@ -10391,7 +10898,8 @@
                   "enum": [
                     "anime",
                     "manga",
-                    "jogo"
+                    "jogo",
+                    "filme"
                   ],
                   "type": "string"
                 },
@@ -10449,7 +10957,8 @@
                   "enum": [
                     "anime",
                     "manga",
-                    "jogo"
+                    "jogo",
+                    "filme"
                   ],
                   "type": "string"
                 },
@@ -10505,7 +11014,8 @@
               "enum": [
                 "anime",
                 "manga",
-                "jogo"
+                "jogo",
+                "filme"
               ],
               "title": "Tipo",
               "type": "string"

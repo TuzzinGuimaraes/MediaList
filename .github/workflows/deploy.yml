@@ -140,6 +140,7 @@ jobs:
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
           MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
+          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
         run: |
           gravar() {
             printf '%s' "$2" | vercel env add "$1" --environment production --force --yes "$3"
@@ -153,6 +154,8 @@ jobs:
           if [ -n "$RAWG_API_KEY" ]; then gravar RAWG_API_KEY "$RAWG_API_KEY" --sensitive; fi
           # Opcional: sem ela o MyAnimeList fica indisponível pela API (o XML segue funcionando).
           if [ -n "$MAL_CLIENT_ID" ]; then gravar MAL_CLIENT_ID "$MAL_CLIENT_ID" --sensitive; fi
+          # Opcional: sem ela o catálogo de filmes e a busca do Letterboxd ficam indisponíveis.
+          if [ -n "$TMDB_ACCESS_TOKEN" ]; then gravar TMDB_ACCESS_TOKEN "$TMDB_ACCESS_TOKEN" --sensitive; fi
 
       - name: vercel pull
         env:
