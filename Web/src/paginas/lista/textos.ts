@@ -78,6 +78,7 @@ export const NOMES_TIPO_DA_LISTA: Record<TipoDaLista, string> = {
   jogo: 'Jogos',
   filme: 'Filmes',
   serie: 'Séries',
+  livro: 'Livros',
 };
 
 /** Nome da Ordem no seletor; o padrão e as horas dizem o que valem para o Tipo escolhido. */
@@ -99,7 +100,7 @@ export function nomeDaOrdem(ordem: OrdemLista, tipo: TipoDaLista): string {
 }
 
 /** Unidade do Progresso nos Tipos medidos em unidades ("12/24 ep", "40 cap"). */
-export const UNIDADE: Partial<Record<TipoMidia, string>> = { anime: 'ep', manga: 'cap', serie: 'ep' };
+export const UNIDADE: Partial<Record<TipoMidia, string>> = { anime: 'ep', manga: 'cap', serie: 'ep', livro: 'pág' };
 
 /** "12/24" (ou "12" sem total) em unidades; "148 h" em horas; null sem consumo mensurável. */
 export function textoDoConsumo(item: ItemLista): string | null {

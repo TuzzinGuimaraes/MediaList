@@ -28,6 +28,7 @@ export type BuscaExplorar = {
   demografia?: Demografia;
   diretor?: string;
   emissora?: string;
+  autor?: string;
   pagina?: number;
 };
 
@@ -41,6 +42,7 @@ export const FILTROS_DO_TIPO = [
   'demografia',
   'diretor',
   'emissora',
+  'autor',
 ] as const;
 
 const ORDENS: readonly OrdemExplorar[] = [
@@ -85,6 +87,7 @@ export function validarBuscaExplorar(s: Record<string, unknown>): BuscaExplorar 
     demografia: umDe(s.demografia, DEMOGRAFIAS.map((d) => d.valor)),
     diretor: texto(s.diretor),
     emissora: texto(s.emissora),
+    autor: texto(s.autor),
     pagina: pagina === 1 ? undefined : pagina,
   };
   return Object.fromEntries(Object.entries(busca).filter(([, v]) => v !== undefined)) as BuscaExplorar;
@@ -99,6 +102,7 @@ function doTipo(b: BuscaExplorar, tipo: TipoMidia) {
     demografia: tipo === 'manga' ? b.demografia : undefined,
     diretor: tipo === 'filme' ? b.diretor : undefined,
     emissora: tipo === 'serie' ? b.emissora : undefined,
+    autor: tipo === 'livro' ? b.autor : undefined,
   };
 }
 

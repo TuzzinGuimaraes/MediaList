@@ -40,4 +40,5 @@ def test_cada_rotulo_de_cada_tipo_conta_nos_concluidos_ou_em_andamento(client, p
         'jogo': {'total_midias': 6, 'concluidos': 2, 'em_andamento': 1},
         'filme': {'total_midias': 5, 'concluidos': 1, 'em_andamento': 1},
         'serie': {'total_midias': 5, 'concluidos': 1, 'em_andamento': 1},
+        'livro': {'total_midias': 5, 'concluidos': 1, 'em_andamento': 1},
     }

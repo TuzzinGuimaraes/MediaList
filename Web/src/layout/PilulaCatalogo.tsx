@@ -4,7 +4,7 @@ import { useCatalogo } from '../catalogo/CatalogoContext';
 import { Icone } from '../componentes/Icone';
 
 /** Troca do catálogo na nav. O leitor de tela diz "Catálogo"; a palavra Recorte não aparece.
- * No desktop/tablet usa a pílula horizontal; em telas muito estreitas (< sm), um seletor compacto. */
+ * No desktop (lg+) usa a pílula horizontal; em telas menores, um seletor compacto. */
 export function PilulaCatalogo({ sobreImagem }: { sobreImagem: boolean }) {
   const { recorte, trocar } = useCatalogo();
   return (
@@ -12,7 +12,7 @@ export function PilulaCatalogo({ sobreImagem }: { sobreImagem: boolean }) {
       <div
         role="group"
         aria-label="Catálogo"
-        className={`hidden rounded-full p-0.5 text-[13px] sm:flex ${sobreImagem ? 'bg-black/35 backdrop-blur' : 'bg-superficie-alta'}`}
+        className={`hidden rounded-full p-0.5 text-[13px] lg:flex ${sobreImagem ? 'bg-black/35 backdrop-blur' : 'bg-superficie-alta'}`}
       >
         {RECORTES.map((r) => (
           <button
@@ -33,7 +33,7 @@ export function PilulaCatalogo({ sobreImagem }: { sobreImagem: boolean }) {
         ))}
       </div>
       <div
-        className={`relative flex h-9 items-center rounded-full pl-3 pr-7 text-[13px] sm:hidden ${
+        className={`relative flex h-9 items-center rounded-full pl-3 pr-7 text-[13px] lg:hidden ${
           sobreImagem ? 'bg-black/35 text-white backdrop-blur' : 'bg-superficie-alta text-texto-forte'
         }`}
       >

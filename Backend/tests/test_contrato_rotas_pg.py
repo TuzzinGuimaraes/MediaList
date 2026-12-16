@@ -27,12 +27,12 @@ CHAVES_MIDIA = {
     'duracao_episodio', 'duracao_minutos', 'emissora', 'episodios_lancados', 'estudio', 'filme_trailer_url',
     'fonte_original', 'generos', 'generos_lista', 'id_anime', 'id_midia', 'idioma_original', 'jogo_trailer_url',
     'manga_anilist_id', 'manga_artista', 'modo_jogo', 'nota_fonte', 'nota_media', 'numero_capitulos',
-    'numero_episodios', 'numero_temporadas', 'numero_volumes', 'origem_nota', 'plataformas', 'poster_url',
-    'progresso_total_padrao', 'proximo_episodio_em', 'temporada_estacao', 'temporada_ano', 'temporada_estimada',
-    'formato', 'publicadora', 'publicadora_original', 'rawg_slug', 'revista', 'serie_trailer_url', 'sinopse',
-    'status_anime', 'status_catalogo', 'status_filme', 'status_jogo', 'status_manga', 'status_serie', 'tipo',
-    'tipo_label', 'titulo_ingles', 'titulo_original', 'titulo_romaji', 'tmdb_id', 'total_avaliacoes',
-    'total_concluidos', 'total_usuarios', 'trailer_url', 'unidade_progresso',
+    'numero_episodios', 'numero_paginas', 'numero_temporadas', 'numero_volumes', 'openlibrary_key', 'origem_nota',
+    'plataformas', 'poster_url', 'progresso_total_padrao', 'proximo_episodio_em', 'temporada_estacao',
+    'temporada_ano', 'temporada_estimada', 'formato', 'publicadora', 'publicadora_original', 'rawg_slug', 'revista',
+    'serie_trailer_url', 'sinopse', 'status_anime', 'status_catalogo', 'status_filme', 'status_jogo', 'status_livro',
+    'status_manga', 'status_serie', 'tipo', 'tipo_label', 'titulo_ingles', 'titulo_original', 'titulo_romaji',
+    'tmdb_id', 'total_avaliacoes', 'total_concluidos', 'total_usuarios', 'trailer_url', 'unidade_progresso',
 }
 #: Chaves de cada Item de GET /lista (modelo `ItemLista`). Explícitas, e não
 #: `CHAVES_MIDIA | ...`: a parte da Mídia no Item é `CamposDaMidia`, sem os campos só do detalhe.
@@ -40,21 +40,21 @@ CHAVES_ITEM = {
     'autor', 'banner_url', 'criador', 'data_lancamento', 'demografia', 'desenvolvedor', 'diretor', 'duracao_minutos',
     'emissora', 'episodios_lancados', 'estudio', 'fonte_original', 'idioma_original', 'proximo_episodio_em',
     'generos', 'generos_lista', 'id_midia', 'modo_jogo', 'nota_fonte', 'nota_media', 'numero_capitulos',
-    'numero_episodios', 'numero_temporadas', 'numero_volumes', 'origem_nota', 'plataformas', 'poster_url',
-    'publicadora', 'sinopse', 'status_anime', 'status_catalogo', 'status_filme', 'status_jogo', 'status_manga',
-    'status_serie', 'tipo', 'titulo_ingles', 'titulo_original', 'titulo_romaji', 'total_avaliacoes',
-    'total_concluidos', 'total_usuarios',
+    'numero_episodios', 'numero_paginas', 'numero_temporadas', 'numero_volumes', 'origem_nota', 'plataformas',
+    'poster_url', 'publicadora', 'sinopse', 'status_anime', 'status_catalogo', 'status_filme', 'status_jogo',
+    'status_livro', 'status_manga', 'status_serie', 'tipo', 'titulo_ingles', 'titulo_original', 'titulo_romaji',
+    'total_avaliacoes', 'total_concluidos', 'total_usuarios',
     'comentario', 'data_adicao', 'data_atualizacao', 'data_conclusao', 'data_inicio', 'favorito', 'id_lista',
     'nota_usuario', 'privado', 'progresso_atual', 'progresso_total', 'status_consumo', 'total_rewatches',
     'conquistas',
 }
 #: A Mídia em GET /midias, no detalhe e em trending (contrato-api 03): sem os apelidos legados
 #: (`id_anime`, `codigo_anime`, `*_trailer_url`, `*_anilist_id`, `manga_artista`), sem `codigo_midia`,
-#: `tipo_label`, `rawg_slug`, `tmdb_id`, `progresso_total_padrao` e `unidade_progresso`; `artista` no lugar de
-#: `manga_artista`.
+#: `tipo_label`, `rawg_slug`, `tmdb_id`, `openlibrary_key`, `progresso_total_padrao` e `unidade_progresso`;
+#: `artista` no lugar de `manga_artista`.
 CHAVES_MIDIA_CONTRATO = CHAVES_MIDIA - {
     'anime_anilist_id', 'anime_trailer_url', 'codigo_anime', 'codigo_midia', 'filme_trailer_url', 'id_anime',
-    'jogo_trailer_url', 'manga_anilist_id', 'manga_artista', 'progresso_total_padrao', 'rawg_slug',
+    'jogo_trailer_url', 'manga_anilist_id', 'manga_artista', 'openlibrary_key', 'progresso_total_padrao', 'rawg_slug',
     'serie_trailer_url', 'tipo_label', 'tmdb_id', 'unidade_progresso',
 } | {'artista'}
 CHAVES_POPULAR = {
