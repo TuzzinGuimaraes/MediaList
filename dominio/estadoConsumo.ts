@@ -3,9 +3,9 @@
 
 import rotulosDeEstado from './rotulosDeEstado.json';
 
-export type TipoMidia = 'anime' | 'manga' | 'jogo' | 'filme' | 'serie';
+export type TipoMidia = 'anime' | 'manga' | 'jogo' | 'filme' | 'serie' | 'livro';
 
-export const TIPOS: readonly TipoMidia[] = ['anime', 'manga', 'jogo', 'filme', 'serie'];
+export const TIPOS: readonly TipoMidia[] = ['anime', 'manga', 'jogo', 'filme', 'serie', 'livro'];
 
 /** Como cada Tipo aparece na tela: o nome e as palavras que mudam com ele. */
 export const APRESENTACAO_DO_TIPO: Record<
@@ -25,6 +25,7 @@ export const APRESENTACAO_DO_TIPO: Record<
   jogo: { nome: 'Jogo', maisConcluidos: 'Mais jogados', recontagem: 'Rejogado', progresso: 'Horas jogadas' },
   filme: { nome: 'Filme', maisConcluidos: 'Mais assistidos', recontagem: 'Reassistido', progresso: 'Horas assistidas' },
   serie: { nome: 'Série', maisConcluidos: 'Mais assistidos', recontagem: 'Reassistido', progresso: 'Episódios' },
+  livro: { nome: 'Livro', maisConcluidos: 'Mais lidos', recontagem: 'Relido', progresso: 'Páginas' },
 };
 
 export const NOMES_TIPO = Object.fromEntries(TIPOS.map((t) => [t, APRESENTACAO_DO_TIPO[t].nome])) as Record<

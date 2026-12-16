@@ -68,7 +68,7 @@ SELECT_MIDIA = f"""
         ma.status_manga,
         ma.numero_capitulos,
         ma.numero_volumes,
-        ma.autor,
+        COALESCE(ma.autor, l.autor) AS autor,
         ma.artista AS manga_artista,
         ma.publicadora_original,
         ma.revista,
@@ -85,7 +85,7 @@ SELECT_MIDIA = f"""
         f.status_filme,
         f.duracao_minutos,
         f.diretor,
-        COALESCE(f.idioma_original, s.idioma_original) AS idioma_original,
+        COALESCE(f.idioma_original, s.idioma_original, l.idioma_original) AS idioma_original,
         f.trailer_url AS filme_trailer_url,
         COALESCE(f.tmdb_id, s.tmdb_id) AS tmdb_id,
         s.status_serie,
@@ -93,6 +93,9 @@ SELECT_MIDIA = f"""
         s.emissora,
         s.criador,
         s.trailer_url AS serie_trailer_url,
+        l.status_livro,
+        l.numero_paginas,
+        l.openlibrary_key,
         COALESCE(a.trailer_url, j.trailer_url, f.trailer_url, s.trailer_url) AS trailer_url,
         {por_tipo('tm.nome_tipo', lambda t: f'{t.apelido}.{t.coluna_status}')} AS status_catalogo,
         {por_tipo('tm.nome_tipo', lambda t: t.coluna_total and f'{t.apelido}.{t.coluna_total}')}
@@ -140,8 +143,8 @@ ORDENS = {
     'mais_concluidos': f'total_concluidos DESC, {NOTA_DE_RANKING}',
     # Os mais esperados: a Popularidade da fonte (a do AniList), não a do MediaList.
     'popularidade_fonte': (
-        f'COALESCE(a.popularidade_fonte, f.popularidade_fonte, s.popularidade_fonte) DESC NULLS LAST, '
-        f'{NOTA_DE_RANKING}'
+        f'COALESCE(a.popularidade_fonte, f.popularidade_fonte, s.popularidade_fonte, l.popularidade_fonte) '
+        f'DESC NULLS LAST, {NOTA_DE_RANKING}'
     ),
     # Só a Nota da fonte (a do AniList/RAWG), sem a Nota média (ADR 0010).
     'nota_fonte': 'm.nota_fonte DESC NULLS LAST',
@@ -149,7 +152,7 @@ ORDENS = {
 
 #: Filtros de texto parcial, sem caixa: filtro -> coluna.
 FILTROS_PARCIAIS = {
-    'autor': 'ma.autor',
+    'autor': 'COALESCE(ma.autor, l.autor)',
     'estudio': 'a.estudio',
     'desenvolvedor': 'j.desenvolvedor',
     'artista': 'ma.artista',

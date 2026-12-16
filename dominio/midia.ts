@@ -157,6 +157,11 @@ export function atributosDoTipo(midia: Midia): [string, string][] {
       ['Criador', midia.criador],
       ['Idioma original', nomeDoIdioma(midia.idioma_original)],
     ],
+    livro: [
+      ['Páginas', midia.numero_paginas],
+      ['Autor', midia.autor],
+      ['Idioma original', nomeDoIdioma(midia.idioma_original)],
+    ],
   };
   return (porTipo[midia.tipo] ?? [])
     .filter(([, valor]) => valor != null && valor !== '')

@@ -11,7 +11,7 @@ são texto de apresentação, não sinônimos (ver **Rótulo de estado**).
 
 ## Mídia
 
-Uma obra do catálogo: um anime, um mangá, um jogo, um filme ou uma série. É a entidade que os usuários
+Uma obra do catálogo: um anime, um mangá, um jogo, um filme, uma série ou um livro. É a entidade que os usuários
 acompanham, avaliam e colocam nas suas listas.
 
 Toda Mídia tem exatamente um **Tipo de mídia** e existe uma única vez no catálogo,
@@ -32,10 +32,10 @@ título só. Não existe título em português.
 
 ## Tipo de mídia
 
-Uma das cinco naturezas de obra que o sistema conhece: `anime`, `manga`, `jogo`, `filme`, `serie`.
+Uma das seis naturezas de obra que o sistema conhece: `anime`, `manga`, `jogo`, `filme`, `serie`, `livro`.
 
 O Tipo determina quais atributos específicos a Mídia tem (episódios para anime, capítulos
-e demografia para mangá, plataformas para jogo, duração e diretor para filme, temporadas, episódios e emissora para série), quais **Gêneros**
+e demografia para mangá, plataformas para jogo, duração e diretor para filme, temporadas, episódios e emissora para série, páginas e autor para livro), quais **Gêneros**
 se aplicam a ela, e quais **Rótulos de estado** são válidos na lista de um usuário.
 
 O Tipo é imutável: uma Mídia não muda de tipo. A adaptação de um mangá em anime são duas
@@ -119,6 +119,10 @@ lançamento (além de `video=true` em filmes e `Talk Show`, `News` e animações
 Cada filme traz detalhes, diretor, `imdb_id`, coleção e trailer; cada série traz temporadas, episódios,
 episódios lançados, próximo episódio, emissora, criador, `imdb_id` e trailer.
 
+No Open Library (**livros**), a Importação percorre páginas ordenadas por popularidade
+(`ratings_count:[5 TO *]`, `sort=readinglog`) com cursor (`tipo_midia = 'livro'`), pulando obras sem capa,
+sem ano de publicação ou sem autor, e hidrata a sinopse em `/works/{olid}.json` (ADR-0018).
+
 ## Integração
 
 A conta pública do Usuário numa plataforma externa (AniList, MyAnimeList, Steam) ou o arquivo oficial
@@ -183,7 +187,7 @@ item do Resultado e baixa o total.
 ## Recorte de catálogo
 
 O agrupamento de Tipos de mídia que o usuário está visualizando no momento: `animanga`
-(animes e mangás juntos), `jogos` ou `filmes` (filmes e séries juntos).
+(animes e mangás juntos), `jogos`, `filmes` (filmes e séries juntos) ou `livros`.
 
 **É estado de interface, não de domínio.** Não existe no backend, não é persistido na conta
 do usuário e não altera o que está armazenado — apenas filtra o que a tela mostra. Duas
@@ -192,7 +196,7 @@ pessoas com Recortes diferentes veem o mesmo Catálogo.
 > Não confundir com **sessão**, que neste projeto significa a sessão autenticada (login,
 > token, logout). O Recorte de catálogo não tem relação com autenticação.
 
-Na interface aparece só como o valor ("Anime & Mangá", "Jogos", "Filmes & Séries"); a palavra Recorte não vai
+Na interface aparece só como o valor ("Anime & Mangá", "Jogos", "Filmes & Séries", "Livros"); a palavra Recorte não vai
 para a tela, e o leitor de tela diz "Catálogo".
 
 ---
@@ -283,14 +287,14 @@ como **Situação**, para não colidir.
 O nome que um **Estado de consumo** recebe para um **Tipo de mídia** específico. O estado é
 o mesmo; a palavra muda com o tipo da obra.
 
-| Estado de consumo | anime | manga | jogo | filme | serie |
-|---|---|---|---|---|---|
-| Planejado | `planejado` | `planejado` | `na_fila` | `planejado` | `planejado` |
-| Em progresso | `assistindo` | `lendo` | `jogando` | `assistindo` | `assistindo` |
-| Pausado | `pausado` | `pausado` | `pausado` | `pausado` | `pausado` |
-| Abandonado | `abandonado` | `abandonado` | `abandonado` | `abandonado` | `abandonado` |
-| Concluído | `completo` | `lido` | `zerado` | `assistido` | `assistido` |
-| Platinado | — | — | `platinado` | — | — |
+| Estado de consumo | anime | manga | jogo | filme | serie | livro |
+|---|---|---|---|---|---|---|
+| Planejado | `planejado` | `planejado` | `na_fila` | `planejado` | `planejado` | `planejado` |
+| Em progresso | `assistindo` | `lendo` | `jogando` | `assistindo` | `assistindo` | `lendo` |
+| Pausado | `pausado` | `pausado` | `pausado` | `pausado` | `pausado` | `pausado` |
+| Abandonado | `abandonado` | `abandonado` | `abandonado` | `abandonado` | `abandonado` | `abandonado` |
+| Concluído | `completo` | `lido` | `zerado` | `assistido` | `assistido` | `lido` |
+| Platinado | — | — | `platinado` | — | — | — |
 
 Um Rótulo só é válido para o Tipo da Mídia do Item: um anime nunca está `platinado` nem
 `jogando`.
@@ -302,7 +306,7 @@ e não termos do domínio.
 ## Progresso
 
 Quanto da Mídia o Usuário já consumiu, em unidades do Tipo: episódios para anime e série, capítulos
-para mangá.
+para mangá, páginas para livro.
 
 **Jogos e filmes não têm Progresso mensurável** — não existe uma contagem total contra a qual medir,
 então um Item de jogo ou de filme tem Estado de consumo mas não fração completada. Um Item de jogo
@@ -332,7 +336,7 @@ também conta como em dia). Sem Episódios lançados conhecidos, não há Atraso
 Quantas vezes o Usuário reconsumiu uma Mídia depois de concluí-la pela primeira vez —
 reassistir um anime, reler um mangá, rejogar um jogo.
 
-Na interface aparece pelo Tipo: "Reassistido N×" (anime, filme e série), "Relido N×" (mangá) e
+Na interface aparece pelo Tipo: "Reassistido N×" (anime, filme e série), "Relido N×" (mangá e livro) e
 "Rejogado N×" (jogo).
 
 **O sistema conta recontagens, não guarda o histórico delas.** Um Item de lista tem um único
@@ -389,7 +393,7 @@ nota aparece com o seu rótulo, sem se misturarem.
 ## Nota da fonte
 
 A nota que a fonte externa dá à Mídia: a do AniList para animes e mangás, a da RAWG para
-jogos e a do TMDB para filmes e séries. Chega pela **Importação**, que é a única que a grava, e cada reimportação a atualiza.
+jogos, a do TMDB para filmes e séries e a do Open Library para livros. Chega pela **Importação**, que é a única que a grava, e cada reimportação a atualiza.
 A origem é a fonte de onde a Mídia foi importada.
 
 Não é **Nota média** (não vem de Avaliações do MediaList e não entra na conta delas) nem

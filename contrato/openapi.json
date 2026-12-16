@@ -89,7 +89,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo Midia",
             "type": "string"
@@ -346,7 +347,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -842,7 +844,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -868,7 +871,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -906,7 +910,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -1179,7 +1184,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -1236,7 +1242,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -1290,7 +1297,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -1765,6 +1773,19 @@
             "ge": 0,
             "title": "Numero Episodios"
           },
+          "numero_paginas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "ge": 0,
+            "title": "Numero Paginas"
+          },
           "numero_temporadas": {
             "anyOf": [
               {
@@ -1790,6 +1811,18 @@
             "default": null,
             "ge": 0,
             "title": "Numero Volumes"
+          },
+          "openlibrary_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Openlibrary Key"
           },
           "plataformas": {
             "anyOf": [
@@ -1929,6 +1962,23 @@
             ],
             "default": null,
             "title": "Status Jogo"
+          },
+          "status_livro": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Livro"
           },
           "status_manga": {
             "anyOf": [
@@ -2632,7 +2682,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -2663,7 +2714,8 @@
                 "manga",
                 "jogo",
                 "filme",
-                "serie"
+                "serie",
+                "livro"
               ],
               "type": "string"
             },
@@ -3118,6 +3170,18 @@
             ],
             "title": "Numero Episodios"
           },
+          "numero_paginas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Paginas"
+          },
           "numero_temporadas": {
             "anyOf": [
               {
@@ -3147,7 +3211,8 @@
                 "enum": [
                   "AniList",
                   "RAWG",
-                  "TMDB"
+                  "TMDB",
+                  "Open Library"
                 ],
                 "type": "string"
               },
@@ -3309,6 +3374,14 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -3368,6 +3441,23 @@
             ],
             "title": "Status Jogo"
           },
+          "status_livro": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Livro"
+          },
           "status_manga": {
             "anyOf": [
               {
@@ -3411,7 +3501,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -3881,6 +3972,18 @@
             ],
             "title": "Numero Episodios"
           },
+          "numero_paginas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Paginas"
+          },
           "numero_temporadas": {
             "anyOf": [
               {
@@ -3910,7 +4013,8 @@
                 "enum": [
                   "AniList",
                   "RAWG",
-                  "TMDB"
+                  "TMDB",
+                  "Open Library"
                 ],
                 "type": "string"
               },
@@ -4067,6 +4171,14 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -4107,6 +4219,23 @@
               }
             ],
             "title": "Status Jogo"
+          },
+          "status_livro": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Livro"
           },
           "status_manga": {
             "anyOf": [
@@ -4192,7 +4321,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -4629,6 +4759,18 @@
             ],
             "title": "Numero Episodios"
           },
+          "numero_paginas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Paginas"
+          },
           "numero_temporadas": {
             "anyOf": [
               {
@@ -4658,7 +4800,8 @@
                 "enum": [
                   "AniList",
                   "RAWG",
-                  "TMDB"
+                  "TMDB",
+                  "Open Library"
                 ],
                 "type": "string"
               },
@@ -4815,6 +4958,14 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -4855,6 +5006,23 @@
               }
             ],
             "title": "Status Jogo"
+          },
+          "status_livro": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Livro"
           },
           "status_manga": {
             "anyOf": [
@@ -4940,7 +5108,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -5107,7 +5276,8 @@
                 "enum": [
                   "AniList",
                   "RAWG",
-                  "TMDB"
+                  "TMDB",
+                  "Open Library"
                 ],
                 "type": "string"
               },
@@ -5134,7 +5304,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -5269,7 +5440,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -5458,7 +5630,8 @@
                   "manga",
                   "jogo",
                   "filme",
-                  "serie"
+                  "serie",
+                  "livro"
                 ],
                 "type": "string"
               },
@@ -5917,6 +6090,11 @@
             "title": "Total Jogos",
             "type": "integer"
           },
+          "total_livros": {
+            "default": 0,
+            "title": "Total Livros",
+            "type": "integer"
+          },
           "total_mangas": {
             "title": "Total Mangas",
             "type": "integer"
@@ -6201,7 +6379,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -7163,6 +7342,18 @@
             ],
             "title": "Numero Episodios"
           },
+          "numero_paginas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Paginas"
+          },
           "numero_temporadas": {
             "anyOf": [
               {
@@ -7192,7 +7383,8 @@
                 "enum": [
                   "AniList",
                   "RAWG",
-                  "TMDB"
+                  "TMDB",
+                  "Open Library"
                 ],
                 "type": "string"
               },
@@ -7349,6 +7541,14 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -7389,6 +7589,23 @@
               }
             ],
             "title": "Status Jogo"
+          },
+          "status_livro": {
+            "anyOf": [
+              {
+                "enum": [
+                  "publicado",
+                  "anunciado",
+                  "cancelado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Livro"
           },
           "status_manga": {
             "anyOf": [
@@ -7474,7 +7691,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -7853,7 +8071,8 @@
               "manga",
               "jogo",
               "filme",
-              "serie"
+              "serie",
+              "livro"
             ],
             "title": "Tipo",
             "type": "string"
@@ -9040,7 +9259,8 @@
                     "manga",
                     "jogo",
                     "filme",
-                    "serie"
+                    "serie",
+                    "livro"
                   ],
                   "type": "string"
                 },
@@ -10042,7 +10262,8 @@
                     "manga",
                     "jogo",
                     "filme",
-                    "serie"
+                    "serie",
+                    "livro"
                   ],
                   "type": "string"
                 },
@@ -10648,7 +10869,8 @@
                     "manga",
                     "jogo",
                     "filme",
-                    "serie"
+                    "serie",
+                    "livro"
                   ],
                   "type": "string"
                 },
@@ -10786,7 +11008,8 @@
                     "manga",
                     "jogo",
                     "filme",
-                    "serie"
+                    "serie",
+                    "livro"
                   ],
                   "type": "string"
                 },
@@ -11274,7 +11497,8 @@
                     "manga",
                     "jogo",
                     "filme",
-                    "serie"
+                    "serie",
+                    "livro"
                   ],
                   "type": "string"
                 },
@@ -11334,7 +11558,8 @@
                     "manga",
                     "jogo",
                     "filme",
-                    "serie"
+                    "serie",
+                    "livro"
                   ],
                   "type": "string"
                 },
@@ -11392,7 +11617,8 @@
                 "manga",
                 "jogo",
                 "filme",
-                "serie"
+                "serie",
+                "livro"
               ],
               "title": "Tipo",
               "type": "string"
