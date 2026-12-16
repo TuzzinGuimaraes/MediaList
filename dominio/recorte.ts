@@ -10,12 +10,12 @@ export const RECORTES: readonly Recorte[] = ['animanga', 'jogos', 'filmes'];
 export const TIPOS_DO_RECORTE: Record<Recorte, TipoMidia[]> = {
   animanga: ['anime', 'manga'],
   jogos: ['jogo'],
-  filmes: ['filme'],
+  filmes: ['filme', 'serie'],
 };
 
 /** Como o Recorte aparece na tela; o leitor de tela diz "Catálogo". */
 export const NOMES_RECORTE: Record<Recorte, string> = {
   animanga: 'Anime & Mangá',
   jogos: 'Jogos',
-  filmes: 'Filmes',
+  filmes: 'Filmes & Séries',
 };

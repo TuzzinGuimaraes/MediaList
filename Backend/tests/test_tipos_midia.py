@@ -25,6 +25,7 @@ def test_outras_colunas_passam_como_vieram():
 def test_jogo_e_filme_nao_tem_total_de_progresso():
     assert {nome: tipo.coluna_total for nome, tipo in TIPOS.items()} == {
         'anime': 'numero_episodios', 'manga': 'numero_capitulos', 'jogo': None, 'filme': None,
+        'serie': 'numero_episodios',
     }
 
 

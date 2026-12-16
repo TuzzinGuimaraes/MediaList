@@ -37,6 +37,31 @@ type Props = {
   trocarTipo(tipo: TipoMidia): void;
 };
 
+function FiltroTexto({
+  titulo,
+  placeholder,
+  valor,
+  mudar,
+}: {
+  titulo: string;
+  placeholder: string;
+  valor?: string;
+  mudar(valor: string | undefined): void;
+}) {
+  return (
+    <Secao titulo={titulo} resumo={valor}>
+      <input
+        type="search"
+        aria-label={titulo}
+        placeholder={placeholder}
+        value={valor ?? ''}
+        onChange={(e) => mudar(e.target.value || undefined)}
+        className="h-9 w-full rounded-md border border-borda bg-superficie px-3 text-[13px] text-texto-forte placeholder:text-texto-suave focus:border-marca-texto focus:outline-none"
+      />
+    </Secao>
+  );
+}
+
 export function Filtros({ busca, tipo, tipos, generos, facetas, mudar, trocarTipo }: Props) {
   const situacoes = SITUACOES_DO_TIPO[tipo];
   const opcoesOrdem = ordens(tipo);
@@ -125,16 +150,10 @@ export function Filtros({ busca, tipo, tipos, generos, facetas, mudar, trocarTip
         </Secao>
       ) : null}
       {tipo === 'filme' ? (
-        <Secao titulo="Diretor" resumo={busca.diretor}>
-          <input
-            type="search"
-            aria-label="Diretor"
-            placeholder="Nome do diretor"
-            value={busca.diretor ?? ''}
-            onChange={(e) => mudar({ diretor: e.target.value || undefined })}
-            className="h-9 w-full rounded-md border border-borda bg-superficie px-3 text-[13px] text-texto-forte placeholder:text-texto-suave focus:border-marca-texto focus:outline-none"
-          />
-        </Secao>
+        <FiltroTexto titulo="Diretor" placeholder="Nome do diretor" valor={busca.diretor} mudar={(diretor) => mudar({ diretor })} />
+      ) : null}
+      {tipo === 'serie' ? (
+        <FiltroTexto titulo="Emissora" placeholder="Nome da emissora" valor={busca.emissora} mudar={(emissora) => mudar({ emissora })} />
       ) : null}
       <Secao titulo="Ano" resumo={resumoDoAno(busca)}>
         <Anos busca={busca} mudar={mudar} />

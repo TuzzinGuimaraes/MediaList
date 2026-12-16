@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 TABELAS = {
-    'tipo_midia', 'usuarios', 'midias', 'animes', 'filmes',
+    'tipo_midia', 'usuarios', 'midias', 'animes', 'filmes', 'series',
     'jogos', 'mangas', 'generos', 'midias_generos', 'lista_usuarios', 'avaliacoes',
     'comentarios_avaliacoes', 'refresh_tokens', 'noticias', 'atualizacoes_midia',
     'notificacoes',
@@ -122,7 +122,7 @@ def test_colunas_que_mudaram_com_as_decisoes(db):
 
 def test_dados_estruturais_semeados(db):
     tipos = _todos(db, 'SELECT nome_tipo FROM tipo_midia ORDER BY nome_tipo')
-    assert [row['nome_tipo'] for row in tipos] == ['anime', 'filme', 'jogo', 'manga']
+    assert [row['nome_tipo'] for row in tipos] == ['anime', 'filme', 'jogo', 'manga', 'serie']
     assert _um(db, 'SELECT count(*) AS total FROM generos')['total'] >= 20
     assert _um(db, "SELECT count(*) AS total FROM generos WHERE 'musica' = ANY (aplicavel_a)")['total'] == 0
 

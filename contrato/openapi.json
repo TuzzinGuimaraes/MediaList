@@ -88,7 +88,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo Midia",
             "type": "string"
@@ -344,7 +345,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -839,7 +841,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -864,7 +867,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -901,7 +905,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -1020,6 +1025,18 @@
             ],
             "default": null,
             "title": "Diretor"
+          },
+          "emissora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emissora"
           },
           "estudio": {
             "anyOf": [
@@ -1161,7 +1178,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -1217,7 +1235,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -1270,7 +1289,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -1544,6 +1564,18 @@
             "default": null,
             "title": "Classificacao Etaria"
           },
+          "criador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Criador"
+          },
           "data_lancamento": {
             "anyOf": [
               {
@@ -1625,6 +1657,18 @@
             "default": null,
             "ge": 0,
             "title": "Duracao Minutos"
+          },
+          "emissora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emissora"
           },
           "estudio": {
             "anyOf": [
@@ -1720,6 +1764,19 @@
             "default": null,
             "ge": 0,
             "title": "Numero Episodios"
+          },
+          "numero_temporadas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "ge": 0,
+            "title": "Numero Temporadas"
           },
           "numero_volumes": {
             "anyOf": [
@@ -1891,6 +1948,25 @@
             ],
             "default": null,
             "title": "Status Manga"
+          },
+          "status_serie": {
+            "anyOf": [
+              {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Serie"
           },
           "titulo_ingles": {
             "anyOf": [
@@ -2555,7 +2631,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -2585,7 +2662,8 @@
                 "anime",
                 "manga",
                 "jogo",
-                "filme"
+                "filme",
+                "serie"
               ],
               "type": "string"
             },
@@ -2760,6 +2838,18 @@
             "default": null,
             "description": "Conquistas da Steam do jogo; nulo sem leitura ou num jogo sem conquistas"
           },
+          "criador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Criador"
+          },
           "data_adicao": {
             "format": "date-time",
             "title": "Data Adicao",
@@ -2858,6 +2948,18 @@
             ],
             "default": null,
             "title": "Duracao Minutos"
+          },
+          "emissora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emissora"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -3015,6 +3117,18 @@
               }
             ],
             "title": "Numero Episodios"
+          },
+          "numero_temporadas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Temporadas"
           },
           "numero_volumes": {
             "anyOf": [
@@ -3185,6 +3299,16 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -3262,12 +3386,32 @@
             ],
             "title": "Status Manga"
           },
+          "status_serie": {
+            "anyOf": [
+              {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Serie"
+          },
           "tipo": {
             "enum": [
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -3480,6 +3624,18 @@
             ],
             "title": "Classificacao Etaria"
           },
+          "criador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Criador"
+          },
           "data_lancamento": {
             "anyOf": [
               {
@@ -3556,6 +3712,18 @@
             ],
             "default": null,
             "title": "Duracao Minutos"
+          },
+          "emissora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emissora"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -3712,6 +3880,18 @@
               }
             ],
             "title": "Numero Episodios"
+          },
+          "numero_temporadas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Temporadas"
           },
           "numero_volumes": {
             "anyOf": [
@@ -3877,6 +4057,16 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -3936,6 +4126,25 @@
             ],
             "title": "Status Manga"
           },
+          "status_serie": {
+            "anyOf": [
+              {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Serie"
+          },
           "temporada_ano": {
             "anyOf": [
               {
@@ -3982,7 +4191,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -4162,6 +4372,18 @@
             ],
             "title": "Classificacao Etaria"
           },
+          "criador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Criador"
+          },
           "data_lancamento": {
             "anyOf": [
               {
@@ -4238,6 +4460,18 @@
             ],
             "default": null,
             "title": "Duracao Minutos"
+          },
+          "emissora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emissora"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -4394,6 +4628,18 @@
               }
             ],
             "title": "Numero Episodios"
+          },
+          "numero_temporadas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Temporadas"
           },
           "numero_volumes": {
             "anyOf": [
@@ -4559,6 +4805,16 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -4618,6 +4874,25 @@
             ],
             "title": "Status Manga"
           },
+          "status_serie": {
+            "anyOf": [
+              {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Serie"
+          },
           "temporada_ano": {
             "anyOf": [
               {
@@ -4664,7 +4939,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -4857,7 +5133,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -4991,7 +5268,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -5179,7 +5457,8 @@
                   "anime",
                   "manga",
                   "jogo",
-                  "filme"
+                  "filme",
+                  "serie"
                 ],
                 "type": "string"
               },
@@ -5645,6 +5924,11 @@
           "total_midias": {
             "title": "Total Midias",
             "type": "integer"
+          },
+          "total_series": {
+            "default": 0,
+            "title": "Total Series",
+            "type": "integer"
           }
         },
         "required": [
@@ -5916,7 +6200,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -6618,6 +6903,18 @@
             ],
             "title": "Classificacao Etaria"
           },
+          "criador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Criador"
+          },
           "data_lancamento": {
             "anyOf": [
               {
@@ -6694,6 +6991,18 @@
             ],
             "default": null,
             "title": "Duracao Minutos"
+          },
+          "emissora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emissora"
           },
           "episodios_lancados": {
             "anyOf": [
@@ -6853,6 +7162,18 @@
               }
             ],
             "title": "Numero Episodios"
+          },
+          "numero_temporadas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Numero Temporadas"
           },
           "numero_volumes": {
             "anyOf": [
@@ -7018,6 +7339,16 @@
                 "type": "string"
               },
               {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -7077,6 +7408,25 @@
             ],
             "title": "Status Manga"
           },
+          "status_serie": {
+            "anyOf": [
+              {
+                "enum": [
+                  "em_exibicao",
+                  "finalizado",
+                  "cancelado",
+                  "em_producao",
+                  "anunciado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status Serie"
+          },
           "temporada_ano": {
             "anyOf": [
               {
@@ -7123,7 +7473,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -7501,7 +7852,8 @@
               "anime",
               "manga",
               "jogo",
-              "filme"
+              "filme",
+              "serie"
             ],
             "title": "Tipo",
             "type": "string"
@@ -8687,7 +9039,8 @@
                     "anime",
                     "manga",
                     "jogo",
-                    "filme"
+                    "filme",
+                    "serie"
                   ],
                   "type": "string"
                 },
@@ -9688,7 +10041,8 @@
                     "anime",
                     "manga",
                     "jogo",
-                    "filme"
+                    "filme",
+                    "serie"
                   ],
                   "type": "string"
                 },
@@ -10293,7 +10647,8 @@
                     "anime",
                     "manga",
                     "jogo",
-                    "filme"
+                    "filme",
+                    "serie"
                   ],
                   "type": "string"
                 },
@@ -10430,7 +10785,8 @@
                     "anime",
                     "manga",
                     "jogo",
-                    "filme"
+                    "filme",
+                    "serie"
                   ],
                   "type": "string"
                 },
@@ -10640,6 +10996,24 @@
               ],
               "default": null,
               "title": "Diretor"
+            }
+          },
+          {
+            "description": "",
+            "in": "query",
+            "name": "emissora",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Emissora"
             }
           },
           {
@@ -10899,7 +11273,8 @@
                     "anime",
                     "manga",
                     "jogo",
-                    "filme"
+                    "filme",
+                    "serie"
                   ],
                   "type": "string"
                 },
@@ -10958,7 +11333,8 @@
                     "anime",
                     "manga",
                     "jogo",
-                    "filme"
+                    "filme",
+                    "serie"
                   ],
                   "type": "string"
                 },
@@ -11015,7 +11391,8 @@
                 "anime",
                 "manga",
                 "jogo",
-                "filme"
+                "filme",
+                "serie"
               ],
               "title": "Tipo",
               "type": "string"

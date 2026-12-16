@@ -316,15 +316,15 @@ describe('Tipo da Lista', () => {
   ];
 
   it('tiposDoFiltro e doTipo: "todos" são todos os Tipos', () => {
-    expect(tiposDoFiltro('todos')).toEqual(['anime', 'manga', 'jogo', 'filme']);
+    expect(tiposDoFiltro('todos')).toEqual(['anime', 'manga', 'jogo', 'filme', 'serie']);
     expect(tiposDoFiltro('jogo')).toEqual(['jogo']);
     expect(ids(doTipo(itens, 'todos'))).toEqual(['a', 'b', 'c', 'd']);
     expect(ids(doTipo(itens, 'jogo'))).toEqual(['b', 'd']);
   });
 
   it('contagemPorTipo conta cada Tipo e o total', () => {
-    expect(contagemPorTipo(itens)).toEqual({ todos: 4, anime: 1, manga: 1, jogo: 2, filme: 0 });
-    expect(contagemPorTipo([])).toEqual({ todos: 0, anime: 0, manga: 0, jogo: 0, filme: 0 });
+    expect(contagemPorTipo(itens)).toEqual({ todos: 4, anime: 1, manga: 1, jogo: 2, filme: 0, serie: 0 });
+    expect(contagemPorTipo([])).toEqual({ todos: 0, anime: 0, manga: 0, jogo: 0, filme: 0, serie: 0 });
   });
 });
 

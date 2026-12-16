@@ -53,6 +53,13 @@ ROTULOS_POR_TIPO: dict[str, dict[str, str]] = {
         ABANDONADO: 'abandonado',
         CONCLUIDO: 'assistido',
     },
+    'serie': {
+        PLANEJADO: 'planejado',
+        EM_PROGRESSO: 'assistindo',
+        PAUSADO: 'pausado',
+        ABANDONADO: 'abandonado',
+        CONCLUIDO: 'assistido',
+    },
 }
 
 TIPOS = tuple(ROTULOS_POR_TIPO)

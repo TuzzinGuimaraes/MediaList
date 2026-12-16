@@ -52,10 +52,10 @@ SELECT_MIDIA = f"""
         m.poster_url,
         m.banner_url,
         a.status_anime,
-        a.numero_episodios,
-        a.episodios_lancados,
-        a.proximo_episodio_em,
-        a.duracao_episodio,
+        COALESCE(a.numero_episodios, s.numero_episodios) AS numero_episodios,
+        COALESCE(a.episodios_lancados, s.episodios_lancados) AS episodios_lancados,
+        COALESCE(a.proximo_episodio_em, s.proximo_episodio_em) AS proximo_episodio_em,
+        COALESCE(a.duracao_episodio, s.duracao_episodio) AS duracao_episodio,
         a.classificacao_etaria,
         a.trailer_url AS anime_trailer_url,
         a.estudio,
@@ -85,10 +85,15 @@ SELECT_MIDIA = f"""
         f.status_filme,
         f.duracao_minutos,
         f.diretor,
-        f.idioma_original,
+        COALESCE(f.idioma_original, s.idioma_original) AS idioma_original,
         f.trailer_url AS filme_trailer_url,
-        f.tmdb_id,
-        COALESCE(a.trailer_url, j.trailer_url, f.trailer_url) AS trailer_url,
+        COALESCE(f.tmdb_id, s.tmdb_id) AS tmdb_id,
+        s.status_serie,
+        s.numero_temporadas,
+        s.emissora,
+        s.criador,
+        s.trailer_url AS serie_trailer_url,
+        COALESCE(a.trailer_url, j.trailer_url, f.trailer_url, s.trailer_url) AS trailer_url,
         {por_tipo('tm.nome_tipo', lambda t: f'{t.apelido}.{t.coluna_status}')} AS status_catalogo,
         {por_tipo('tm.nome_tipo', lambda t: t.coluna_total and f'{t.apelido}.{t.coluna_total}')}
             AS progresso_total_padrao,
@@ -134,7 +139,10 @@ ORDENS = {
     # Itens em Concluído ou Platinado (o Platinado também conta como Concluído).
     'mais_concluidos': f'total_concluidos DESC, {NOTA_DE_RANKING}',
     # Os mais esperados: a Popularidade da fonte (a do AniList), não a do MediaList.
-    'popularidade_fonte': f'COALESCE(a.popularidade_fonte, f.popularidade_fonte) DESC NULLS LAST, {NOTA_DE_RANKING}',
+    'popularidade_fonte': (
+        f'COALESCE(a.popularidade_fonte, f.popularidade_fonte, s.popularidade_fonte) DESC NULLS LAST, '
+        f'{NOTA_DE_RANKING}'
+    ),
     # Só a Nota da fonte (a do AniList/RAWG), sem a Nota média (ADR 0010).
     'nota_fonte': 'm.nota_fonte DESC NULLS LAST',
 }
@@ -146,6 +154,7 @@ FILTROS_PARCIAIS = {
     'desenvolvedor': 'j.desenvolvedor',
     'artista': 'ma.artista',
     'diretor': 'f.diretor',
+    'emissora': 's.emissora',
 }
 #: Filtros de valor exato: filtro -> coluna.
 FILTROS_EXATOS = {

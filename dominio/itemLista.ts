@@ -23,7 +23,7 @@ import {
 export type ModoProgresso = 'unidades' | 'horas' | 'nenhum';
 
 export function modoDoProgresso(tipo: TipoMidia): ModoProgresso {
-  if (tipo === 'anime' || tipo === 'manga') return 'unidades';
+  if (tipo === 'anime' || tipo === 'manga' || tipo === 'serie') return 'unidades';
   if (tipo === 'jogo') return 'horas';
   return 'nenhum';
 }
@@ -54,7 +54,7 @@ type ComTotal = {
 export function totalDoItem(item: ComTotal): number | null {
   if (!temProgresso(item.tipo)) return null;
   if (item.progresso_total != null) return item.progresso_total;
-  const daMidia = item.tipo === 'anime' ? item.numero_episodios : item.numero_capitulos;
+  const daMidia = item.tipo === 'anime' || item.tipo === 'serie' ? item.numero_episodios : item.numero_capitulos;
   return daMidia ?? null;
 }
 

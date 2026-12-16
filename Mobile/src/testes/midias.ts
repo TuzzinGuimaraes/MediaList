@@ -113,6 +113,37 @@ export function jogo(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
   };
 }
 
+export function serie(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
+  return {
+    ...vazio,
+    id_midia: 'MID-SER-2026-50001',
+    tipo: 'serie',
+    titulo_original: 'Breaking Bad',
+    titulo_ingles: 'Breaking Bad',
+    titulo_romaji: null,
+    sinopse: 'A chemistry teacher turns to manufacturing meth.',
+    data_lancamento: '2008-01-20',
+    poster_url: 'https://img.exemplo/bb.jpg',
+    nota_media: null,
+    nota_fonte: 8.9,
+    origem_nota: 'TMDB',
+    total_avaliacoes: 0,
+    total_usuarios: 5,
+    generos: 'Drama, Crime',
+    generos_lista: ['Drama', 'Crime'],
+    status_serie: 'em_exibicao',
+    status_catalogo: 'em_exibicao',
+    numero_temporadas: 5,
+    numero_episodios: 62,
+    episodios_lancados: 14,
+    duracao_episodio: 47,
+    emissora: 'AMC',
+    criador: 'Vince Gilligan',
+    idioma_original: 'en',
+    ...dados,
+  };
+}
+
 /** Um segundo anime, para listas com mais de uma Mídia do mesmo Tipo. */
 export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
   return anime({
@@ -127,7 +158,12 @@ export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
 
 /** Item de GET /lista: a parte da Mídia que o Item traz mais os campos do Item. */
 export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {}): ItemLista {
-  const total = midia.tipo === 'anime' ? midia.numero_episodios : midia.tipo === 'manga' ? midia.numero_capitulos : null;
+  const total =
+    midia.tipo === 'anime' || midia.tipo === 'serie'
+      ? midia.numero_episodios
+      : midia.tipo === 'manga'
+        ? midia.numero_capitulos
+        : null;
   return {
     id_midia: midia.id_midia,
     tipo: midia.tipo,
@@ -163,6 +199,14 @@ export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {})
     desenvolvedor: midia.desenvolvedor,
     publicadora: midia.publicadora,
     modo_jogo: midia.modo_jogo,
+    status_filme: midia.status_filme,
+    duracao_minutos: midia.duracao_minutos,
+    diretor: midia.diretor,
+    idioma_original: midia.idioma_original,
+    status_serie: midia.status_serie,
+    numero_temporadas: midia.numero_temporadas,
+    emissora: midia.emissora,
+    criador: midia.criador,
     id_lista: `LST-${midia.id_midia}`,
     status_consumo: 'planejado',
     progresso_atual: 0,

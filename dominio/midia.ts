@@ -148,6 +148,15 @@ export function atributosDoTipo(midia: Midia): [string, string][] {
       ['Situação', nomeSituacao],
       ['Idioma original', nomeDoIdioma(midia.idioma_original)],
     ],
+    serie: [
+      ['Temporadas', midia.numero_temporadas],
+      ['Episódios', midia.numero_episodios],
+      ['Situação', nomeSituacao],
+      ['Duração', formatarDuracao(midia.duracao_episodio)],
+      ['Emissora', midia.emissora],
+      ['Criador', midia.criador],
+      ['Idioma original', nomeDoIdioma(midia.idioma_original)],
+    ],
   };
   return (porTipo[midia.tipo] ?? [])
     .filter(([, valor]) => valor != null && valor !== '')

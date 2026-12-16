@@ -8,7 +8,7 @@ import type { ItemLista } from './tipos';
 /** O que a regra lê de um Item de lista (GET /lista). */
 export type ItemAssistirAgora = Pick<
   ItemLista,
-  'tipo' | 'status_consumo' | 'status_anime' | 'progresso_atual' | 'episodios_lancados' | 'proximo_episodio_em'
+  'tipo' | 'status_consumo' | 'status_anime' | 'status_serie' | 'progresso_atual' | 'episodios_lancados' | 'proximo_episodio_em'
 >;
 
 /**
@@ -30,7 +30,10 @@ const DIA = 24 * HORA;
  * com os episódios lançados já conhecidos. Progresso à frente do que o job viu conta como em dia.
  */
 function atrasoDe(item: ItemAssistirAgora): number | null {
-  if (item.tipo !== 'anime' || item.status_anime !== 'em_exibicao' || item.episodios_lancados == null) return null;
+  const emExibicao =
+    (item.tipo === 'anime' && item.status_anime === 'em_exibicao') ||
+    (item.tipo === 'serie' && item.status_serie === 'em_exibicao');
+  if (!emExibicao || item.episodios_lancados == null) return null;
   if (estadoDe(item.status_consumo, item.tipo) !== 'em_progresso') return null;
   return Math.max(0, item.episodios_lancados - (item.progresso_atual ?? 0));
 }

@@ -23,7 +23,7 @@ on:
       tipo:
         description: Tipo de mídia
         type: choice
-        options: [todos, anime, manga, jogo, filme]
+        options: [todos, anime, manga, jogo, filme, serie]
         default: todos
       paginas:
         description: Páginas por Tipo de mídia, a partir do cursor (AniList, as do crescimento)
@@ -71,8 +71,8 @@ jobs:
       # Um Tipo que falha não interrompe os outros.
       fail-fast: false
       matrix:
-        # No agendamento (inputs vazios) e com `todos`, os quatro; senão, o escolhido.
-        tipo: ${{ fromJSON((!inputs.tipo || inputs.tipo == 'todos') && '["anime","manga","jogo","filme"]' || format('["{0}"]', inputs.tipo)) }}
+        # No agendamento (inputs vazios) e com `todos`, os cinco; senão, o escolhido.
+        tipo: ${{ fromJSON((!inputs.tipo || inputs.tipo == 'todos') && '["anime","manga","jogo","filme","serie"]' || format('["{0}"]', inputs.tipo)) }}
 
     steps:
       - name: Checkout
@@ -96,7 +96,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RAWG_API_KEY: ${{ matrix.tipo == 'jogo' && secrets.RAWG_API_KEY || '' }}
-          TMDB_ACCESS_TOKEN: ${{ matrix.tipo == 'filme' && secrets.TMDB_ACCESS_TOKEN || '' }}
+          TMDB_ACCESS_TOKEN: ${{ (matrix.tipo == 'filme' || matrix.tipo == 'serie') && secrets.TMDB_ACCESS_TOKEN || '' }}
           TIPO: ${{ matrix.tipo }}
           PAGINAS: ${{ inputs.paginas || 20 }}
           # Vazio no agendamento; 0 é valor (desliga), por isso o padrão vem no script.
