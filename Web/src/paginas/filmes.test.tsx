@@ -60,10 +60,18 @@ describe('Filmes no Web', () => {
     ).toBeInTheDocument();
   });
 
-  it('Detalhe do filme exibe Duração, Diretor, Idioma original e Nota TMDB', async () => {
+  it('Detalhe do filme exibe Duração, Diretor, Idioma original, Nota TMDB e player embutido de trailer', async () => {
     await abrirLogado('/midia/MID-FILME-1', {
       rotas: {
-        'GET /midias/MID-FILME-1': { status: 200, corpo: { ...laHaine, avaliacoes: [], atualizacoes: [] } },
+        'GET /midias/MID-FILME-1': {
+          status: 200,
+          corpo: {
+            ...laHaine,
+            trailer_url: 'https://www.youtube.com/watch?v=abcDEF123_-',
+            avaliacoes: [],
+            atualizacoes: [],
+          },
+        },
         'GET /midias/MID-FILME-1/avaliacoes': { status: 200, corpo: { itens: [], total: 0, pagina: 1, por_pagina: 10 } },
         'GET /midias/MID-FILME-1/distribuicao': { status: 200, corpo: { distribuicao: [] } },
         'GET /midias/MID-FILME-1/notas': { status: 200, corpo: { notas: [] } },
@@ -79,6 +87,31 @@ describe('Filmes no Web', () => {
     expect(screen.getByText('Mathieu Kassovitz')).toBeInTheDocument();
     expect(screen.getByText('Francês')).toBeInTheDocument();
     expect(screen.getByText('Nota TMDB')).toBeInTheDocument();
+
+    const player = screen.getByTitle('Trailer de La Haine');
+    expect(player).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/abcDEF123_-?rel=0');
+    expect(screen.queryByRole('link', { name: 'Assistir trailer' })).not.toBeInTheDocument();
+  });
+
+  it('Detalhe sem trailer válido não exibe seção Trailer', async () => {
+    await abrirLogado('/midia/MID-FILME-1', {
+      rotas: {
+        'GET /midias/MID-FILME-1': {
+          status: 200,
+          corpo: { ...laHaine, trailer_url: 'https://exemplo.com/video', avaliacoes: [], atualizacoes: [] },
+        },
+        'GET /midias/MID-FILME-1/avaliacoes': { status: 200, corpo: { itens: [], total: 0, pagina: 1, por_pagina: 10 } },
+        'GET /midias/MID-FILME-1/distribuicao': { status: 200, corpo: { distribuicao: [] } },
+        'GET /midias/MID-FILME-1/notas': { status: 200, corpo: { notas: [] } },
+        'GET /midias/MID-FILME-1/atividade': { status: 200, corpo: { atividade: [] } },
+        'GET /midias/MID-FILME-1/atualizacoes': { status: 200, corpo: { atualizacoes: [] } },
+        'GET /midias/MID-FILME-1/relacoes': { status: 200, corpo: { relacoes: [] } },
+        'GET /lista': { status: 200, corpo: { lista: [] } },
+      },
+    });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'La Haine' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Trailer' })).not.toBeInTheDocument();
   });
 
   it('Editor de filme oculta campo de progresso/horas e salva em assistido', async () => {

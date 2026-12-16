@@ -102,6 +102,22 @@ export function nomeDoIdioma(codigo: string | null | undefined): string | null {
   return limpo.toUpperCase();
 }
 
+const URL_TRAILER_YOUTUBE =
+  /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/|www\.youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{1,64})$/;
+
+/** Extrai o ID de um trailer do YouTube (watch, youtu.be ou embed); outra URL vira null. */
+export function idYoutubeDoTrailer(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const match = URL_TRAILER_YOUTUBE.exec(url.trim());
+  return match?.[1] ?? null;
+}
+
+/** URL de embed privacy-enhanced (`youtube-nocookie.com`) para o player de trailer; null se inválida. */
+export function urlEmbedTrailer(url: string | null | undefined): string | null {
+  const id = idYoutubeDoTrailer(url);
+  return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0` : null;
+}
+
 /** Atributos específicos do Tipo de mídia; os vazios ficam de fora. O status de lançamento aparece como
  * "Situação", com o nome legível, porque "Status" na tela é o Estado de consumo. */
 export function atributosDoTipo(midia: Midia): [string, string][] {

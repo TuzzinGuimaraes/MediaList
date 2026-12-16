@@ -1,11 +1,13 @@
 import {
   contagemDeEpisodios,
   formatarDuracao,
+  idYoutubeDoTrailer,
   nomeDoIdioma,
   notaDeRanking,
   notasDaMidia,
   outrosTitulos,
   tituloDaMidia,
+  urlEmbedTrailer,
 } from './midia';
 
 describe('contagemDeEpisodios', () => {
@@ -123,5 +125,24 @@ describe('formatarDuracao e nomeDoIdioma', () => {
     expect(notasDaMidia({ nota_media: null, nota_fonte: 8.2, origem_nota: 'TMDB' })).toEqual([
       { rotulo: 'Nota TMDB', curto: 'TMDB', valor: '8.2' },
     ]);
+  });
+});
+
+describe('trailer do YouTube', () => {
+  it('extrai o ID e monta a URL de embed privacy-enhanced', () => {
+    expect(idYoutubeDoTrailer('https://www.youtube.com/watch?v=abcDEF123_-')).toBe('abcDEF123_-');
+    expect(idYoutubeDoTrailer('https://youtu.be/abcDEF123_-')).toBe('abcDEF123_-');
+    expect(idYoutubeDoTrailer('https://www.youtube-nocookie.com/embed/abcDEF123_-')).toBe('abcDEF123_-');
+    expect(urlEmbedTrailer('https://www.youtube.com/watch?v=abcDEF123_-')).toBe(
+      'https://www.youtube-nocookie.com/embed/abcDEF123_-?rel=0',
+    );
+  });
+
+  it('recusa URLs fora do YouTube ou malformadas', () => {
+    expect(urlEmbedTrailer(null)).toBeNull();
+    expect(urlEmbedTrailer('')).toBeNull();
+    expect(urlEmbedTrailer('javascript:alert(1)')).toBeNull();
+    expect(urlEmbedTrailer('https://exemplo.com/watch?v=abc')).toBeNull();
+    expect(urlEmbedTrailer('https://www.youtube.com/watch?v=abc&list=1')).toBeNull();
   });
 });
