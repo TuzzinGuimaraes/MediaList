@@ -10,6 +10,7 @@ export type ComSituacao = {
   status_manga?: string | null;
   status_jogo?: string | null;
   status_filme?: string | null;
+  status_serie?: string | null;
 };
 
 /** Valor cru da Situação ("em_exibicao", "finalizado"...), lido do campo do Tipo; null sem ele. */
@@ -19,6 +20,7 @@ export function situacaoDe(midia: ComSituacao): string | null {
     manga: midia.status_manga,
     jogo: midia.status_jogo,
     filme: midia.status_filme,
+    serie: midia.status_serie,
   };
   return porTipo[midia.tipo] ?? null;
 }

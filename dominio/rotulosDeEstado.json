@@ -27,5 +27,12 @@
     "pausado": "pausado",
     "abandonado": "abandonado",
     "concluido": "assistido"
+  },
+  "serie": {
+    "planejado": "planejado",
+    "em_progresso": "assistindo",
+    "pausado": "pausado",
+    "abandonado": "abandonado",
+    "concluido": "assistido"
   }
 }

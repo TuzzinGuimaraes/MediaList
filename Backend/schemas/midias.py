@@ -35,6 +35,7 @@ StatusAnime = Literal['em_exibicao', 'finalizado', 'aguardando', 'cancelado']
 StatusManga = Literal['em_publicacao', 'finalizado', 'aguardando', 'cancelado', 'hiato']
 StatusJogo = Literal['lancado', 'em_desenvolvimento', 'cancelado', 'remasterizado']
 StatusFilme = Literal['lancado', 'em_producao', 'anunciado', 'cancelado']
+StatusSerie = Literal['em_exibicao', 'finalizado', 'cancelado', 'em_producao', 'anunciado']
 Demografia = Literal['shounen', 'shoujo', 'seinen', 'josei', 'kodomomuke']
 ModoJogo = Literal['single', 'multi', 'ambos']
 OrigemNota = Literal['AniList', 'RAWG', 'TMDB']
@@ -70,6 +71,7 @@ class ConsultaMidias(ConsultaPaginada):
     modo_jogo: TextoOpcional = None
     artista: TextoOpcional = None
     diretor: TextoOpcional = None
+    emissora: TextoOpcional = None
     ano_min: Annotated[Ano | None, VazioComoAusente] = Field(
         default=None, description='Ano de lançamento mínimo, inclusive; sem data de lançamento, a Mídia fica fora',
     )
@@ -188,12 +190,24 @@ class CorpoFilme(_CorpoMidiaBase):
     tmdb_id: Annotated[int | None, VazioComoAusente] = None
 
 
+class CorpoSerie(_CorpoMidiaBase):
+    status_serie: StatusSerie | None = None
+    numero_temporadas: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    numero_episodios: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    duracao_episodio: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    emissora: TextoOpcional = None
+    criador: TextoOpcional = None
+    idioma_original: TextoOpcional = None
+    trailer_url: TextoOpcional = None
+    tmdb_id: Annotated[int | None, VazioComoAusente] = None
+
+
 CORPO_POR_TIPO: dict[str, type[_CorpoMidiaBase]] = {
-    'anime': CorpoAnime, 'manga': CorpoManga, 'jogo': CorpoJogo, 'filme': CorpoFilme,
+    'anime': CorpoAnime, 'manga': CorpoManga, 'jogo': CorpoJogo, 'filme': CorpoFilme, 'serie': CorpoSerie,
 }
 
 
-class CorpoMidia(CorpoAnime, CorpoManga, CorpoJogo, CorpoFilme):
+class CorpoMidia(CorpoAnime, CorpoManga, CorpoJogo, CorpoFilme, CorpoSerie):
     """Corpo do PUT: os campos de todos os Tipos, todos opcionais. Só os do Tipo
     da Mídia são gravados (`campos_do_tipo`); os de outro Tipo são ignorados."""
 
@@ -232,7 +246,7 @@ class CamposDaMidia(BaseModel):
     origem_nota: OrigemNota | None
     poster_url: str | None
     banner_url: str | None
-    status_catalogo: StatusAnime | StatusManga | StatusJogo | StatusFilme | None = Field(
+    status_catalogo: StatusAnime | StatusManga | StatusJogo | StatusFilme | StatusSerie | None = Field(
         description='O status do Tipo da Mídia',
     )
     generos: str | None = Field(description="'Ação, Drama'; `generos_lista` é o mesmo já separado")
@@ -265,6 +279,11 @@ class CamposDaMidia(BaseModel):
     duracao_minutos: int | None = None
     diretor: str | None = None
     idioma_original: str | None = None
+    # série
+    status_serie: StatusSerie | None = None
+    numero_temporadas: int | None = None
+    emissora: str | None = None
+    criador: str | None = None
 
 
 class Midia(CamposDaMidia):

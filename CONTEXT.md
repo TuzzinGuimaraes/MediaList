@@ -11,7 +11,7 @@ são texto de apresentação, não sinônimos (ver **Rótulo de estado**).
 
 ## Mídia
 
-Uma obra do catálogo: um anime, um mangá, um jogo ou um filme. É a entidade que os usuários
+Uma obra do catálogo: um anime, um mangá, um jogo, um filme ou uma série. É a entidade que os usuários
 acompanham, avaliam e colocam nas suas listas.
 
 Toda Mídia tem exatamente um **Tipo de mídia** e existe uma única vez no catálogo,
@@ -25,17 +25,17 @@ Mídia, mas vem da Importação, não dos Usuários.
 ### Título
 
 Um anime ou mangá tem até três títulos, todos da fonte: o **inglês**, o **romanizado** (romaji)
-e o **original** (japonês). Um filme tem até dois títulos: o **inglês** e o **original**. Onde quer
+e o **original** (japonês). Um filme ou uma série tem até dois títulos: o **inglês** e o **original**. Onde quer
 que a Mídia apareça, o **título exibido** é o inglês; sem ele, o romanizado; sem os dois, o original.
 O Detalhe mostra os outros títulos abaixo do principal, e a busca procura nos três. Um jogo tem um
 título só. Não existe título em português.
 
 ## Tipo de mídia
 
-Uma das quatro naturezas de obra que o sistema conhece: `anime`, `manga`, `jogo`, `filme`.
+Uma das cinco naturezas de obra que o sistema conhece: `anime`, `manga`, `jogo`, `filme`, `serie`.
 
 O Tipo determina quais atributos específicos a Mídia tem (episódios para anime, capítulos
-e demografia para mangá, plataformas para jogo, duração e diretor para filme), quais **Gêneros**
+e demografia para mangá, plataformas para jogo, duração e diretor para filme, temporadas, episódios e emissora para série), quais **Gêneros**
 se aplicam a ela, e quais **Rótulos de estado** são válidos na lista de um usuário.
 
 O Tipo é imutável: uma Mídia não muda de tipo. A adaptação de um mangá em anime são duas
@@ -111,11 +111,13 @@ inteiras todo dia (sem os adultos), para o Catálogo ter todos os animes anuncia
 populares. Uma Temporada que falha não impede as outras nem mexe no cursor. Temporadas passadas
 não são completadas.
 
-No TMDB (**filmes**), a Importação também usa duas passadas com cursor (ADR-0016), porque o
-`/discover/movie` trava em 500 páginas: **Atualização dos populares** em rodízio de páginas por
+No TMDB (**filmes** e **séries**), a Importação também usa duas passadas com cursor (ADR-0016 e ADR-0017), porque o
+`/discover/*` trava em 500 páginas: **Atualização dos populares** em rodízio de páginas por
 popularidade e **Crescimento** ordenado por popularidade a partir do Daily ID Export diário do TMDB
-(`movie_ids_*.json.gz`), pulando obras adultas, vídeos não-filme, sem pôster ou sem data de
-lançamento. Cada filme é hidratado com detalhes, diretor, ID externo (`imdb_id`), coleção e trailer.
+(`movie_ids_*.json.gz` e `tv_series_ids_*.json.gz`), pulando obras adultas, sem pôster ou sem data de
+lançamento (além de `video=true` em filmes e `Talk Show`, `News` e animações japonesas em séries).
+Cada filme traz detalhes, diretor, `imdb_id`, coleção e trailer; cada série traz temporadas, episódios,
+episódios lançados, próximo episódio, emissora, criador, `imdb_id` e trailer.
 
 ## Integração
 
@@ -281,14 +283,14 @@ como **Situação**, para não colidir.
 O nome que um **Estado de consumo** recebe para um **Tipo de mídia** específico. O estado é
 o mesmo; a palavra muda com o tipo da obra.
 
-| Estado de consumo | anime | manga | jogo | filme |
-|---|---|---|---|---|
-| Planejado | `planejado` | `planejado` | `na_fila` | `planejado` |
-| Em progresso | `assistindo` | `lendo` | `jogando` | `assistindo` |
-| Pausado | `pausado` | `pausado` | `pausado` | `pausado` |
-| Abandonado | `abandonado` | `abandonado` | `abandonado` | `abandonado` |
-| Concluído | `completo` | `lido` | `zerado` | `assistido` |
-| Platinado | — | — | `platinado` | — |
+| Estado de consumo | anime | manga | jogo | filme | serie |
+|---|---|---|---|---|---|
+| Planejado | `planejado` | `planejado` | `na_fila` | `planejado` | `planejado` |
+| Em progresso | `assistindo` | `lendo` | `jogando` | `assistindo` | `assistindo` |
+| Pausado | `pausado` | `pausado` | `pausado` | `pausado` | `pausado` |
+| Abandonado | `abandonado` | `abandonado` | `abandonado` | `abandonado` | `abandonado` |
+| Concluído | `completo` | `lido` | `zerado` | `assistido` | `assistido` |
+| Platinado | — | — | `platinado` | — | — |
 
 Um Rótulo só é válido para o Tipo da Mídia do Item: um anime nunca está `platinado` nem
 `jogando`.
@@ -299,7 +301,7 @@ e não termos do domínio.
 
 ## Progresso
 
-Quanto da Mídia o Usuário já consumiu, em unidades do Tipo: episódios para anime, capítulos
+Quanto da Mídia o Usuário já consumiu, em unidades do Tipo: episódios para anime e série, capítulos
 para mangá.
 
 **Jogos e filmes não têm Progresso mensurável** — não existe uma contagem total contra a qual medir,
@@ -315,13 +317,13 @@ conhecido, o Estado de consumo não segue o Progresso.
 
 ## Episódios lançados
 
-Quantos episódios de um anime em exibição já foram ao ar. Quem grava é a leitura de hora em hora
-da **Atualização de mídia** de episódio novo; enquanto ela não leu o anime, o número é
-desconhecido (não zero). Não é o total da Mídia: o total é quantos episódios o anime terá.
+Quantos episódios de um anime ou série em exibição já foram ao ar. Em animes, quem grava é a leitura de hora em hora
+da **Atualização de mídia** de episódio novo; em séries, a Importação diária do TMDB (a partir das temporadas regulares e `last_episode_to_air`). Enquanto ainda não foi lido, o número é
+desconhecido (não zero). Não é o total da Mídia: o total é quantos episódios a obra terá.
 
 ## Atraso
 
-Quantos episódios o Usuário está atrás num anime em exibição: **Episódios lançados − Progresso**
+Quantos episódios o Usuário está atrás num anime ou série em exibição: **Episódios lançados − Progresso**
 de um Item em **Em progresso**. Zero é **em dia** (Progresso à frente dos Episódios lançados
 também conta como em dia). Sem Episódios lançados conhecidos, não há Atraso.
 
@@ -330,7 +332,7 @@ também conta como em dia). Sem Episódios lançados conhecidos, não há Atraso
 Quantas vezes o Usuário reconsumiu uma Mídia depois de concluí-la pela primeira vez —
 reassistir um anime, reler um mangá, rejogar um jogo.
 
-Na interface aparece pelo Tipo: "Reassistido N×" (anime e filme), "Relido N×" (mangá) e
+Na interface aparece pelo Tipo: "Reassistido N×" (anime, filme e série), "Relido N×" (mangá) e
 "Rejogado N×" (jogo).
 
 **O sistema conta recontagens, não guarda o histórico delas.** Um Item de lista tem um único
@@ -387,7 +389,7 @@ nota aparece com o seu rótulo, sem se misturarem.
 ## Nota da fonte
 
 A nota que a fonte externa dá à Mídia: a do AniList para animes e mangás, a da RAWG para
-jogos e a do TMDB para filmes. Chega pela **Importação**, que é a única que a grava, e cada reimportação a atualiza.
+jogos e a do TMDB para filmes e séries. Chega pela **Importação**, que é a única que a grava, e cada reimportação a atualiza.
 A origem é a fonte de onde a Mídia foi importada.
 
 Não é **Nota média** (não vem de Avaliações do MediaList e não entra na conta delas) nem

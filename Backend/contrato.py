@@ -157,7 +157,7 @@ Nota = Annotated[float, BeforeValidator(_numero_nao_booleano), Field(ge=0, le=10
 Data = date
 #: Instante com fuso, ISO 8601.
 Instante = AwareDatetime
-TipoDeMidia = Literal['anime', 'manga', 'jogo', 'filme']
+TipoDeMidia = Literal['anime', 'manga', 'jogo', 'filme', 'serie']
 
 
 def _vazio_como_ausente(valor: Any) -> Any:

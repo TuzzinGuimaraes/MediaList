@@ -43,8 +43,8 @@ export function generosQueVoceCurte(
  * do Status Concluído.
  */
 export function rotuloMaisConcluidos(tipos: readonly TipoMidia[]): string {
-  const [unico] = tipos;
-  return tipos.length === 1 && unico ? APRESENTACAO_DO_TIPO[unico].maisConcluidos : 'Mais concluídos';
+  const rotulos = new Set(tipos.map((t) => APRESENTACAO_DO_TIPO[t].maisConcluidos));
+  return rotulos.size === 1 ? [...rotulos][0]! : 'Mais concluídos';
 }
 
 /**
