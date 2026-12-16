@@ -12,40 +12,49 @@ Na carga em lote, filmes adultos, sem pôster ou sem data de lançamento são pu
 """
 from __future__ import annotations
 
-import gzip
-import io
-import json
 import os
-import re
-from datetime import date, datetime, timedelta, timezone
-from threading import local
+from datetime import date
 from typing import Any
 
 from banco import Indisponivel, autocommit
 from importacao import cursor
-from importacao.config import TMDB_ACCESS_TOKEN, TMDB_API_URL, TMDB_EXPORTS_URL
+from importacao.config import TMDB_ACCESS_TOKEN
 from importacao.db import salvar_filme
+from importacao.tmdb import (
+    GENERO_MAP_BASE as GENERO_MAP,
+)
+from importacao.tmdb import (
+    HOSTS_DE_IMAGEM_TMDB as HOSTS_DE_IMAGEM_TMDB,
+)
+from importacao.tmdb import (
+    IMAGE_BASE_BANNER,
+    IMAGE_BASE_POSTER,
+    ITENS_POR_PAGINA,
+    PAGINAS_ATUALIZACAO_MAX,
+    PAGINAS_ATUALIZACAO_PADRAO,
+)
+from importacao.tmdb import api_url as _api_url
+from importacao.tmdb import baixar_ids_exportacao as _baixar_export
+from importacao.tmdb import extrair_imdb_id as _extrair_imdb_id
+from importacao.tmdb import extrair_trailer as _extrair_trailer
+from importacao.tmdb import headers as _headers
+from importacao.tmdb import sessao_thread as _sessao_thread
+from importacao.tmdb import url_imagem as _url_imagem
 from importacao.utils import (
     ImportStats,
     RateLimiter,
-    criar_sessao_http,
     executar_em_paralelo,
     formatar_data_parcial,
-    imagem_https,
     logger,
     nota_fonte_tmdb,
     registrar_falha_importacao,
     truncar,
 )
 
-#: Hosts de imagem aceitos do TMDB (mesmos da CSP em `Web/nginx.conf` e `vercel.json`).
-HOSTS_DE_IMAGEM_TMDB = ('image.tmdb.org',)
-IMAGE_BASE_POSTER = 'https://image.tmdb.org/t/p/w500'
-IMAGE_BASE_BANNER = 'https://image.tmdb.org/t/p/w1280'
 
-ITENS_POR_PAGINA = 20
-PAGINAS_ATUALIZACAO_MAX = 100
-PAGINAS_ATUALIZACAO_PADRAO = 10
+def token_tmdb() -> str:
+    """Token Bearer v4 do TMDB configurado no ambiente ou no config."""
+    return (os.getenv('TMDB_ACCESS_TOKEN') or TMDB_ACCESS_TOKEN or '').strip()
 
 STATUS_MAP = {
     'Released': 'lancado',
@@ -55,62 +64,6 @@ STATUS_MAP = {
     'Rumored': 'anunciado',
     'Canceled': 'cancelado',
 }
-
-GENERO_MAP = {
-    'Action': 'Ação',
-    'Adventure': 'Aventura',
-    'Animation': 'Animação',
-    'Comedy': 'Comédia',
-    'Crime': 'Crime',
-    'Documentary': 'Documentário',
-    'Drama': 'Drama',
-    'Family': 'Família',
-    'Fantasy': 'Fantasia',
-    'History': 'História',
-    'Horror': 'Terror',
-    'Music': 'Música',
-    'Mystery': 'Mistério',
-    'Romance': 'Romance',
-    'Science Fiction': 'Ficção Científica',
-    'Thriller': 'Suspense',
-    'War': 'Guerra',
-    'Western': 'Faroeste',
-}
-
-_YOUTUBE_KEY = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
-_TMDB_THREAD_LOCAL = local()
-
-
-def token_tmdb() -> str:
-    """Token Bearer v4 do TMDB configurado no ambiente ou no config."""
-    return (os.getenv('TMDB_ACCESS_TOKEN') or TMDB_ACCESS_TOKEN or '').strip()
-
-
-def _api_url() -> str:
-    return (os.getenv('TMDB_API_URL') or TMDB_API_URL).rstrip('/')
-
-
-def _exports_url() -> str:
-    return (os.getenv('TMDB_EXPORTS_URL') or TMDB_EXPORTS_URL).rstrip('/')
-
-
-def _headers(token: str | None = None) -> dict[str, str]:
-    chave = token if token is not None else token_tmdb()
-    return {'Authorization': f'Bearer {chave}', 'Accept': 'application/json'}
-
-
-def _sessao_thread():
-    sessao = getattr(_TMDB_THREAD_LOCAL, 'sessao', None)
-    if sessao is None:
-        sessao = criar_sessao_http(total_retries=3, backoff_factor=0.8)
-        _TMDB_THREAD_LOCAL.sessao = sessao
-    return sessao
-
-
-def _url_imagem(path: Any, base: str) -> str | None:
-    if not isinstance(path, str) or not path.startswith('/'):
-        return None
-    return imagem_https(f'{base}{path}', HOSTS_DE_IMAGEM_TMDB)
 
 
 def _extrair_diretor(credits: Any) -> str | None:
@@ -124,28 +77,6 @@ def _extrair_diretor(credits: Any) -> str | None:
             if nome and nome not in nomes:
                 nomes.append(nome)
     return truncar(', '.join(nomes[:3]), 300) if nomes else None
-
-
-def _extrair_trailer(videos: Any) -> str | None:
-    if not isinstance(videos, dict):
-        return None
-    resultados = [v for v in (videos.get('results') or []) if isinstance(v, dict)]
-    candidatos = [
-        v for v in resultados
-        if v.get('site') == 'YouTube' and v.get('type') == 'Trailer' and _YOUTUBE_KEY.match(str(v.get('key') or ''))
-    ]
-    if not candidatos:
-        return None
-    candidatos.sort(key=lambda v: (not bool(v.get('official')), str(v.get('iso_639_1') or '') != 'en'))
-    return f"https://www.youtube.com/watch?v={candidatos[0]['key']}"
-
-
-def _extrair_imdb_id(detalhe: dict) -> str | None:
-    externo = detalhe.get('external_ids') if isinstance(detalhe.get('external_ids'), dict) else {}
-    raw = detalhe.get('imdb_id') or externo.get('imdb_id')
-    if isinstance(raw, str) and re.match(r'^tt\d+$', raw.strip()):
-        return raw.strip()
-    return None
 
 
 def converter_detalhe_tmdb(detalhe: dict) -> tuple[dict[str, Any], list[str]]:
@@ -278,48 +209,9 @@ def buscar_pagina_populares(
     return resp.json()
 
 
-def _parsear_export_ndjson(stream) -> list[int]:
-    """Lê NDJSON de `movie_ids_*.json.gz` filtrando adultos/vídeos e ordena por popularidade desc."""
-    pares: list[tuple[float, int]] = []
-    for linha in stream:
-        linha = linha.strip()
-        if not linha:
-            continue
-        try:
-            item = json.loads(linha)
-        except json.JSONDecodeError:
-            continue
-        if item.get('adult') or item.get('video'):
-            continue
-        mid = item.get('id')
-        if not isinstance(mid, int) or mid <= 0:
-            continue
-        pop = item.get('popularity') or 0.0
-        pares.append((float(pop), mid))
-    pares.sort(key=lambda par: (-par[0], par[1]))
-    return [mid for _, mid in pares]
-
-
 def baixar_ids_exportacao(data_ref: date | None = None, *, sessao=None, timeout: float = 30) -> list[int]:
-    """Baixa o Daily ID Export mais recente (hoje UTC ou até 2 dias antes) ordenado por popularidade."""
-    base_data = data_ref or datetime.now(timezone.utc).date()
-    http = sessao or criar_sessao_http(total_retries=2, backoff_factor=0.5)
-    ultimo_erro: Exception | None = None
-    for atraso in range(3):
-        dia = base_data - timedelta(days=atraso)
-        url = f"{_exports_url()}/movie_ids_{dia.strftime('%m_%d_%Y')}.json.gz"
-        try:
-            resp = http.get(url, timeout=timeout)
-            if resp.status_code == 404:
-                continue
-            resp.raise_for_status()
-            with gzip.GzipFile(fileobj=io.BytesIO(resp.content)) as gz:
-                return _parsear_export_ndjson(gz)
-        except Exception as exc:
-            ultimo_erro = exc
-    if ultimo_erro:
-        raise ultimo_erro
-    raise RuntimeError('Nenhum arquivo Daily ID Export do TMDB encontrado nos últimos 3 dias')
+    """Baixa o Daily ID Export de filmes mais recente (hoje UTC ou até 2 dias antes)."""
+    return _baixar_export('movie_ids', data_ref, pular_video=True, sessao=sessao, timeout=timeout)
 
 
 def _elegivel_em_lote(detalhe: dict) -> bool:
