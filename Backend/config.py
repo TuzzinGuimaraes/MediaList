@@ -101,6 +101,7 @@ RAWG_API_KEY = os.getenv('RAWG_API_KEY', '')
 TMDB_ACCESS_TOKEN = os.getenv('TMDB_ACCESS_TOKEN', '').strip()
 TMDB_API_URL = os.getenv('TMDB_API_URL', 'https://api.themoviedb.org/3').rstrip('/')
 TMDB_EXPORTS_URL = os.getenv('TMDB_EXPORTS_URL', 'https://files.tmdb.org/p/exports').rstrip('/')
+OPENLIBRARY_API_URL = os.getenv('OPENLIBRARY_API_URL', 'https://openlibrary.org').rstrip('/')
 RAWG_API_URL = os.getenv('RAWG_API_URL', 'https://api.rawg.io/api')
 
 # Integração com a Steam (ADR 0015): sem a chave, a plataforma aparece indisponível.

@@ -1099,7 +1099,7 @@ export interface components {
              * Tipo Midia
              * @enum {string}
              */
-            tipo_midia: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo_midia: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo */
             titulo: string;
         };
@@ -1194,7 +1194,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Avaliacao */
             titulo_avaliacao: string | null;
             /** Titulo Ingles */
@@ -1415,7 +1415,7 @@ export interface components {
              * @description Sem Tipo, as facetas de todos
              * @default null
              */
-            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
         };
         /** ConsultaGeneros */
         ConsultaGeneros: {
@@ -1423,7 +1423,7 @@ export interface components {
              * Tipo
              * @default null
              */
-            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
         };
         /** ConsultaLista */
         ConsultaLista: {
@@ -1437,7 +1437,7 @@ export interface components {
              * Tipo
              * @default null
              */
-            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
         };
         /**
          * ConsultaMidias
@@ -1551,7 +1551,7 @@ export interface components {
              * Tipo
              * @default null
              */
-            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
         };
         /** ConsultaNotificacoes */
         ConsultaNotificacoes: {
@@ -1585,7 +1585,7 @@ export interface components {
              * Tipo
              * @default null
              */
-            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
         };
         /** ConsultaSugestoes */
         ConsultaSugestoes: {
@@ -1609,7 +1609,7 @@ export interface components {
              * @default anime
              * @enum {string}
              */
-            tipo?: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo?: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
         };
         /** ContagemPorNota */
         ContagemPorNota: {
@@ -1806,6 +1806,11 @@ export interface components {
              */
             numero_episodios?: number | null;
             /**
+             * Numero Paginas
+             * @default null
+             */
+            numero_paginas?: number | null;
+            /**
              * Numero Temporadas
              * @default null
              */
@@ -1815,6 +1820,11 @@ export interface components {
              * @default null
              */
             numero_volumes?: number | null;
+            /**
+             * Openlibrary Key
+             * @default null
+             */
+            openlibrary_key?: string | null;
             /**
              * Plataformas
              * @description Separadas por vírgula: 'PC, Switch'
@@ -1866,6 +1876,11 @@ export interface components {
              * @default null
              */
             status_jogo?: ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | null;
+            /**
+             * Status Livro
+             * @default null
+             */
+            status_livro?: ("publicado" | "anunciado" | "cancelado") | null;
             /**
              * Status Manga
              * @default null
@@ -2173,14 +2188,14 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Total Midias */
             total_midias: number;
         };
         /** Genero */
         Genero: {
             /** Aplicavel A */
-            aplicavel_a: ("anime" | "manga" | "jogo" | "filme" | "serie")[];
+            aplicavel_a: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro")[];
             /** Id Genero */
             id_genero: string;
             /** Nome Genero */
@@ -2328,6 +2343,11 @@ export interface components {
             /** Numero Episodios */
             numero_episodios: number | null;
             /**
+             * Numero Paginas
+             * @default null
+             */
+            numero_paginas?: number | null;
+            /**
              * Numero Temporadas
              * @default null
              */
@@ -2335,7 +2355,7 @@ export interface components {
             /** Numero Volumes */
             numero_volumes: number | null;
             /** Origem Nota */
-            origem_nota: ("AniList" | "RAWG" | "TMDB") | null;
+            origem_nota: ("AniList" | "RAWG" | "TMDB" | "Open Library") | null;
             /**
              * Plataformas
              * @description 'PC, Switch'
@@ -2367,7 +2387,7 @@ export interface components {
              * Status Catalogo
              * @description O status do Tipo da Mídia
              */
-            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | null;
+            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | ("publicado" | "anunciado" | "cancelado") | null;
             /**
              * Status Consumo
              * @enum {string}
@@ -2380,6 +2400,11 @@ export interface components {
             status_filme?: ("lancado" | "em_producao" | "anunciado" | "cancelado") | null;
             /** Status Jogo */
             status_jogo: ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | null;
+            /**
+             * Status Livro
+             * @default null
+             */
+            status_livro?: ("publicado" | "anunciado" | "cancelado") | null;
             /** Status Manga */
             status_manga: ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | null;
             /**
@@ -2391,7 +2416,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Ingles */
             titulo_ingles: string | null;
             /** Titulo Original */
@@ -2535,6 +2560,11 @@ export interface components {
             /** Numero Episodios */
             numero_episodios: number | null;
             /**
+             * Numero Paginas
+             * @default null
+             */
+            numero_paginas?: number | null;
+            /**
              * Numero Temporadas
              * @default null
              */
@@ -2542,7 +2572,7 @@ export interface components {
             /** Numero Volumes */
             numero_volumes: number | null;
             /** Origem Nota */
-            origem_nota: ("AniList" | "RAWG" | "TMDB") | null;
+            origem_nota: ("AniList" | "RAWG" | "TMDB" | "Open Library") | null;
             /**
              * Plataformas
              * @description 'PC, Switch'
@@ -2569,7 +2599,7 @@ export interface components {
              * Status Catalogo
              * @description O status do Tipo da Mídia
              */
-            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | null;
+            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | ("publicado" | "anunciado" | "cancelado") | null;
             /**
              * Status Filme
              * @default null
@@ -2577,6 +2607,11 @@ export interface components {
             status_filme?: ("lancado" | "em_producao" | "anunciado" | "cancelado") | null;
             /** Status Jogo */
             status_jogo: ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | null;
+            /**
+             * Status Livro
+             * @default null
+             */
+            status_livro?: ("publicado" | "anunciado" | "cancelado") | null;
             /** Status Manga */
             status_manga: ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | null;
             /**
@@ -2600,7 +2635,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Ingles */
             titulo_ingles: string | null;
             /** Titulo Original */
@@ -2718,6 +2753,11 @@ export interface components {
             /** Numero Episodios */
             numero_episodios: number | null;
             /**
+             * Numero Paginas
+             * @default null
+             */
+            numero_paginas?: number | null;
+            /**
              * Numero Temporadas
              * @default null
              */
@@ -2725,7 +2765,7 @@ export interface components {
             /** Numero Volumes */
             numero_volumes: number | null;
             /** Origem Nota */
-            origem_nota: ("AniList" | "RAWG" | "TMDB") | null;
+            origem_nota: ("AniList" | "RAWG" | "TMDB" | "Open Library") | null;
             /**
              * Plataformas
              * @description 'PC, Switch'
@@ -2752,7 +2792,7 @@ export interface components {
              * Status Catalogo
              * @description O status do Tipo da Mídia
              */
-            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | null;
+            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | ("publicado" | "anunciado" | "cancelado") | null;
             /**
              * Status Filme
              * @default null
@@ -2760,6 +2800,11 @@ export interface components {
             status_filme?: ("lancado" | "em_producao" | "anunciado" | "cancelado") | null;
             /** Status Jogo */
             status_jogo: ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | null;
+            /**
+             * Status Livro
+             * @default null
+             */
+            status_livro?: ("publicado" | "anunciado" | "cancelado") | null;
             /** Status Manga */
             status_manga: ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | null;
             /**
@@ -2783,7 +2828,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Ingles */
             titulo_ingles: string | null;
             /** Titulo Original */
@@ -2825,14 +2870,14 @@ export interface components {
             /** Nota Media */
             nota_media: number | null;
             /** Origem Nota */
-            origem_nota: ("AniList" | "RAWG" | "TMDB") | null;
+            origem_nota: ("AniList" | "RAWG" | "TMDB" | "Open Library") | null;
             /** Poster Url */
             poster_url: string | null;
             /**
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Ingles */
             titulo_ingles: string | null;
             /** Titulo Original */
@@ -2882,7 +2927,7 @@ export interface components {
              * @description Tipo do item; null nos resultados antigos
              * @default null
              */
-            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
             /** Titulo */
             titulo: string;
         };
@@ -2966,7 +3011,7 @@ export interface components {
              */
             tipo: string;
             /** Tipo Midia */
-            tipo_midia: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+            tipo_midia: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
             /** Titulo */
             titulo: string;
         };
@@ -3165,6 +3210,11 @@ export interface components {
             total_filmes?: number;
             /** Total Jogos */
             total_jogos: number;
+            /**
+             * Total Livros
+             * @default 0
+             */
+            total_livros?: number;
             /** Total Mangas */
             total_mangas: number;
             /** Total Midias */
@@ -3295,7 +3345,7 @@ export interface components {
              * @description O Tipo da obra relacionada, que pode ser outro (a Adaptação de um mangá)
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo */
             titulo: string;
         };
@@ -3664,6 +3714,11 @@ export interface components {
             /** Numero Episodios */
             numero_episodios: number | null;
             /**
+             * Numero Paginas
+             * @default null
+             */
+            numero_paginas?: number | null;
+            /**
              * Numero Temporadas
              * @default null
              */
@@ -3671,7 +3726,7 @@ export interface components {
             /** Numero Volumes */
             numero_volumes: number | null;
             /** Origem Nota */
-            origem_nota: ("AniList" | "RAWG" | "TMDB") | null;
+            origem_nota: ("AniList" | "RAWG" | "TMDB" | "Open Library") | null;
             /**
              * Plataformas
              * @description 'PC, Switch'
@@ -3698,7 +3753,7 @@ export interface components {
              * Status Catalogo
              * @description O status do Tipo da Mídia
              */
-            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | null;
+            status_catalogo: ("em_exibicao" | "finalizado" | "aguardando" | "cancelado") | ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | ("lancado" | "em_producao" | "anunciado" | "cancelado") | ("em_exibicao" | "finalizado" | "cancelado" | "em_producao" | "anunciado") | ("publicado" | "anunciado" | "cancelado") | null;
             /**
              * Status Filme
              * @default null
@@ -3706,6 +3761,11 @@ export interface components {
             status_filme?: ("lancado" | "em_producao" | "anunciado" | "cancelado") | null;
             /** Status Jogo */
             status_jogo: ("lancado" | "em_desenvolvimento" | "cancelado" | "remasterizado") | null;
+            /**
+             * Status Livro
+             * @default null
+             */
+            status_livro?: ("publicado" | "anunciado" | "cancelado") | null;
             /** Status Manga */
             status_manga: ("em_publicacao" | "finalizado" | "aguardando" | "cancelado" | "hiato") | null;
             /**
@@ -3729,7 +3789,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Ingles */
             titulo_ingles: string | null;
             /** Titulo Original */
@@ -3876,7 +3936,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "anime" | "manga" | "jogo" | "filme" | "serie";
+            tipo: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
             /** Titulo Ingles */
             titulo_ingles: string | null;
             /** Titulo Original */
@@ -4719,7 +4779,7 @@ export interface operations {
     get__api_generos: {
         parameters: {
             query?: {
-                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
             };
             header?: never;
             path?: never;
@@ -5505,7 +5565,7 @@ export interface operations {
     get__api_lista: {
         parameters: {
             query?: {
-                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
                 /** @description Rótulo de estado */
                 status_consumo?: string | null;
             };
@@ -5925,7 +5985,7 @@ export interface operations {
     "get__api_lista_{target_user_id}": {
         parameters: {
             query?: {
-                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
                 /** @description Rótulo de estado */
                 status_consumo?: string | null;
             };
@@ -5990,7 +6050,7 @@ export interface operations {
                 pagina?: number;
                 /** @description Acima de 50 vira 50 */
                 por_pagina?: number;
-                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
                 busca?: string | null;
                 /** @description `nome_genero` */
                 genero?: string | null;
@@ -6107,7 +6167,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Sem Tipo, as facetas de todos */
-                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
             };
             header?: never;
             path?: never;
@@ -6138,7 +6198,7 @@ export interface operations {
     get__api_midias_populares: {
         parameters: {
             query?: {
-                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie") | null;
+                tipo?: ("anime" | "manga" | "jogo" | "filme" | "serie" | "livro") | null;
             };
             header?: never;
             path?: never;
@@ -6169,7 +6229,7 @@ export interface operations {
     get__api_midias_trending: {
         parameters: {
             query?: {
-                tipo?: "anime" | "manga" | "jogo" | "filme" | "serie";
+                tipo?: "anime" | "manga" | "jogo" | "filme" | "serie" | "livro";
                 /** @description Acima de 50 vira 50 */
                 limite?: number;
             };

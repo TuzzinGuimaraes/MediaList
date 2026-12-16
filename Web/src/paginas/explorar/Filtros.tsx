@@ -155,6 +155,9 @@ export function Filtros({ busca, tipo, tipos, generos, facetas, mudar, trocarTip
       {tipo === 'serie' ? (
         <FiltroTexto titulo="Emissora" placeholder="Nome da emissora" valor={busca.emissora} mudar={(emissora) => mudar({ emissora })} />
       ) : null}
+      {tipo === 'livro' ? (
+        <FiltroTexto titulo="Autor" placeholder="Nome do autor" valor={busca.autor} mudar={(autor) => mudar({ autor })} />
+      ) : null}
       <Secao titulo="Ano" resumo={resumoDoAno(busca)}>
         <Anos busca={busca} mudar={mudar} />
       </Secao>

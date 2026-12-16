@@ -3,6 +3,7 @@ import pytest
 import requests
 
 from importacao import anilist
+from importacao.utils import ImportStats
 
 
 class _Resposta:
@@ -207,6 +208,10 @@ def test_sem_chave_rawg_jogos_sao_pulados_e_import_all_nao_sai_com_erro(monkeypa
     monkeypatch.setattr(importar_jogos, 'salvar_jogo', sem_banco)
     monkeypatch.setenv('TMDB_ACCESS_TOKEN', '')
     monkeypatch.setattr('importacao.tmdb.TMDB_ACCESS_TOKEN', '')
+    monkeypatch.setattr(
+        'importacao.run_import.importar_livros',
+        lambda **kw: ImportStats(tipo_midia='livro', origem='Open Library'),
+    )
 
     _anilist(monkeypatch, _AniListPaginas([]))
 

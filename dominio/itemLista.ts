@@ -23,7 +23,7 @@ import {
 export type ModoProgresso = 'unidades' | 'horas' | 'nenhum';
 
 export function modoDoProgresso(tipo: TipoMidia): ModoProgresso {
-  if (tipo === 'anime' || tipo === 'manga' || tipo === 'serie') return 'unidades';
+  if (tipo === 'anime' || tipo === 'manga' || tipo === 'serie' || tipo === 'livro') return 'unidades';
   if (tipo === 'jogo') return 'horas';
   return 'nenhum';
 }
@@ -48,14 +48,23 @@ type ComTotal = {
   progresso_total?: number | null;
   numero_episodios?: number | null;
   numero_capitulos?: number | null;
+  numero_paginas?: number | null;
 };
 
-/** Total de episódios/capítulos contra o qual o Progresso é medido; null se não se sabe. */
+const TOTAL_POR_TIPO: Record<TipoMidia, (item: ComTotal) => number | null | undefined> = {
+  anime: (i) => i.numero_episodios,
+  serie: (i) => i.numero_episodios,
+  manga: (i) => i.numero_capitulos,
+  livro: (i) => i.numero_paginas,
+  jogo: () => null,
+  filme: () => null,
+};
+
+/** Total de episódios/capítulos/páginas contra o qual o Progresso é medido; null se não se sabe. */
 export function totalDoItem(item: ComTotal): number | null {
   if (!temProgresso(item.tipo)) return null;
   if (item.progresso_total != null) return item.progresso_total;
-  const daMidia = item.tipo === 'anime' || item.tipo === 'serie' ? item.numero_episodios : item.numero_capitulos;
-  return daMidia ?? null;
+  return TOTAL_POR_TIPO[item.tipo](item) ?? null;
 }
 
 /** Progresso para ler na tela: "3 de 28", ou só "3" sem total. */

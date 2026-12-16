@@ -36,6 +36,7 @@ class Perfil(BaseModel):
     total_jogos: int
     total_filmes: int = 0
     total_series: int = 0
+    total_livros: int = 0
     nota_media_usuario: Nota | None = Field(description='Média das Notas pessoais; nula sem nenhuma')
     total_favoritos: int
     nivel_acesso: NivelAcesso

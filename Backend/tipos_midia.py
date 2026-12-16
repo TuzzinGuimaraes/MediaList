@@ -88,6 +88,13 @@ TIPOS: dict[str, TipoMidia] = {
         aplicavel_a=['serie'], chaves_extras=('imdb_id',),
         colunas_fonte=('episodios_lancados', 'proximo_episodio_em', 'adulto', 'popularidade_fonte'),
     ),
+    'livro': TipoMidia(
+        tabela='livros', apelido='l', chave_fonte='openlibrary_key', origem_nota='Open Library',
+        colunas=('status_livro', 'numero_paginas', 'autor', 'idioma_original'),
+        coluna_status='status_livro', coluna_total='numero_paginas', unidade_progresso='paginas',
+        aplicavel_a=['livro'], chaves_extras=('isbn13',),
+        colunas_fonte=('popularidade_fonte',),
+    ),
 }
 
 

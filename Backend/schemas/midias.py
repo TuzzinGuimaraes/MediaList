@@ -36,9 +36,10 @@ StatusManga = Literal['em_publicacao', 'finalizado', 'aguardando', 'cancelado', 
 StatusJogo = Literal['lancado', 'em_desenvolvimento', 'cancelado', 'remasterizado']
 StatusFilme = Literal['lancado', 'em_producao', 'anunciado', 'cancelado']
 StatusSerie = Literal['em_exibicao', 'finalizado', 'cancelado', 'em_producao', 'anunciado']
+StatusLivro = Literal['publicado', 'anunciado', 'cancelado']
 Demografia = Literal['shounen', 'shoujo', 'seinen', 'josei', 'kodomomuke']
 ModoJogo = Literal['single', 'multi', 'ambos']
-OrigemNota = Literal['AniList', 'RAWG', 'TMDB']
+OrigemNota = Literal['AniList', 'RAWG', 'TMDB', 'Open Library']
 #: Estação da Temporada de um anime (a divisão do AniList: inverno é janeiro–março).
 Estacao = Literal['inverno', 'primavera', 'verao', 'outono']
 #: O `format` do AniList; nulo é desconhecido.
@@ -202,12 +203,21 @@ class CorpoSerie(_CorpoMidiaBase):
     tmdb_id: Annotated[int | None, VazioComoAusente] = None
 
 
+class CorpoLivro(_CorpoMidiaBase):
+    status_livro: StatusLivro | None = None
+    numero_paginas: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    autor: TextoOpcional = None
+    idioma_original: TextoOpcional = None
+    openlibrary_key: TextoOpcional = None
+
+
 CORPO_POR_TIPO: dict[str, type[_CorpoMidiaBase]] = {
     'anime': CorpoAnime, 'manga': CorpoManga, 'jogo': CorpoJogo, 'filme': CorpoFilme, 'serie': CorpoSerie,
+    'livro': CorpoLivro,
 }
 
 
-class CorpoMidia(CorpoAnime, CorpoManga, CorpoJogo, CorpoFilme, CorpoSerie):
+class CorpoMidia(CorpoAnime, CorpoManga, CorpoJogo, CorpoFilme, CorpoSerie, CorpoLivro):
     """Corpo do PUT: os campos de todos os Tipos, todos opcionais. Só os do Tipo
     da Mídia são gravados (`campos_do_tipo`); os de outro Tipo são ignorados."""
 
@@ -246,7 +256,7 @@ class CamposDaMidia(BaseModel):
     origem_nota: OrigemNota | None
     poster_url: str | None
     banner_url: str | None
-    status_catalogo: StatusAnime | StatusManga | StatusJogo | StatusFilme | StatusSerie | None = Field(
+    status_catalogo: StatusAnime | StatusManga | StatusJogo | StatusFilme | StatusSerie | StatusLivro | None = Field(
         description='O status do Tipo da Mídia',
     )
     generos: str | None = Field(description="'Ação, Drama'; `generos_lista` é o mesmo já separado")
@@ -284,6 +294,9 @@ class CamposDaMidia(BaseModel):
     numero_temporadas: int | None = None
     emissora: str | None = None
     criador: str | None = None
+    # livro
+    status_livro: StatusLivro | None = None
+    numero_paginas: int | None = None
 
 
 class Midia(CamposDaMidia):

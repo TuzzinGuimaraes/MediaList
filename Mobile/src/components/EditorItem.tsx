@@ -50,7 +50,8 @@ const textos = {
 
 type Props = {
   /** A Mídia do detalhe ou o próprio Item (que traz a parte da Mídia que o editor lê). */
-  midia: TitulosDaMidia & Pick<Midia, 'id_midia' | 'tipo' | 'numero_episodios' | 'numero_capitulos'>;
+  midia: TitulosDaMidia &
+    Pick<Midia, 'id_midia' | 'tipo' | 'numero_episodios' | 'numero_capitulos' | 'numero_paginas'>;
   /** Ausente ao adicionar. */
   item: ItemLista | null;
   aoFechar: () => void;

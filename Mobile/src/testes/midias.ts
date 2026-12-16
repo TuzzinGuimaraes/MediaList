@@ -2,6 +2,8 @@
 // tipadas pelo contrato gerado (contrato/api.d.ts): um campo que sai ou muda na API
 // quebra o `tsc` aqui, não só em produção.
 
+import { totalDoItem } from '@dominio/itemLista';
+
 import type { ItemLista, MidiaDetalhe, MidiaPopular, Sugestao } from '../api/tipos';
 
 /** Os campos de todos os Tipos, nulos: a API sempre manda os de outro Tipo vazios. */
@@ -144,6 +146,32 @@ export function serie(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
   };
 }
 
+export function livro(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
+  return {
+    ...vazio,
+    id_midia: 'MID-LIV-2026-60001',
+    tipo: 'livro',
+    titulo_original: 'Atomic Habits',
+    titulo_ingles: 'Atomic Habits',
+    titulo_romaji: null,
+    sinopse: 'Tiny changes, remarkable results.',
+    data_lancamento: '2016-01-01',
+    poster_url: 'https://covers.openlibrary.org/b/id/12539702-L.jpg',
+    nota_media: null,
+    nota_fonte: 7.9,
+    origem_nota: 'Open Library',
+    total_avaliacoes: 0,
+    total_usuarios: 5,
+    generos: 'Desenvolvimento Pessoal, Psicologia',
+    generos_lista: ['Desenvolvimento Pessoal', 'Psicologia'],
+    status_livro: 'publicado',
+    status_catalogo: 'publicado',
+    numero_paginas: 322,
+    autor: 'James Clear',
+    ...dados,
+  };
+}
+
 /** Um segundo anime, para listas com mais de uma Mídia do mesmo Tipo. */
 export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
   return anime({
@@ -158,12 +186,7 @@ export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
 
 /** Item de GET /lista: a parte da Mídia que o Item traz mais os campos do Item. */
 export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {}): ItemLista {
-  const total =
-    midia.tipo === 'anime' || midia.tipo === 'serie'
-      ? midia.numero_episodios
-      : midia.tipo === 'manga'
-        ? midia.numero_capitulos
-        : null;
+  const total = totalDoItem(midia);
   return {
     id_midia: midia.id_midia,
     tipo: midia.tipo,
@@ -207,6 +230,8 @@ export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {})
     numero_temporadas: midia.numero_temporadas,
     emissora: midia.emissora,
     criador: midia.criador,
+    status_livro: midia.status_livro,
+    numero_paginas: midia.numero_paginas,
     id_lista: `LST-${midia.id_midia}`,
     status_consumo: 'planejado',
     progresso_atual: 0,

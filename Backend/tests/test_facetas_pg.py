@@ -80,7 +80,7 @@ def test_facetas_sem_tipo_trazem_as_duas(client, pg, prefixo):  # noqa: F811
 
 
 def test_facetas_com_tipo_desconhecido_responde_400(client):
-    resposta = client.get('/api/midias/facetas?tipo=livro')
+    resposta = client.get('/api/midias/facetas?tipo=desconhecido')
 
     assert resposta.status_code == 400
     assert resposta.get_json()['codigo'] == 'dados_invalidos'
