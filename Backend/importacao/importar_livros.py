@@ -32,8 +32,10 @@ from importacao.utils import (
     truncar,
 )
 
-#: Hosts de imagem aceitos do Open Library (mesmos da CSP em `Web/nginx.conf` e `vercel.json`).
+#: Hosts de imagem aceitos do Open Library (gravados em `poster_url`).
 HOSTS_DE_IMAGEM_OPENLIBRARY = ('covers.openlibrary.org',)
+#: Destinos de redirect 302 das capas (`covers.openlibrary.org` -> `archive.org` -> `ia*.us.archive.org`).
+HOSTS_DE_REDIRECT_OPENLIBRARY = ('archive.org', '*.archive.org')
 COVER_BASE_URL = 'https://covers.openlibrary.org/b/id'
 USER_AGENT = 'MediaList/1.0 (https://github.com/TuzzinGuimaraes/MediaList)'
 

@@ -60,8 +60,12 @@ def test_frame_src_na_csp_permite_so_youtube_nocookie():
 
 
 def test_hosts_de_imagem_do_openlibrary_na_csp_sao_os_que_o_backend_aceita():
-    from importacao.importar_livros import HOSTS_DE_IMAGEM_OPENLIBRARY
+    from importacao.importar_livros import HOSTS_DE_IMAGEM_OPENLIBRARY, HOSTS_DE_REDIRECT_OPENLIBRARY
 
     img_src = re.search(r'img-src ([^;]*)', _headers_nginx()['Content-Security-Policy']).group(1).split()
-    do_ol = {fonte.removeprefix('https://') for fonte in img_src if 'openlibrary' in fonte}
-    assert do_ol == set(HOSTS_DE_IMAGEM_OPENLIBRARY)
+    do_ol = {
+        fonte.removeprefix('https://')
+        for fonte in img_src
+        if 'openlibrary' in fonte or 'archive.org' in fonte
+    }
+    assert do_ol == set(HOSTS_DE_IMAGEM_OPENLIBRARY) | set(HOSTS_DE_REDIRECT_OPENLIBRARY)
