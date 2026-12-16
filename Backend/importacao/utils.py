@@ -334,6 +334,11 @@ def nota_fonte_tmdb(vote_average: float | None) -> Decimal | None:
     return _nota_fonte(vote_average, Decimal('1'))
 
 
+def nota_fonte_openlibrary(ratings_average: float | None) -> Decimal | None:
+    """ratings_average do Open Library (0..5) * 2; 0 ou ausente é sem nota."""
+    return _nota_fonte(ratings_average, Decimal('2'))
+
+
 def formatar_data_anilist(start_date: dict | None) -> str | None:
     """Monta YYYY-MM-DD a partir da estrutura do AniList."""
     if not start_date or not start_date.get('year'):

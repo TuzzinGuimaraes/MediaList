@@ -2,6 +2,8 @@
 // tipadas pelo contrato gerado (contrato/api.d.ts): um campo que sai ou muda na API
 // quebra o `tsc` aqui, não só em produção.
 
+import { totalDoItem } from '@dominio/itemLista';
+
 import type { ItemLista, MidiaDetalhe, MidiaPopular, Sugestao } from '../api/tipos';
 
 /** Os campos de todos os Tipos, nulos: a API sempre manda os de outro Tipo vazios. */
@@ -184,14 +186,7 @@ export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
 
 /** Item de GET /lista: a parte da Mídia que o Item traz mais os campos do Item. */
 export function itemDaLista(midia: MidiaDetalhe, dados: Partial<ItemLista> = {}): ItemLista {
-  const total =
-    midia.tipo === 'anime' || midia.tipo === 'serie'
-      ? midia.numero_episodios
-      : midia.tipo === 'livro'
-        ? (midia.numero_paginas ?? null)
-        : midia.tipo === 'manga'
-          ? midia.numero_capitulos
-          : null;
+  const total = totalDoItem(midia);
   return {
     id_midia: midia.id_midia,
     tipo: midia.tipo,

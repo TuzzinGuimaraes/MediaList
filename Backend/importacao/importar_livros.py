@@ -18,6 +18,7 @@ from typing import Any
 
 from banco import Indisponivel, autocommit
 from importacao import cursor
+from importacao.config import OPENLIBRARY_API_URL
 from importacao.db import salvar_livro
 from importacao.utils import (
     ImportStats,
@@ -26,13 +27,13 @@ from importacao.utils import (
     executar_em_paralelo,
     imagem_https,
     logger,
+    nota_fonte_openlibrary,
     registrar_falha_importacao,
     truncar,
 )
 
 #: Hosts de imagem aceitos do Open Library (mesmos da CSP em `Web/nginx.conf` e `vercel.json`).
 HOSTS_DE_IMAGEM_OPENLIBRARY = ('covers.openlibrary.org',)
-OPENLIBRARY_API_URL = 'https://openlibrary.org'
 COVER_BASE_URL = 'https://covers.openlibrary.org/b/id'
 USER_AGENT = 'MediaList/1.0 (https://github.com/TuzzinGuimaraes/MediaList)'
 
@@ -48,39 +49,59 @@ _OLID_WORK = re.compile(r'^OL\d+W$')
 _ISBN13 = re.compile(r'^97[89]\d{10}$')
 _OL_THREAD_LOCAL = local()
 
-#: Regras curadas (termo em minúsculas -> gênero canônico em português).
-#: A ordem importa: subgêneros específicos vêm antes de `Ficção` / `Não-ficção`.
-_REGRAS_GENERO: tuple[tuple[tuple[str, ...], str], ...] = (
-    (('science fiction', 'sci-fi', 'dystopia', 'cyberpunk'), 'Ficção Científica'),
-    (('fantasy', 'magic', 'epic fantasy'), 'Fantasia'),
-    (('romance', 'love stories'), 'Romance'),
-    (('mystery', 'detective', 'whodunit'), 'Mistério'),
-    (('thriller', 'suspense'), 'Suspense'),
-    (('horror', 'ghost stories', 'gothic'), 'Terror'),
-    (('crime', 'true crime'), 'Crime'),
-    (('adventure',), 'Aventura'),
-    (('action',), 'Ação'),
-    (('drama',), 'Drama'),
-    (('comedy', 'humor', 'satire'), 'Comédia'),
-    (('history', 'historical'), 'História'),
-    (('war', 'military'), 'Guerra'),
-    (('music',), 'Música'),
-    (('biography', 'autobiography', 'memoir'), 'Biografia'),
-    (('classic', 'classics'), 'Clássico'),
-    (('self-help', 'self-actualization', 'self-improvement', 'personal growth', 'habit'), 'Desenvolvimento Pessoal'),
-    (('philosophy', 'stoicism', 'ethics'), 'Filosofia'),
-    (('psychology', 'mental health', 'behavioral'), 'Psicologia'),
-    (('business', 'economics', 'finance', 'leadership', 'entrepreneurship'), 'Negócios'),
-    (('poetry', 'poems'), 'Poesia'),
-    (('young adult', 'ya fiction'), 'Jovem Adulto'),
-    (('children', 'juvenile'), 'Infantil'),
-    (('nonfiction', 'non-fiction'), 'Não-ficção'),
+
+def _padrao_termos(termos: tuple[str, ...]) -> re.Pattern[str]:
+    alternativas = '|'.join(re.escape(t) for t in termos)
+    return re.compile(rf'\b(?:{alternativas})\b')
+
+
+#: Regras curadas com fronteira de palavra (`\b...\b`), evitando falsos positivos como
+#: "Award" -> Guerra, "Interaction" -> Ação ou "Habitat" -> Desenvolvimento Pessoal.
+_REGRAS_GENERO: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (_padrao_termos(termos), canonico)
+    for termos, canonico in (
+        (('science fiction', 'sci-fi', 'dystopia', 'cyberpunk'), 'Ficção Científica'),
+        (('fantasy', 'magic', 'epic fantasy'), 'Fantasia'),
+        (('romance', 'love stories'), 'Romance'),
+        (('mystery', 'detective', 'whodunit'), 'Mistério'),
+        (('thriller', 'suspense'), 'Suspense'),
+        (('horror', 'ghost stories', 'gothic'), 'Terror'),
+        (('crime', 'true crime'), 'Crime'),
+        (('adventure',), 'Aventura'),
+        (('action',), 'Ação'),
+        (('drama',), 'Drama'),
+        (('comedy', 'humor', 'satire'), 'Comédia'),
+        (('history', 'historical'), 'História'),
+        (('war', 'military'), 'Guerra'),
+        (('music',), 'Música'),
+        (('biography', 'autobiography', 'memoir'), 'Biografia'),
+        (('classic', 'classics'), 'Clássico'),
+        (
+            ('self-help', 'self-actualization', 'self-improvement', 'personal growth', 'habit', 'habits'),
+            'Desenvolvimento Pessoal',
+        ),
+        (('philosophy', 'stoicism', 'ethics'), 'Filosofia'),
+        (('psychology', 'mental health', 'behavioral'), 'Psicologia'),
+        (('business', 'economics', 'finance', 'leadership', 'entrepreneurship'), 'Negócios'),
+        (('poetry', 'poems'), 'Poesia'),
+        (('young adult', 'ya fiction'), 'Jovem Adulto'),
+        (('children', 'juvenile'), 'Infantil'),
+        (('nonfiction', 'non-fiction', 'non fiction'), 'Não-ficção'),
+    )
 )
 
 _SUBGENEROS_FICCAO = frozenset({
     'Ficção Científica', 'Fantasia', 'Romance', 'Mistério', 'Suspense', 'Terror', 'Crime', 'Aventura',
 })
-_TERMO_FICCAO = re.compile(r'(?<!non)(?<!non-)\bfiction\b')
+_TERMO_FICCAO = re.compile(r'(?<!non)(?<!non-)(?<!non )\bfiction\b')
+
+
+def _int_positivo(valor: Any) -> int | None:
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) and valor > 0 else None
+
+
+def _num_nao_negativo(valor: Any) -> float | None:
+    return float(valor) if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor >= 0 else None
 
 
 def _api_url() -> str:
@@ -143,12 +164,12 @@ def _extrair_sinopse(obra: Any) -> str | None:
 
 
 def _nota_openlibrary(media: Any, total: Any) -> Decimal | None:
-    if not isinstance(total, int) or total <= 0:
+    if _int_positivo(total) is None:
         return None
-    if not isinstance(media, (int, float)) or media <= 0 or media > 5:
+    valor = _num_nao_negativo(media)
+    if valor is None or valor <= 0 or valor > 5:
         return None
-    convertida = round(float(media) * 2.0, 1)
-    return Decimal(f'{min(10.0, max(0.0, convertida)):.1f}')
+    return nota_fonte_openlibrary(valor)
 
 
 def mapear_generos(subjects: Any) -> list[str]:
@@ -156,8 +177,8 @@ def mapear_generos(subjects: Any) -> list[str]:
         return []
     textos = [s.strip().lower() for s in subjects if isinstance(s, str) and s.strip()]
     generos: list[str] = []
-    for termos, canonico in _REGRAS_GENERO:
-        if any(any(t in texto for t in termos) for texto in textos):
+    for padrao, canonico in _REGRAS_GENERO:
+        if any(padrao.search(texto) for texto in textos):
             generos.append(canonico)
             if len(generos) >= MAX_GENEROS_POR_LIVRO:
                 return generos
@@ -178,11 +199,10 @@ def elegivel_em_lote(doc: dict) -> bool:
         return False
     if not (isinstance(doc.get('title'), str) and doc['title'].strip()):
         return False
-    cover_i = doc.get('cover_i')
-    if not isinstance(cover_i, int) or cover_i <= 0:
+    if _int_positivo(doc.get('cover_i')) is None:
         return False
-    ano = doc.get('first_publish_year')
-    if not isinstance(ano, int) or ano < 1 or ano > 9999:
+    ano = _int_positivo(doc.get('first_publish_year'))
+    if ano is None or ano > 9999:
         return False
     return bool(_extrair_autores(doc.get('author_name')))
 
@@ -197,21 +217,19 @@ def converter_obra_openlibrary(doc: dict, obra: dict | None = None) -> tuple[dic
     if not titulo:
         raise ValueError(f'Livro Open Library {olid} sem título')
 
-    ano = doc.get('first_publish_year')
-    data_lancamento = f'{ano:04d}-01-01' if isinstance(ano, int) and 1 <= ano <= 9999 else None
+    ano = _int_positivo(doc.get('first_publish_year'))
+    data_lancamento = f'{ano:04d}-01-01' if ano is not None and ano <= 9999 else None
 
-    paginas = doc.get('number_of_pages_median')
-    numero_paginas = paginas if isinstance(paginas, int) and paginas > 0 else None
+    numero_paginas = _int_positivo(doc.get('number_of_pages_median'))
 
-    cover_i = doc.get('cover_i')
+    cover_i = _int_positivo(doc.get('cover_i'))
     poster_url = (
         imagem_https(f'{COVER_BASE_URL}/{cover_i}-L.jpg', HOSTS_DE_IMAGEM_OPENLIBRARY)
-        if isinstance(cover_i, int) and cover_i > 0
+        if cover_i is not None
         else None
     )
 
-    leitores = doc.get('readinglog_count')
-    popularidade = float(leitores) if isinstance(leitores, (int, float)) and leitores >= 0 else None
+    popularidade = _num_nao_negativo(doc.get('readinglog_count'))
 
     subjects = list(doc.get('subject') or [])
     if isinstance(obra, dict) and isinstance(obra.get('subjects'), list):
@@ -296,22 +314,21 @@ def _importar_pagina(
     limiter: RateLimiter,
     buscar_obra,
 ) -> None:
-    elegiveis: list[tuple[str, dict]] = []
+    por_id: dict[str, dict] = {}
     for doc in docs:
         if not elegivel_em_lote(doc):
             stats.registrar_pulados(1)
             continue
         olid = normalizar_openlibrary_key(doc.get('key'))
-        if olid:
-            elegiveis.append((olid, doc))
+        if olid and olid not in por_id:
+            por_id[olid] = doc
 
-    if not elegiveis:
+    if not por_id:
         return
 
     prontos: list[tuple[dict, dict | None]] = []
-    por_id = {olid: doc for olid, doc in elegiveis}
     for olid, obra, exc in executar_em_paralelo(
-        [o for o, _ in elegiveis], lambda oid: buscar_obra(oid, limiter=limiter), workers,
+        list(por_id), lambda oid: buscar_obra(oid, limiter=limiter), workers,
     ):
         doc = por_id[olid]
         if exc is not None:

@@ -27,7 +27,7 @@ Mídia, mas vem da Importação, não dos Usuários.
 Um anime ou mangá tem até três títulos, todos da fonte: o **inglês**, o **romanizado** (romaji)
 e o **original** (japonês). Um filme ou uma série tem até dois títulos: o **inglês** e o **original**. Onde quer
 que a Mídia apareça, o **título exibido** é o inglês; sem ele, o romanizado; sem os dois, o original.
-O Detalhe mostra os outros títulos abaixo do principal, e a busca procura nos três. Um jogo tem um
+O Detalhe mostra os outros títulos abaixo do principal, e a busca procura nos três. Um jogo ou um livro tem um
 título só. Não existe título em português.
 
 ## Tipo de mídia
@@ -398,7 +398,7 @@ A origem é a fonte de onde a Mídia foi importada.
 
 Não é **Nota média** (não vem de Avaliações do MediaList e não entra na conta delas) nem
 **Nota pessoal** (não pertence a nenhum Usuário). Aparece com o nome da fonte ("Nota
-AniList", "Nota RAWG", "Nota TMDB"), separada da Nota média. Uma Mídia sem Nota média mostra só a Nota da
+AniList", "Nota RAWG", "Nota TMDB", "Nota Open Library"), separada da Nota média. Uma Mídia sem Nota média mostra só a Nota da
 fonte; sem nenhuma das duas, não mostra nota alguma.
 
 ## Popularidade

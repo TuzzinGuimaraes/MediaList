@@ -62,7 +62,10 @@ def test_converter_obra_openlibrary_mapeia_campos_nota_e_generos():
 def test_mapear_generos_ficcao_geral_vs_nao_ficcao():
     assert importar_livros.mapear_generos(['Literary Fiction']) == ['Ficção']
     assert importar_livros.mapear_generos(['Nonfiction']) == ['Não-ficção']
+    assert importar_livros.mapear_generos(['Juvenile Non Fiction']) == ['Infantil', 'Não-ficção']
     assert importar_livros.mapear_generos(['Science Fiction']) == ['Ficção Científica']
+    # Falsos positivos de substring não devem casar gênero.
+    assert importar_livros.mapear_generos(['Newbery Award', 'Software', 'Social interaction', 'Habitat']) == []
 
 
 def test_converter_sinopse_como_string_simples():
@@ -76,7 +79,9 @@ def test_converter_sinopse_como_string_simples():
         {'key': '/books/OL1M'},
         {'title': ''},
         {'cover_i': None},
+        {'cover_i': True},
         {'first_publish_year': None},
+        {'first_publish_year': True},
         {'author_name': []},
     ],
 )
@@ -116,3 +121,37 @@ def test_importar_livros_pagina_com_cursor_e_pula_inelegiveis(monkeypatch):
     assert stats.pulados == 1
     assert stats.paginas_com_falha == []
     assert cursor_salvo == [('livro', 2)]
+
+
+def test_importar_livros_falha_hidratacao_salva_sem_sinopse_e_falha_pagina_preserva_cursor(monkeypatch):
+    @contextmanager
+    def _fake_autocommit():
+        yield MagicMock()
+
+    monkeypatch.setattr(importar_livros, 'autocommit', _fake_autocommit)
+    gravados = []
+    monkeypatch.setattr(
+        importar_livros,
+        'processar_e_inserir_livro',
+        lambda doc, obra=None, t=None: (gravados.append(obra), {'id_midia': 'm', 'ja_existia': False})[1],
+    )
+    cursor_salvo = []
+    monkeypatch.setattr(importar_livros.cursor, 'iniciar', lambda tipo, do_inicio=False: 3)
+    monkeypatch.setattr(importar_livros.cursor, 'gravar', lambda tipo, p: cursor_salvo.append((tipo, p)))
+
+    def _pagina(pagina, limiter=None):
+        if pagina == 4:
+            raise RuntimeError('Open Library indisponível')
+        return {'numFound': 100, 'docs': [_doc_livro()]}
+
+    stats = importar_livros.importar_livros(
+        paginas=2,
+        workers=1,
+        buscar_pagina=_pagina,
+        buscar_obra=lambda olid, limiter=None: (_ for _ in ()).throw(RuntimeError('timeout obra')),
+    )
+
+    assert gravados == [None]
+    assert stats.sucessos == 1
+    assert stats.paginas_com_falha == [4]
+    assert cursor_salvo == [('livro', 4)]
