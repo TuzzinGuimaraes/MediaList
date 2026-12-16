@@ -15,6 +15,7 @@ from importacao.importar_livros import importar_livros
 from importacao.importar_mangas import importar_mangas
 from importacao.importar_series import importar_series
 from importacao.utils import ImportStats, configurar_log, logger, registrar_falha_importacao
+from tipos_midia import TIPOS
 
 
 def executar_importacao(tipo_midia: str, origem: str, funcao, *args, **kwargs) -> tuple[ImportStats, bool]:
@@ -60,7 +61,7 @@ def carregar_relacoes(tipo: str) -> None:
 def main():
     parser = argparse.ArgumentParser(description='Importador de mídias para MediaList DB')
     parser.add_argument(
-        '--tipo', choices=['anime', 'manga', 'jogo', 'filme', 'serie', 'livro', 'todos'], default='todos',
+        '--tipo', choices=[*TIPOS, 'todos'], default='todos',
     )
     parser.add_argument(
         '--paginas', type=int, default=20,
