@@ -10,8 +10,18 @@ from datetime import date, datetime, timedelta, timezone
 from threading import local
 from typing import Any
 
+from banco import Indisponivel, autocommit
+from importacao import cursor
 from importacao.config import TMDB_ACCESS_TOKEN, TMDB_API_URL, TMDB_EXPORTS_URL
-from importacao.utils import criar_sessao_http, imagem_https
+from importacao.utils import (
+    ImportStats,
+    RateLimiter,
+    criar_sessao_http,
+    executar_em_paralelo,
+    imagem_https,
+    logger,
+    registrar_falha_importacao,
+)
 
 #: Hosts de imagem aceitos do TMDB (mesmos da CSP em `Web/nginx.conf` e `vercel.json`).
 HOSTS_DE_IMAGEM_TMDB = ('image.tmdb.org',)
@@ -150,3 +160,154 @@ def baixar_ids_exportacao(
     if ultimo_erro:
         raise ultimo_erro
     raise RuntimeError(f'Nenhum arquivo Daily ID Export ({prefixo}) do TMDB encontrado nos últimos 3 dias')
+
+
+def importar_lote_ids(
+    tipo_midia: str,
+    ids: list[int],
+    stats: ImportStats,
+    *,
+    workers: int,
+    limiter: RateLimiter,
+    buscar_detalhe,
+    elegivel,
+    processar,
+    extrair_titulo,
+) -> None:
+    """Hidrata um lote de IDs do TMDB em paralelo, filtra elegíveis e grava em autocommit."""
+    detalhes: list[dict] = []
+    for tmdb_id, detalhe, exc in executar_em_paralelo(ids, lambda mid: buscar_detalhe(mid, limiter=limiter), workers):
+        if exc is not None:
+            stats.registrar_falha()
+            registrar_falha_importacao(
+                tipo_midia=tipo_midia, origem='TMDB', exc=exc, identificador=tmdb_id, extra={'etapa': 'detalhe'},
+            )
+            continue
+        if detalhe is None or not elegivel(detalhe):
+            stats.registrar_pulados(1)
+            continue
+        detalhes.append(detalhe)
+
+    if not detalhes:
+        return
+
+    with autocommit() as t:
+        for detalhe in detalhes:
+            try:
+                resultado = processar(detalhe, t)
+                stats.registrar_sucesso(ja_existia=resultado['ja_existia'])
+            except Indisponivel:
+                raise
+            except Exception as exc:
+                stats.registrar_falha()
+                registrar_falha_importacao(
+                    tipo_midia=tipo_midia,
+                    origem='TMDB',
+                    exc=exc,
+                    identificador=detalhe.get('id'),
+                    titulo=extrair_titulo(detalhe),
+                    extra={'etapa': 'salvar'},
+                )
+
+
+def importar_duas_passadas(
+    tipo_midia: str,
+    *,
+    paginas: int,
+    paginas_atualizacao: int,
+    workers: int,
+    do_inicio: bool,
+    buscar_export,
+    buscar_detalhe,
+    buscar_populares,
+    elegivel_discover,
+    elegivel_detalhe,
+    processar,
+    extrair_titulo,
+) -> ImportStats:
+    """Executa crescimento via Daily ID Export + atualização rotativa de populares no TMDB."""
+    stats = ImportStats(tipo_midia=tipo_midia, origem='TMDB')
+    if not token_tmdb():
+        logger.warning('TMDB_ACCESS_TOKEN ausente: pulando importação de %s.', tipo_midia)
+        stats.pulado = 'TMDB_ACCESS_TOKEN ausente'
+        return stats
+
+    limiter = RateLimiter(0.05)
+
+    def _lote(itens: list[int]) -> None:
+        importar_lote_ids(
+            tipo_midia,
+            itens,
+            stats,
+            workers=workers,
+            limiter=limiter,
+            buscar_detalhe=buscar_detalhe,
+            elegivel=elegivel_detalhe,
+            processar=processar,
+            extrair_titulo=extrair_titulo,
+        )
+
+    if paginas > 0:
+        try:
+            todos_ids = buscar_export()
+        except Exception as exc:
+            stats.registrar_falha_pagina(1)
+            registrar_falha_importacao(
+                tipo_midia=tipo_midia, origem='TMDB', exc=exc, identificador='daily-export',
+                extra={'etapa': 'daily_export'},
+            )
+            todos_ids = []
+
+        if todos_ids:
+            def paginas_export(inicio: int):
+                for passo in range(paginas):
+                    pagina = inicio + passo
+                    offset = (pagina - 1) * ITENS_POR_PAGINA
+                    lote = todos_ids[offset : offset + ITENS_POR_PAGINA]
+                    if not lote:
+                        yield {'pagina': pagina, 'itens': [], 'erro': None, 'fim': True}
+                        return
+                    fim = (offset + ITENS_POR_PAGINA) >= len(todos_ids)
+                    yield {'pagina': pagina, 'itens': lote, 'erro': None, 'fim': fim}
+
+            cursor.importar_paginas(
+                tipo_midia, 'TMDB', stats, paginas_export, lambda p: _lote(p['itens']), do_inicio=do_inicio,
+            )
+
+    if paginas_atualizacao > 0:
+        atual = 1 if do_inicio else cursor.ler_atualizacao(tipo_midia)
+        if do_inicio:
+            cursor.gravar_atualizacao(tipo_midia, 1)
+
+        def paginas_pop():
+            pagina = atual
+            for _ in range(paginas_atualizacao):
+                try:
+                    corpo = buscar_populares(pagina, limiter=limiter)
+                    resultados = corpo.get('results') or []
+                    ids = [
+                        item['id'] for item in resultados
+                        if isinstance(item, dict) and isinstance(item.get('id'), int) and elegivel_discover(item)
+                    ]
+                    pulados = len(resultados) - len(ids)
+                    if pulados > 0:
+                        stats.registrar_pulados(pulados)
+                    yield {'pagina': pagina, 'itens': ids, 'erro': None, 'total_pages': corpo.get('total_pages', 1)}
+                except Exception as exc:
+                    yield {'pagina': pagina, 'itens': [], 'erro': exc}
+                    return
+                pagina = 1 if pagina >= PAGINAS_ATUALIZACAO_MAX else pagina + 1
+
+        cursor.importar(
+            tipo_midia,
+            'TMDB',
+            stats,
+            paginas_pop(),
+            lambda p: _lote(p['itens']),
+            lambda p: cursor.gravar_atualizacao(
+                tipo_midia,
+                1 if p['pagina'] >= min(PAGINAS_ATUALIZACAO_MAX, p.get('total_pages') or 1) else p['pagina'] + 1,
+            ),
+        )
+
+    return stats

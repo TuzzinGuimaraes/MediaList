@@ -7,7 +7,7 @@ Duas passadas com cursor em `importacao_cursor` (`tipo_midia = 'serie'`):
   `GET /3/tv/{id}?append_to_response=external_ids,videos`.
 - Atualização das populares: rodízio pelas páginas 1–100 de `GET /3/discover/tv?sort_by=popularity.desc`.
 
-Na carga em lote (Q298), pula séries adultas, sem pôster, sem `first_air_date`, tipos
+Na carga em lote (ADR 0017), pula séries adultas, sem pôster, sem `first_air_date`, tipos
 `Talk Show` e `News`, e animações japonesas (`JP` em `origin_country` + gênero `Animation`),
 evitando duplicar animes mantidos pelo AniList.
 """
@@ -16,37 +16,24 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from banco import Indisponivel, autocommit
-from importacao import cursor
 from importacao.db import salvar_serie
 from importacao.tmdb import (
     GENERO_MAP_BASE,
     IMAGE_BASE_BANNER,
     IMAGE_BASE_POSTER,
-    ITENS_POR_PAGINA,
-    PAGINAS_ATUALIZACAO_MAX,
     PAGINAS_ATUALIZACAO_PADRAO,
     api_url,
     extrair_imdb_id,
     extrair_trailer,
     headers,
+    importar_duas_passadas,
     sessao_thread,
-    token_tmdb,
     url_imagem,
 )
 from importacao.tmdb import (
     baixar_ids_exportacao as _baixar_export,
 )
-from importacao.utils import (
-    ImportStats,
-    RateLimiter,
-    executar_em_paralelo,
-    formatar_data_parcial,
-    logger,
-    nota_fonte_tmdb,
-    registrar_falha_importacao,
-    truncar,
-)
+from importacao.utils import ImportStats, RateLimiter, formatar_data_parcial, nota_fonte_tmdb, truncar
 
 STATUS_MAP = {
     'Returning Series': 'em_exibicao',
@@ -65,7 +52,14 @@ GENEROS_COMPOSTOS_TV: dict[str, tuple[str, ...]] = {
     'Kids': ('Família',),
 }
 
-#: Tipos de programa do TMDB descartados na importação de séries (Q298).
+#: Gêneros simples aceitos para séries (evita vazar termos crus em inglês na tabela `generos`).
+GENERO_MAP_TV: dict[str, str] = {
+    **GENERO_MAP_BASE,
+    'Soap': 'Drama',
+    'Reality': 'Reality',
+}
+
+#: Tipos de programa do TMDB descartados na importação de séries (ADR 0017).
 TIPOS_EXCLUIDOS = frozenset({'Talk Show', 'News'})
 #: ID do gênero Animation no TMDB (usado junto com `origin_country: JP` para evitar duplicar animes).
 GENERO_ANIMATION_TMDB_ID = 16
@@ -85,7 +79,7 @@ def _eh_animacao_japonesa(item: dict) -> bool:
 
 
 def elegivel_em_lote(detalhe: dict) -> bool:
-    """Critério Q298: pula adulto, sem pôster/data, Talk Show, News e animação japonesa."""
+    """Critério ADR 0017: pula adulto, sem pôster/data, Talk Show, News e animação japonesa."""
     return (
         not detalhe.get('adult')
         and bool(detalhe.get('poster_path'))
@@ -111,12 +105,11 @@ def _extrair_duracao_episodio(detalhe: dict) -> int | None:
     for valor in detalhe.get('episode_run_time') or []:
         if isinstance(valor, int) and valor > 0:
             return valor
-    for chave in ('last_episode_to_air', 'next_episode_to_air'):
-        ep = detalhe.get(chave)
-        if isinstance(ep, dict):
-            runtime = ep.get('runtime')
-            if isinstance(runtime, int) and runtime > 0:
-                return runtime
+    ultimo = detalhe.get('last_episode_to_air')
+    if isinstance(ultimo, dict):
+        runtime = ultimo.get('runtime')
+        if isinstance(runtime, int) and runtime > 0:
+            return runtime
     return None
 
 
@@ -167,8 +160,10 @@ def _mapear_generos(detalhe: dict) -> list[str]:
         mapeados = GENEROS_COMPOSTOS_TV.get(nome_raw)
         if mapeados:
             nomes = mapeados
+        elif nome_raw in GENERO_MAP_TV:
+            nomes = (GENERO_MAP_TV[nome_raw],)
         else:
-            nomes = (GENERO_MAP_BASE.get(nome_raw, nome_raw),)
+            continue
         for nome in nomes:
             if nome not in generos:
                 generos.append(nome)
@@ -289,49 +284,6 @@ def baixar_ids_exportacao_tv(data_ref: date | None = None, *, sessao=None, timeo
     return _baixar_export('tv_series_ids', data_ref, pular_video=False, sessao=sessao, timeout=timeout)
 
 
-def _importar_lote_ids(
-    ids: list[int],
-    stats: ImportStats,
-    *,
-    workers: int,
-    limiter: RateLimiter,
-    buscar_detalhe,
-) -> None:
-    detalhes: list[dict] = []
-    for tmdb_id, detalhe, exc in executar_em_paralelo(ids, lambda mid: buscar_detalhe(mid, limiter=limiter), workers):
-        if exc is not None:
-            stats.registrar_falha()
-            registrar_falha_importacao(
-                tipo_midia='serie', origem='TMDB', exc=exc, identificador=tmdb_id, extra={'etapa': 'detalhe'},
-            )
-            continue
-        if detalhe is None or not elegivel_em_lote(detalhe):
-            stats.registrar_pulados(1)
-            continue
-        detalhes.append(detalhe)
-
-    if not detalhes:
-        return
-
-    with autocommit() as t:
-        for detalhe in detalhes:
-            try:
-                resultado = processar_e_inserir_serie(detalhe, t)
-                stats.registrar_sucesso(ja_existia=resultado['ja_existia'])
-            except Indisponivel:
-                raise
-            except Exception as exc:
-                stats.registrar_falha()
-                registrar_falha_importacao(
-                    tipo_midia='serie',
-                    origem='TMDB',
-                    exc=exc,
-                    identificador=detalhe.get('id'),
-                    titulo=detalhe.get('name') or detalhe.get('original_name'),
-                    extra={'etapa': 'salvar'},
-                )
-
-
 def importar_series(
     paginas: int = 20,
     paginas_atualizacao: int = PAGINAS_ATUALIZACAO_PADRAO,
@@ -343,91 +295,17 @@ def importar_series(
     buscar_populares=buscar_pagina_populares_tv,
 ) -> ImportStats:
     """Importa séries do TMDB em duas passadas: crescimento (Daily ID Export) e populares (discover/tv)."""
-    stats = ImportStats(tipo_midia='serie', origem='TMDB')
-    if not token_tmdb():
-        logger.warning('TMDB_ACCESS_TOKEN ausente: pulando importação de séries.')
-        stats.pulado = 'TMDB_ACCESS_TOKEN ausente'
-        return stats
-
-    limiter = RateLimiter(0.05)
-
-    # Passada 1: crescimento contínuo via Daily ID Export.
-    if paginas > 0:
-        try:
-            todos_ids = buscar_export()
-        except Exception as exc:
-            stats.registrar_falha_pagina(1)
-            registrar_falha_importacao(
-                tipo_midia='serie', origem='TMDB', exc=exc, identificador='daily-export',
-                extra={'etapa': 'daily_export'},
-            )
-            todos_ids = []
-
-        if todos_ids:
-            def paginas_export(inicio: int):
-                for passo in range(paginas):
-                    pagina = inicio + passo
-                    offset = (pagina - 1) * ITENS_POR_PAGINA
-                    lote = todos_ids[offset : offset + ITENS_POR_PAGINA]
-                    if not lote:
-                        yield {'pagina': pagina, 'itens': [], 'erro': None, 'fim': True}
-                        return
-                    fim = (offset + ITENS_POR_PAGINA) >= len(todos_ids)
-                    yield {'pagina': pagina, 'itens': lote, 'erro': None, 'fim': fim}
-
-            cursor.importar_paginas(
-                'serie',
-                'TMDB',
-                stats,
-                paginas_export,
-                lambda p: _importar_lote_ids(
-                    p['itens'], stats, workers=workers, limiter=limiter, buscar_detalhe=buscar_detalhe,
-                ),
-                do_inicio=do_inicio,
-            )
-
-    # Passada 2: atualização rotativa das páginas 1–100 de populares no discover/tv.
-    if paginas_atualizacao > 0:
-        atual = 1 if do_inicio else cursor.ler_atualizacao('serie')
-        if do_inicio:
-            cursor.gravar_atualizacao('serie', 1)
-
-        def paginas_pop():
-            pagina = atual
-            for _ in range(paginas_atualizacao):
-                try:
-                    corpo = buscar_populares(pagina, limiter=limiter)
-                    resultados = corpo.get('results') or []
-                    ids = [
-                        item['id'] for item in resultados
-                        if isinstance(item, dict)
-                        and isinstance(item.get('id'), int)
-                        and not item.get('adult')
-                        and item.get('poster_path')
-                        and (item.get('first_air_date') or '').strip()
-                        and not _eh_animacao_japonesa(item)
-                    ]
-                    pulados = len(resultados) - len(ids)
-                    if pulados > 0:
-                        stats.registrar_pulados(pulados)
-                    yield {'pagina': pagina, 'itens': ids, 'erro': None, 'total_pages': corpo.get('total_pages', 1)}
-                except Exception as exc:
-                    yield {'pagina': pagina, 'itens': [], 'erro': exc}
-                    return
-                pagina = 1 if pagina >= PAGINAS_ATUALIZACAO_MAX else pagina + 1
-
-        cursor.importar(
-            'serie',
-            'TMDB',
-            stats,
-            paginas_pop(),
-            lambda p: _importar_lote_ids(
-                p['itens'], stats, workers=workers, limiter=limiter, buscar_detalhe=buscar_detalhe,
-            ),
-            lambda p: cursor.gravar_atualizacao(
-                'serie',
-                1 if p['pagina'] >= min(PAGINAS_ATUALIZACAO_MAX, p.get('total_pages') or 1) else p['pagina'] + 1,
-            ),
-        )
-
-    return stats
+    return importar_duas_passadas(
+        'serie',
+        paginas=paginas,
+        paginas_atualizacao=paginas_atualizacao,
+        workers=workers,
+        do_inicio=do_inicio,
+        buscar_export=buscar_export,
+        buscar_detalhe=buscar_detalhe,
+        buscar_populares=buscar_populares,
+        elegivel_discover=elegivel_em_lote,
+        elegivel_detalhe=elegivel_em_lote,
+        processar=processar_e_inserir_serie,
+        extrair_titulo=lambda d: d.get('name') or d.get('original_name'),
+    )

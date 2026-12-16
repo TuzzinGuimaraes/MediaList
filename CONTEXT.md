@@ -183,7 +183,7 @@ item do Resultado e baixa o total.
 ## Recorte de catálogo
 
 O agrupamento de Tipos de mídia que o usuário está visualizando no momento: `animanga`
-(animes e mangás juntos), `jogos` ou `filmes`.
+(animes e mangás juntos), `jogos` ou `filmes` (filmes e séries juntos).
 
 **É estado de interface, não de domínio.** Não existe no backend, não é persistido na conta
 do usuário e não altera o que está armazenado — apenas filtra o que a tela mostra. Duas
@@ -192,7 +192,7 @@ pessoas com Recortes diferentes veem o mesmo Catálogo.
 > Não confundir com **sessão**, que neste projeto significa a sessão autenticada (login,
 > token, logout). O Recorte de catálogo não tem relação com autenticação.
 
-Na interface aparece só como o valor ("Anime & Mangá", "Jogos", "Filmes"); a palavra Recorte não vai
+Na interface aparece só como o valor ("Anime & Mangá", "Jogos", "Filmes & Séries"); a palavra Recorte não vai
 para a tela, e o leitor de tela diz "Catálogo".
 
 ---

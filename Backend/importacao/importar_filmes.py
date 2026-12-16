@@ -12,13 +12,9 @@ Na carga em lote, filmes adultos, sem pôster ou sem data de lançamento são pu
 """
 from __future__ import annotations
 
-import os
 from datetime import date
 from typing import Any
 
-from banco import Indisponivel, autocommit
-from importacao import cursor
-from importacao.config import TMDB_ACCESS_TOKEN
 from importacao.db import salvar_filme
 from importacao.tmdb import (
     GENERO_MAP_BASE as GENERO_MAP,
@@ -29,32 +25,34 @@ from importacao.tmdb import (
 from importacao.tmdb import (
     IMAGE_BASE_BANNER,
     IMAGE_BASE_POSTER,
-    ITENS_POR_PAGINA,
-    PAGINAS_ATUALIZACAO_MAX,
     PAGINAS_ATUALIZACAO_PADRAO,
+    importar_duas_passadas,
 )
-from importacao.tmdb import api_url as _api_url
-from importacao.tmdb import baixar_ids_exportacao as _baixar_export
-from importacao.tmdb import extrair_imdb_id as _extrair_imdb_id
-from importacao.tmdb import extrair_trailer as _extrair_trailer
-from importacao.tmdb import headers as _headers
-from importacao.tmdb import sessao_thread as _sessao_thread
-from importacao.tmdb import url_imagem as _url_imagem
-from importacao.utils import (
-    ImportStats,
-    RateLimiter,
-    executar_em_paralelo,
-    formatar_data_parcial,
-    logger,
-    nota_fonte_tmdb,
-    registrar_falha_importacao,
-    truncar,
+from importacao.tmdb import (
+    api_url as _api_url,
 )
-
-
-def token_tmdb() -> str:
-    """Token Bearer v4 do TMDB configurado no ambiente ou no config."""
-    return (os.getenv('TMDB_ACCESS_TOKEN') or TMDB_ACCESS_TOKEN or '').strip()
+from importacao.tmdb import (
+    baixar_ids_exportacao as _baixar_export,
+)
+from importacao.tmdb import (
+    extrair_imdb_id as _extrair_imdb_id,
+)
+from importacao.tmdb import (
+    extrair_trailer as _extrair_trailer,
+)
+from importacao.tmdb import (
+    headers as _headers,
+)
+from importacao.tmdb import (
+    sessao_thread as _sessao_thread,
+)
+from importacao.tmdb import (
+    token_tmdb as token_tmdb,
+)
+from importacao.tmdb import (
+    url_imagem as _url_imagem,
+)
+from importacao.utils import ImportStats, RateLimiter, formatar_data_parcial, nota_fonte_tmdb, truncar
 
 STATUS_MAP = {
     'Released': 'lancado',
@@ -223,49 +221,6 @@ def _elegivel_em_lote(detalhe: dict) -> bool:
     )
 
 
-def _importar_lote_ids(
-    ids: list[int],
-    stats: ImportStats,
-    *,
-    workers: int,
-    limiter: RateLimiter,
-    buscar_detalhe,
-) -> None:
-    detalhes: list[dict] = []
-    for tmdb_id, detalhe, exc in executar_em_paralelo(ids, lambda mid: buscar_detalhe(mid, limiter=limiter), workers):
-        if exc is not None:
-            stats.registrar_falha()
-            registrar_falha_importacao(
-                tipo_midia='filme', origem='TMDB', exc=exc, identificador=tmdb_id, extra={'etapa': 'detalhe'},
-            )
-            continue
-        if detalhe is None or not _elegivel_em_lote(detalhe):
-            stats.registrar_pulados(1)
-            continue
-        detalhes.append(detalhe)
-
-    if not detalhes:
-        return
-
-    with autocommit() as t:
-        for detalhe in detalhes:
-            try:
-                resultado = processar_e_inserir_filme(detalhe, t)
-                stats.registrar_sucesso(ja_existia=resultado['ja_existia'])
-            except Indisponivel:
-                raise
-            except Exception as exc:
-                stats.registrar_falha()
-                registrar_falha_importacao(
-                    tipo_midia='filme',
-                    origem='TMDB',
-                    exc=exc,
-                    identificador=detalhe.get('id'),
-                    titulo=detalhe.get('title') or detalhe.get('original_title'),
-                    extra={'etapa': 'salvar'},
-                )
-
-
 def importar_filmes(
     paginas: int = 20,
     paginas_atualizacao: int = PAGINAS_ATUALIZACAO_PADRAO,
@@ -277,90 +232,17 @@ def importar_filmes(
     buscar_populares=buscar_pagina_populares,
 ) -> ImportStats:
     """Importa filmes do TMDB em duas passadas: crescimento (Daily ID Export) e populares (discover)."""
-    stats = ImportStats(tipo_midia='filme', origem='TMDB')
-    if not token_tmdb():
-        logger.warning('TMDB_ACCESS_TOKEN ausente: pulando importação de filmes.')
-        stats.pulado = 'TMDB_ACCESS_TOKEN ausente'
-        return stats
-
-    limiter = RateLimiter(0.05)
-
-    # Passada 1: crescimento contínuo via Daily ID Export (sem teto de 10.000).
-    if paginas > 0:
-        try:
-            todos_ids = buscar_export()
-        except Exception as exc:
-            stats.registrar_falha_pagina(1)
-            registrar_falha_importacao(
-                tipo_midia='filme', origem='TMDB', exc=exc, identificador='daily-export',
-                extra={'etapa': 'daily_export'},
-            )
-            todos_ids = []
-
-        if todos_ids:
-            def paginas_export(inicio: int):
-                for passo in range(paginas):
-                    pagina = inicio + passo
-                    offset = (pagina - 1) * ITENS_POR_PAGINA
-                    lote = todos_ids[offset : offset + ITENS_POR_PAGINA]
-                    if not lote:
-                        yield {'pagina': pagina, 'itens': [], 'erro': None, 'fim': True}
-                        return
-                    fim = (offset + ITENS_POR_PAGINA) >= len(todos_ids)
-                    yield {'pagina': pagina, 'itens': lote, 'erro': None, 'fim': fim}
-
-            cursor.importar_paginas(
-                'filme',
-                'TMDB',
-                stats,
-                paginas_export,
-                lambda p: _importar_lote_ids(
-                    p['itens'], stats, workers=workers, limiter=limiter, buscar_detalhe=buscar_detalhe,
-                ),
-                do_inicio=do_inicio,
-            )
-
-    # Passada 2: atualização rotativa das páginas 1–100 de populares no discover.
-    if paginas_atualizacao > 0:
-        atual = 1 if do_inicio else cursor.ler_atualizacao('filme')
-        if do_inicio:
-            cursor.gravar_atualizacao('filme', 1)
-
-        def paginas_pop():
-            pagina = atual
-            for _ in range(paginas_atualizacao):
-                try:
-                    corpo = buscar_populares(pagina, limiter=limiter)
-                    resultados = corpo.get('results') or []
-                    ids = [
-                        item['id'] for item in resultados
-                        if isinstance(item, dict)
-                        and isinstance(item.get('id'), int)
-                        and not item.get('adult')
-                        and item.get('poster_path')
-                        and (item.get('release_date') or '').strip()
-                    ]
-                    pulados = len(resultados) - len(ids)
-                    if pulados > 0:
-                        stats.registrar_pulados(pulados)
-                    yield {'pagina': pagina, 'itens': ids, 'erro': None, 'total_pages': corpo.get('total_pages', 1)}
-                except Exception as exc:
-                    yield {'pagina': pagina, 'itens': [], 'erro': exc}
-                    return
-                pagina = 1 if pagina >= PAGINAS_ATUALIZACAO_MAX else pagina + 1
-
-        cursor.importar(
-            'filme',
-            'TMDB',
-            stats,
-            paginas_pop(),
-            lambda p: _importar_lote_ids(
-                p['itens'], stats, workers=workers, limiter=limiter, buscar_detalhe=buscar_detalhe,
-            ),
-            lambda p: cursor.gravar_atualizacao(
-                'filme',
-                1 if p['pagina'] >= min(PAGINAS_ATUALIZACAO_MAX, p.get('total_pages') or 1) else p['pagina'] + 1,
-            ),
-        )
-
-    return stats
+    return importar_duas_passadas(
+        'filme',
+        paginas=paginas,
+        paginas_atualizacao=paginas_atualizacao,
+        workers=workers,
+        do_inicio=do_inicio,
+        buscar_export=buscar_export,
+        buscar_detalhe=buscar_detalhe,
+        buscar_populares=buscar_populares,
+        elegivel_discover=_elegivel_em_lote,
+        elegivel_detalhe=_elegivel_em_lote,
+        processar=processar_e_inserir_filme,
+        extrair_titulo=lambda d: d.get('title') or d.get('original_title'),
+    )

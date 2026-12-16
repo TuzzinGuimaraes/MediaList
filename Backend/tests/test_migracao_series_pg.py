@@ -71,6 +71,13 @@ def test_upgrade_cria_series_generos_view_e_checks(banco_descartavel):  # noqa: 
 def test_downgrade_desfaz_sem_erro(banco_descartavel):  # noqa: F811
     nome = banco_descartavel
     _alembic(nome, 'upgrade', NOVA)
+    tipo = _um(nome, "SELECT id_tipo FROM tipo_midia WHERE nome_tipo = 'serie'")
+    midia = _um(
+        nome,
+        "INSERT INTO midias (id_tipo, titulo_original) VALUES (%s, 'Serie Downgrade') RETURNING id_midia",
+        (tipo['id_tipo'],),
+    )['id_midia']
+    _sql(nome, "INSERT INTO series (id_midia, tmdb_id) VALUES (%s, 777001)", (midia,))
     _alembic(nome, 'downgrade', ANTERIOR)
 
     assert _sql(nome, "SELECT 1 FROM tipo_midia WHERE nome_tipo = 'serie'") == []

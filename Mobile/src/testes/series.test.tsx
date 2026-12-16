@@ -3,29 +3,13 @@ import { screen } from 'expo-router/testing-library';
 import type { ItemLista } from '../api/tipos';
 import { pagina as paginaDe } from './contrato';
 import { simularFetch } from './fetchSimulado';
-import { anime, itemDaLista } from './midias';
+import { itemDaLista, serie as criarSerie } from './midias';
 import { abrirLogado } from './sessao';
 
-const serie = anime({
-    id_midia: 'MID-SERIE-1',
-    tipo: 'serie',
-    titulo_original: 'Breaking Bad',
-    titulo_ingles: 'Breaking Bad',
-    titulo_romaji: null,
-    nota_fonte: 8.9,
-    origem_nota: 'TMDB',
-    status_anime: null,
-    status_serie: 'em_exibicao',
-    status_catalogo: 'em_exibicao',
-    numero_temporadas: 5,
-    numero_episodios: 62,
-    episodios_lancados: 14,
-    duracao_episodio: 47,
-    emissora: 'AMC',
-    criador: 'Vince Gilligan',
-    idioma_original: 'en',
-    trailer_url: 'https://www.youtube.com/watch?v=HhesaQXLuRY',
-  });
+const serie = criarSerie({
+  id_midia: 'MID-SERIE-1',
+  trailer_url: 'https://www.youtube.com/watch?v=HhesaQXLuRY',
+});
 
 const itemSerie: ItemLista = itemDaLista(serie, {
   id_lista: 'LST-SERIE-1',

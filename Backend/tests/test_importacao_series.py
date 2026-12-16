@@ -108,7 +108,7 @@ def test_converter_serie_em_exibicao_calcula_episodios_lancados_e_proximo():
         {'origin_country': ['JP'], 'genres': [{'id': 16, 'name': 'Animation'}, {'id': 18, 'name': 'Drama'}]},
     ],
 )
-def test_elegivel_em_lote_descarta_criterios_q298(sobrescrever):
+def test_elegivel_em_lote_descarta_tipos_excluidos_e_animacao_japonesa(sobrescrever):
     assert importar_series.elegivel_em_lote(_detalhe_serie(**sobrescrever)) is False
 
 
@@ -153,16 +153,16 @@ def test_importar_series_duas_passadas_e_pula_inelegiveis(monkeypatch):
     def _fake_autocommit():
         yield MagicMock()
 
-    monkeypatch.setattr(importar_series, 'autocommit', _fake_autocommit)
+    monkeypatch.setattr('importacao.tmdb.autocommit', _fake_autocommit)
     gravados = []
     monkeypatch.setattr(
         importar_series, 'processar_e_inserir_serie',
         lambda detalhe, t=None: (gravados.append(detalhe['id']), {'id_midia': 'm', 'ja_existia': False})[1],
     )
-    monkeypatch.setattr(importar_series.cursor, 'ler', lambda tipo, padrao=1: 1)
-    monkeypatch.setattr(importar_series.cursor, 'ler_atualizacao', lambda tipo: 1)
-    monkeypatch.setattr(importar_series.cursor, 'gravar', lambda *a, **kw: None)
-    monkeypatch.setattr(importar_series.cursor, 'gravar_atualizacao', lambda *a, **kw: None)
+    monkeypatch.setattr('importacao.tmdb.cursor.ler', lambda tipo, padrao=1: 1)
+    monkeypatch.setattr('importacao.tmdb.cursor.ler_atualizacao', lambda tipo: 1)
+    monkeypatch.setattr('importacao.tmdb.cursor.gravar', lambda *a, **kw: None)
+    monkeypatch.setattr('importacao.tmdb.cursor.gravar_atualizacao', lambda *a, **kw: None)
 
     detalhes = {
         1396: _detalhe_serie(id=1396),

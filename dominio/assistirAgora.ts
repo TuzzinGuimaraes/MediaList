@@ -8,8 +8,8 @@ import type { ItemLista } from './tipos';
 /** O que a regra lê de um Item de lista (GET /lista). */
 export type ItemAssistirAgora = Pick<
   ItemLista,
-  'tipo' | 'status_consumo' | 'status_anime' | 'progresso_atual' | 'episodios_lancados' | 'proximo_episodio_em'
-> & { status_serie?: string | null };
+  'tipo' | 'status_consumo' | 'status_anime' | 'status_serie' | 'progresso_atual' | 'episodios_lancados' | 'proximo_episodio_em'
+>;
 
 /**
  * Um cartão da faixa: o Item, o Atraso (0: em dia), se está atrasado e os textos. `texto` é a

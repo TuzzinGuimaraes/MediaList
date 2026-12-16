@@ -113,6 +113,37 @@ export function jogo(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
   };
 }
 
+export function serie(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
+  return {
+    ...vazio,
+    id_midia: 'MID-SER-2026-50001',
+    tipo: 'serie',
+    titulo_original: 'Breaking Bad',
+    titulo_ingles: 'Breaking Bad',
+    titulo_romaji: null,
+    sinopse: 'A chemistry teacher turns to manufacturing meth.',
+    data_lancamento: '2008-01-20',
+    poster_url: 'https://img.exemplo/bb.jpg',
+    nota_media: null,
+    nota_fonte: 8.9,
+    origem_nota: 'TMDB',
+    total_avaliacoes: 0,
+    total_usuarios: 5,
+    generos: 'Drama, Crime',
+    generos_lista: ['Drama', 'Crime'],
+    status_serie: 'em_exibicao',
+    status_catalogo: 'em_exibicao',
+    numero_temporadas: 5,
+    numero_episodios: 62,
+    episodios_lancados: 14,
+    duracao_episodio: 47,
+    emissora: 'AMC',
+    criador: 'Vince Gilligan',
+    idioma_original: 'en',
+    ...dados,
+  };
+}
+
 /** Um segundo anime, para listas com mais de uma Mídia do mesmo Tipo. */
 export function fullmetal(dados: Partial<MidiaDetalhe> = {}): MidiaDetalhe {
   return anime({

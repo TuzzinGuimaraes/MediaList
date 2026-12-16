@@ -136,7 +136,7 @@ def test_baixar_ids_exportacao_filtra_adulto_video_e_ordena_por_popularidade():
 
 def test_importar_filmes_pula_sem_token(monkeypatch):
     monkeypatch.setenv('TMDB_ACCESS_TOKEN', '')
-    monkeypatch.setattr(importar_filmes, 'TMDB_ACCESS_TOKEN', '')
+    monkeypatch.setattr('importacao.tmdb.TMDB_ACCESS_TOKEN', '')
 
     stats = importar_filmes.importar_filmes(paginas=1, paginas_atualizacao=1)
 
@@ -158,7 +158,7 @@ def test_importar_filmes_duas_passadas_pula_invalidos_e_avanca_cursores(monkeypa
     monkeypatch.setattr(
         cursor, 'gravar_atualizacao', lambda tipo, p: estado_cursor.__setitem__('atualizacao_pagina', p),
     )
-    monkeypatch.setattr(importar_filmes, 'autocommit', lambda: nullcontext(object()))
+    monkeypatch.setattr('importacao.tmdb.autocommit', lambda: nullcontext(object()))
 
     def fake_salvar(dados, generos, t=None):
         ja = dados['tmdb_id'] in salvos

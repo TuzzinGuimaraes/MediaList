@@ -131,6 +131,7 @@ def downgrade() -> None:
         ALTER TABLE generos ADD CONSTRAINT ck_generos_aplicavel_a
             CHECK (aplicavel_a <@ ARRAY['anime', 'manga', 'jogo', 'filme']::text[]);
 
+        DELETE FROM midias WHERE id_tipo = (SELECT id_tipo FROM tipo_midia WHERE nome_tipo = 'serie');
         DROP TABLE series;
         DELETE FROM tipo_midia WHERE nome_tipo = 'serie';
         """
