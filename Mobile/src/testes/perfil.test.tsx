@@ -1,4 +1,7 @@
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
+
+import { AUTORIA, URL_PORTFOLIO } from '@dominio/autoria';
 
 import type {
   ConquistaEmDestaque,
@@ -400,5 +403,22 @@ describe('Conquistas em destaque no Perfil', () => {
     await screen.findByText('Ana Souza');
     await waitFor(() => expect(api.para('GET /usuario/conquistas/destaques')).toHaveLength(1));
     expect(screen.queryByText('Conquistas em destaque')).not.toBeOnTheScreen();
+  });
+
+  it('mostra o cartão do portfólio e abre a URL ao tocar em "Ver portfólio"', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    try {
+      rotas(semConquistas);
+
+      await abrirPerfil();
+
+      expect(await screen.findByText(AUTORIA.titulo)).toBeOnTheScreen();
+      expect(screen.getByText(AUTORIA.descricao)).toBeOnTheScreen();
+      fireEvent.press(screen.getByRole('button', { name: AUTORIA.cta }));
+
+      expect(openURL).toHaveBeenCalledWith(URL_PORTFOLIO);
+    } finally {
+      openURL.mockRestore();
+    }
   });
 });

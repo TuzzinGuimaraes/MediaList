@@ -1,8 +1,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { AUTORIA, URL_PORTFOLIO } from '@dominio/autoria';
+
 import { simularLargura } from '../testes/ambiente';
-import { abrirLogado } from '../testes/app';
+import { abrirApp, abrirLogado } from '../testes/app';
 
 const rotasDaLista = { 'GET /lista': { status: 200, corpo: { lista: [] } }, 'GET /midias/trending': { status: 200, corpo: { midias: [] } } };
 
@@ -75,5 +77,31 @@ describe('busca da nav', () => {
     expect(campo).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Limpar busca' })).not.toBeInTheDocument();
     expect(historico.location.pathname).toBe('/lista');
+  });
+});
+
+describe('rodapé e link do portfólio', () => {
+  it('na casca autenticada, exibe descrição e link do portfólio junto com a atribuição TMDB', async () => {
+    await abrirLogado('/lista', { rotas: rotasDaLista });
+
+    const rodape = await screen.findByRole('contentinfo');
+    expect(within(rodape).getByText(AUTORIA.titulo)).toBeInTheDocument();
+    expect(within(rodape).getByText(AUTORIA.descricao)).toBeInTheDocument();
+    const link = within(rodape).getByRole('link', { name: AUTORIA.cta });
+    expect(link).toHaveAttribute('href', URL_PORTFOLIO);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(rodape).getByText(/This website uses TMDB/)).toBeInTheDocument();
+  });
+
+  it('na tela de acesso sem sessão, exibe o cartão compacto com link para o portfólio', async () => {
+    abrirApp('/entrar');
+
+    const sobre = await screen.findByRole('complementary', { name: 'Sobre o autor' });
+    expect(within(sobre).getByText(AUTORIA.titulo)).toBeInTheDocument();
+    const link = within(sobre).getByRole('link', { name: AUTORIA.cta });
+    expect(link).toHaveAttribute('href', URL_PORTFOLIO);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });
