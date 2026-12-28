@@ -15,7 +15,7 @@ export function TelaDeAcesso({ titulo, children, rodape }: { titulo: string; chi
         <h1 className="text-[28px] font-bold text-texto-forte">{titulo}</h1>
         {children}
         <p className="text-[14px] text-texto-suave">{rodape}</p>
-        <BannerPortfolio variante="compacto" />
+        <BannerPortfolio />
       </div>
     </main>
   );

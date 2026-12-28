@@ -412,8 +412,9 @@ describe('Conquistas em destaque no Perfil', () => {
 
       await abrirPerfil();
 
-      expect(await screen.findByText(AUTORIA.titulo)).toBeOnTheScreen();
+      expect(await screen.findByText(AUTORIA.convite)).toBeOnTheScreen();
       expect(screen.getByText(AUTORIA.descricao)).toBeOnTheScreen();
+      expect(screen.getByText('Fontes dos dados')).toBeOnTheScreen();
       fireEvent.press(screen.getByRole('button', { name: AUTORIA.cta }));
 
       expect(openURL).toHaveBeenCalledWith(URL_PORTFOLIO);
