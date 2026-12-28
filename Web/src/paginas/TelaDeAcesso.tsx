@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { BannerPortfolio } from '../componentes/BannerPortfolio';
 import { Monograma } from '../componentes/Monograma';
 
 /** Moldura das telas sem sessão (Entrar, Criar conta). */
@@ -14,6 +15,7 @@ export function TelaDeAcesso({ titulo, children, rodape }: { titulo: string; chi
         <h1 className="text-[28px] font-bold text-texto-forte">{titulo}</h1>
         {children}
         <p className="text-[14px] text-texto-suave">{rodape}</p>
+        <BannerPortfolio variante="compacto" />
       </div>
     </main>
   );

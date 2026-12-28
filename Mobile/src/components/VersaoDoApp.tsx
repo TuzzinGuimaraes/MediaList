@@ -1,7 +1,9 @@
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+
+import { AUTORIA, URL_PORTFOLIO } from '@dominio/autoria';
 
 import { Botao } from './Botao';
 
@@ -37,7 +39,23 @@ export function VersaoDoApp() {
   }
 
   return (
-    <View className="gap-3">
+    <View className="gap-4">
+      <View className="gap-2.5 rounded-lg border border-borda bg-superficie-alta p-4">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="text-corpo font-semibold text-texto-forte">{AUTORIA.titulo}</Text>
+          <View className="rounded-full bg-marca/15 px-2.5 py-0.5">
+            <Text className="text-legenda font-semibold uppercase text-marca-texto">{AUTORIA.selo}</Text>
+          </View>
+        </View>
+        <Text className="text-legenda text-texto-suave">{AUTORIA.descricao}</Text>
+        <Botao
+          titulo={AUTORIA.cta}
+          icone="open-outline"
+          onPress={() => {
+            void Linking.openURL(URL_PORTFOLIO);
+          }}
+        />
+      </View>
       <View className="gap-1">
         <Text className="text-legenda text-texto-suave">{textos.versao}</Text>
         <Text className="text-corpo text-texto-forte">{valor}</Text>
