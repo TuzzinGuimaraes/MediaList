@@ -1,4 +1,4 @@
-"""Marcos sociais e Seguimento (spec `perfil-social`, correções da revisão; ADR-0016).
+"""Marcos sociais e Seguimento (spec `perfil-social`, correções da revisão; ADR-0019).
 
 - `vinculos` vira `seguimentos` (o Vínculo do glossário é o das Integrações).
 - Uma sequência só, `marcos_sociais`, ordena o que decide as janelas de audiência: `atividades.marco`
@@ -12,14 +12,14 @@
 Os grants do usuário da aplicação (sequência inclusive) vêm dos default privileges (docker/postgres-init).
 O downgrade apaga as colunas e a sequência e devolve o nome `vinculos`.
 
-Revision ID: 0028_marcos_sociais
-Revises: 0027_atividade_steam
+Revision ID: 0032_marcos_sociais
+Revises: 0031_atividade_steam
 Create Date: 2026-12-03
 """
 from alembic import op
 
-revision = '0028_marcos_sociais'
-down_revision = '0027_atividade_steam'
+revision = '0032_marcos_sociais'
+down_revision = '0031_atividade_steam'
 branch_labels = None
 depends_on = None
 

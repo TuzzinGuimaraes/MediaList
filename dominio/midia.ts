@@ -62,7 +62,7 @@ export function notaDeRanking(midia: Pick<NotasDaMidia, 'nota_media' | 'nota_fon
   return midia.nota_media ?? midia.nota_fonte ?? null;
 }
 
-type Atributo = [rotulo: string, valor: string | number | null];
+type Atributo = [rotulo: string, valor: string | number | null | undefined];
 
 /** Nomes na tela das Demografias (o enum da API vem em minúsculas). */
 const NOMES_DEMOGRAFIA: Record<NonNullable<Midia['demografia']>, string> = {
@@ -72,6 +72,51 @@ const NOMES_DEMOGRAFIA: Record<NonNullable<Midia['demografia']>, string> = {
   josei: 'Josei',
   kodomomuke: 'Kodomomuke',
 };
+
+/** "2 h 15 min", "2 h", "45 min"; nulo ou zero fica fora. */
+export function formatarDuracao(minutos: number | null | undefined): string | null {
+  if (minutos == null || minutos <= 0) return null;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (horas === 0) return `${resto} min`;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
+
+const nomesDeIdioma =
+  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames(['pt-BR'], { type: 'language' })
+    : null;
+
+/** Código ISO 639-1 ("en", "ja", "pt") em português capitalizado; código desconhecido volta em maiúsculas. */
+export function nomeDoIdioma(codigo: string | null | undefined): string | null {
+  const limpo = codigo?.trim();
+  if (!limpo) return null;
+  try {
+    const nome = nomesDeIdioma?.of(limpo);
+    if (nome && nome.toLowerCase() !== limpo.toLowerCase()) {
+      return nome.charAt(0).toUpperCase() + nome.slice(1);
+    }
+  } catch {
+    // Código fora do padrão ISO cai no fallback em maiúsculas.
+  }
+  return limpo.toUpperCase();
+}
+
+const URL_TRAILER_YOUTUBE =
+  /^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/|www\.youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{1,64})$/;
+
+/** Extrai o ID de um trailer do YouTube (watch, youtu.be ou embed); outra URL vira null. */
+export function idYoutubeDoTrailer(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const match = URL_TRAILER_YOUTUBE.exec(url.trim());
+  return match?.[1] ?? null;
+}
+
+/** URL de embed privacy-enhanced (`youtube-nocookie.com`) para o player de trailer; null se inválida. */
+export function urlEmbedTrailer(url: string | null | undefined): string | null {
+  const id = idYoutubeDoTrailer(url);
+  return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0` : null;
+}
 
 /** Atributos específicos do Tipo de mídia; os vazios ficam de fora. O status de lançamento aparece como
  * "Situação", com o nome legível, porque "Status" na tela é o Estado de consumo. */
@@ -96,6 +141,26 @@ export function atributosDoTipo(midia: Midia): [string, string][] {
       ['Situação', nomeSituacao],
       ['Desenvolvedor', midia.desenvolvedor],
       ['Publicadora', midia.publicadora],
+    ],
+    filme: [
+      ['Duração', formatarDuracao(midia.duracao_minutos)],
+      ['Diretor', midia.diretor],
+      ['Situação', nomeSituacao],
+      ['Idioma original', nomeDoIdioma(midia.idioma_original)],
+    ],
+    serie: [
+      ['Temporadas', midia.numero_temporadas],
+      ['Episódios', midia.numero_episodios],
+      ['Situação', nomeSituacao],
+      ['Duração', formatarDuracao(midia.duracao_episodio)],
+      ['Emissora', midia.emissora],
+      ['Criador', midia.criador],
+      ['Idioma original', nomeDoIdioma(midia.idioma_original)],
+    ],
+    livro: [
+      ['Páginas', midia.numero_paginas],
+      ['Autor', midia.autor],
+      ['Idioma original', nomeDoIdioma(midia.idioma_original)],
     ],
   };
   return (porTipo[midia.tipo] ?? [])

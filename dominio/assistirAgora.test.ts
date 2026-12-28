@@ -192,4 +192,16 @@ describe('destaqueDoItem', () => {
   it('sem Item (a Mídia não está na Lista): sem destaque', () => {
     expect(destaqueDoItem(null)).toBeNull();
   });
+
+  it('série em exibição, Em progresso e atrasada também gera faixa e destaque', () => {
+    const serie = anime('s1', {
+      tipo: 'serie',
+      status_anime: null,
+      status_serie: 'em_exibicao',
+      progresso_atual: 10,
+      episodios_lancados: 14,
+    });
+    expect(paraAssistirAgora([serie], AGORA)[0]?.texto).toBe('4 episódios atrás');
+    expect(destaqueDoItem(serie)).toEqual({ atraso: 4, texto: 'Você parou no ep. 10; saiu o 14' });
+  });
 });

@@ -4,7 +4,12 @@
 import { nomeDoRotulo } from './estadoConsumo';
 import type { EntradaAtividade, EntradaHistorico } from './tipos';
 
-const UNIDADE: Record<string, string> = { anime: 'episódio', manga: 'capítulo' };
+const UNIDADE: Record<string, { nome: string; no: string; do: string; ao: string }> = {
+  anime: { nome: 'episódio', no: 'no', do: 'do', ao: 'ao' },
+  serie: { nome: 'episódio', no: 'no', do: 'do', ao: 'ao' },
+  manga: { nome: 'capítulo', no: 'no', do: 'do', ao: 'ao' },
+  livro: { nome: 'página', no: 'na', do: 'da', ao: 'à' },
+};
 
 type Frase = Pick<EntradaHistorico, 'tipo' | 'status_consumo' | 'progresso_de' | 'progresso_para' | 'tipo_midia'>;
 
@@ -15,9 +20,13 @@ export function fraseDaAtividade(e: Frase): string {
   const unidade = UNIDADE[e.tipo_midia];
   switch (e.tipo) {
     case 'adicao':
-      return unidade && e.progresso_para ? `Adicionou como ${rotulo}, no ${unidade} ${e.progresso_para}` : `Adicionou como ${rotulo}`;
+      return unidade && e.progresso_para
+        ? `Adicionou como ${rotulo}, ${unidade.no} ${unidade.nome} ${e.progresso_para}`
+        : `Adicionou como ${rotulo}`;
     case 'avanco':
-      return `Avançou do ${unidade} ${e.progresso_de ?? 0} ao ${e.progresso_para ?? 0}`;
+      return unidade
+        ? `Avançou ${unidade.do} ${unidade.nome} ${e.progresso_de ?? 0} ${unidade.ao} ${e.progresso_para ?? 0}`
+        : `Avançou de ${e.progresso_de ?? 0} para ${e.progresso_para ?? 0}`;
     case 'conclusao':
       return 'Concluiu';
     case 'horas':

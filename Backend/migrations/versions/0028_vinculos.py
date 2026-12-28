@@ -8,14 +8,14 @@ apaga a linha. Sai com qualquer das duas contas.
 Os grants do usuário da aplicação vêm dos default privileges (docker/postgres-init).
 O downgrade apaga a tabela.
 
-Revision ID: 0024_vinculos
-Revises: 0023_atividade
+Revision ID: 0028_vinculos
+Revises: 0027_atividade
 Create Date: 2026-12-01
 """
 from alembic import op
 
-revision = '0024_vinculos'
-down_revision = '0023_atividade'
+revision = '0028_vinculos'
+down_revision = '0027_atividade'
 branch_labels = None
 depends_on = None
 

@@ -10,6 +10,7 @@ import { useSessao } from '../sessao/SessaoContext';
 import { BuscaNav } from './BuscaNav';
 import { MenuConta } from './MenuConta';
 import { PilulaCatalogo } from './PilulaCatalogo';
+import { Rodape } from './Rodape';
 import { SinoNotificacoes } from './SinoNotificacoes';
 import { useTelaLarga } from './telaLarga';
 
@@ -167,6 +168,7 @@ export function Casca() {
       <main id="conteudo" className="min-h-screen" style={temDestaque ? undefined : { paddingTop: ALTURA_NAV }}>
         <Outlet />
       </main>
+      <Rodape />
     </>
   );
 }

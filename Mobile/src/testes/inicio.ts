@@ -13,7 +13,12 @@ type Tipo = (typeof TIPOS)[number];
 
 /** A rota de um carrossel de catálogo do Início, como o app monta (URLSearchParams). */
 export function rotaCarrossel(tipo: Tipo, ordem: OrdemCarrossel, genero?: string): string {
-  const params = new URLSearchParams({ tipo, ordem, por_pagina: String(POR_CARROSSEL) });
+  const params = new URLSearchParams({
+    tipo,
+    ordem,
+    por_pagina: String(POR_CARROSSEL),
+    excluir_adulto: 'true',
+  });
   if (genero) params.set('genero', genero);
   return `GET /midias?${params}`;
 }

@@ -9,14 +9,14 @@ entradas junto: excluir o Item ou a conta (que exclui os Itens) remove o histór
 Os grants do usuário da aplicação vêm dos default privileges (docker/postgres-init).
 O downgrade apaga a tabela.
 
-Revision ID: 0023_atividade
-Revises: 0022_identidade_social
+Revision ID: 0027_atividade
+Revises: 0026_identidade_social
 Create Date: 2026-12-01
 """
 from alembic import op
 
-revision = '0023_atividade'
-down_revision = '0022_identidade_social'
+revision = '0027_atividade'
+down_revision = '0026_identidade_social'
 branch_labels = None
 depends_on = None
 

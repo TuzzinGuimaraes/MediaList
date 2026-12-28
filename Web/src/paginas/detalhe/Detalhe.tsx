@@ -20,7 +20,14 @@ import { destaqueDoItem } from '@dominio/assistirAgora';
 import { formatarData } from '@dominio/datas';
 import { nomeDoRotulo, nomeDoTipo } from '@dominio/estadoConsumo';
 import { passoDeProgresso, proporcaoDoFio, temProgresso, textoDoProgresso } from '@dominio/itemLista';
-import { atributosDoTipo, notasDaMidia, outrosTitulos, ROTULO_NOTA_MEDIA, tituloDaMidia } from '@dominio/midia';
+import {
+  atributosDoTipo,
+  notasDaMidia,
+  outrosTitulos,
+  ROTULO_NOTA_MEDIA,
+  tituloDaMidia,
+  urlEmbedTrailer,
+} from '@dominio/midia';
 import { emLancamento } from '@dominio/situacao';
 import { useItemDaMidia, useMudarProgresso } from '../lista/api';
 import { useEditorItem } from '../lista/EditorItemContext';
@@ -212,6 +219,29 @@ function Sinopse({ texto }: { texto: string | null }) {
   );
 }
 
+function Trailer({ url, titulo }: { url: string | null | undefined; titulo: string }) {
+  const embed = urlEmbedTrailer(url);
+  if (!embed) return null;
+  return (
+    <section aria-labelledby="titulo-trailer">
+      <TituloSecao>
+        <span id="titulo-trailer">Trailer</span>
+      </TituloSecao>
+      <div className="aspect-video w-full max-w-[720px] overflow-hidden rounded-lg border border-borda bg-superficie">
+        <iframe
+          src={embed}
+          title={`Trailer de ${titulo}`}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          className="h-full w-full border-0"
+        />
+      </div>
+    </section>
+  );
+}
+
 function Atualizacoes({ atualizacoes }: { atualizacoes: MidiaDetalhe['atualizacoes'] }) {
   if (atualizacoes.length === 0) return null;
   return (
@@ -260,6 +290,7 @@ function DetalheDaMidia({ midia }: { midia: MidiaDetalhe }) {
           <Cabecalho midia={midia} />
           <EpisodioNovo item={item.data} />
           <Sinopse texto={midia.sinopse} />
+          <Trailer url={midia.trailer_url} titulo={tituloDaMidia(midia)} />
           <Relacoes midia={midia} />
           <Atualizacoes atualizacoes={midia.atualizacoes} />
           <DistribuicaoNotas idMidia={midia.id_midia} />

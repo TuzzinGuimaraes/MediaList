@@ -9,14 +9,14 @@
 Os grants do usuário da aplicação vêm dos default privileges (docker/postgres-init).
 O downgrade apaga as entradas `horas` e as duas tabelas.
 
-Revision ID: 0027_atividade_steam
-Revises: 0026_atividade_audiencia
+Revision ID: 0031_atividade_steam
+Revises: 0030_atividade_audiencia
 Create Date: 2026-12-02
 """
 from alembic import op
 
-revision = '0027_atividade_steam'
-down_revision = '0026_atividade_audiencia'
+revision = '0031_atividade_steam'
+down_revision = '0030_atividade_audiencia'
 branch_labels = None
 depends_on = None
 

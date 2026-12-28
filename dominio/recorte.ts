@@ -3,17 +3,21 @@
 
 import type { TipoMidia } from './estadoConsumo';
 
-export type Recorte = 'animanga' | 'jogos';
+export type Recorte = 'animanga' | 'jogos' | 'filmes' | 'livros';
 
-export const RECORTES: readonly Recorte[] = ['animanga', 'jogos'];
+export const RECORTES: readonly Recorte[] = ['animanga', 'jogos', 'filmes', 'livros'];
 
 export const TIPOS_DO_RECORTE: Record<Recorte, TipoMidia[]> = {
   animanga: ['anime', 'manga'],
   jogos: ['jogo'],
+  filmes: ['filme', 'serie'],
+  livros: ['livro'],
 };
 
 /** Como o Recorte aparece na tela; o leitor de tela diz "Catálogo". */
 export const NOMES_RECORTE: Record<Recorte, string> = {
   animanga: 'Anime & Mangá',
   jogos: 'Jogos',
+  filmes: 'Filmes & Séries',
+  livros: 'Livros',
 };

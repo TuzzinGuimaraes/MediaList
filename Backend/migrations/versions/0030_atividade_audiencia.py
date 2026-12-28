@@ -7,14 +7,14 @@ existentes ficam `false`: ninguém além do dono as vê sem um vínculo posterio
 
 O downgrade apaga as colunas.
 
-Revision ID: 0026_atividade_audiencia
-Revises: 0025_bloqueios
+Revision ID: 0030_atividade_audiencia
+Revises: 0029_bloqueios
 Create Date: 2026-12-02
 """
 from alembic import op
 
-revision = '0026_atividade_audiencia'
-down_revision = '0025_bloqueios'
+revision = '0030_atividade_audiencia'
+down_revision = '0029_bloqueios'
 branch_labels = None
 depends_on = None
 

@@ -83,6 +83,15 @@ PLATAFORMAS_STEAM = {'windows': 'PC', 'mac': 'macOS', 'linux': 'Linux'}
 #: Categorias da loja: Single-player e as de multijogador (online, local, cooperativo, PvP, MMO).
 CATEGORIA_SINGLE = 2
 CATEGORIAS_MULTI = frozenset({1, 9, 20, 24, 27, 36, 37, 38, 39, 47, 48, 49})
+#: Descritores de conteúdo da loja Steam (`content_descriptors.ids`): 3 é "Adult Only Sexual Content"
+#: (1 é "Some Nudity or Sexual Content", presente em jogos Mature comuns como Witcher 3 / Cyberpunk).
+DESCRITORES_ADULTOS_STEAM = frozenset({3})
+#: Tags do RAWG (slug ou nome em minúsculas) que identificam conteúdo sexual explícito / NSFW,
+#: sem capturar jogos Mature comuns.
+TAGS_ADULTAS_RAWG = frozenset({
+    'nsfw', 'hentai', 'eroge', 'adult-only', 'adults-only', 'adult only', 'adults only',
+    'porn', 'pornography', 'erotic', 'erotica',
+})
 #: Meses de `release_date.date` (`l=portuguese`; o inglês por garantia).
 MESES = {nome: numero for numero, nomes in enumerate((
     ('jan',), ('fev', 'feb'), ('mar',), ('abr', 'apr'), ('mai', 'may'), ('jun',), ('jul',),
@@ -214,6 +223,31 @@ def _obter_sessao_rawg_worker():
     return session
 
 
+def _jogo_rawg_adulto(basico: dict, detalhe: dict) -> bool:
+    esrb = (basico.get('esrb_rating') or detalhe.get('esrb_rating') or {}).get('name')
+    if esrb == 'Adults Only':
+        return True
+    for origem in (basico, detalhe):
+        for tag in origem.get('tags') or ():
+            if not isinstance(tag, dict):
+                continue
+            for chave in ('slug', 'name'):
+                valor = tag.get(chave)
+                if isinstance(valor, str) and valor.strip().lower() in TAGS_ADULTAS_RAWG:
+                    return True
+    return False
+
+
+def _jogo_steam_adulto(loja: dict) -> bool:
+    descritores = loja.get('content_descriptors')
+    if not isinstance(descritores, dict):
+        return False
+    ids = descritores.get('ids')
+    if not isinstance(ids, list):
+        return False
+    return any(isinstance(i, int) and not isinstance(i, bool) and i in DESCRITORES_ADULTOS_STEAM for i in ids)
+
+
 def processar_e_inserir_jogo(basico: dict, detalhe: dict, t=None, steam_appid: int | None = None):
     """Processa um jogo do RAWG e grava no banco (um comando por Mídia; `t`: a conexão da página).
 
@@ -241,6 +275,7 @@ def processar_e_inserir_jogo(basico: dict, detalhe: dict, t=None, steam_appid: i
         'status_jogo': 'lancado' if basico.get('released') else 'em_desenvolvimento',
         'modo_jogo': modo_jogo,
         'classificacao': f'ESRB: {esrb}' if esrb else None,
+        'adulto': _jogo_rawg_adulto(basico, detalhe),
         'rawg_slug': basico.get('slug'),
         'steam_appid': steam_appid or appid_da_steam(detalhe, basico),
         'trailer_url': None,
@@ -349,6 +384,7 @@ def dados_do_jogo_steam(loja: dict) -> tuple[dict, list[str]]:
         'status_jogo': 'em_desenvolvimento' if lancamento.get('coming_soon') else 'lancado',
         'modo_jogo': 'ambos' if single and multi else 'multi' if multi else 'single',
         'classificacao': None,
+        'adulto': _jogo_steam_adulto(loja),
         'rawg_slug': None,
         'steam_appid': int(loja['steam_appid']),
         'trailer_url': None,

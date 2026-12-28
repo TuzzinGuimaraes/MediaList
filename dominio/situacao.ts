@@ -9,6 +9,9 @@ export type ComSituacao = {
   status_anime?: string | null;
   status_manga?: string | null;
   status_jogo?: string | null;
+  status_filme?: string | null;
+  status_serie?: string | null;
+  status_livro?: string | null;
 };
 
 /** Valor cru da Situação ("em_exibicao", "finalizado"...), lido do campo do Tipo; null sem ele. */
@@ -17,6 +20,9 @@ export function situacaoDe(midia: ComSituacao): string | null {
     anime: midia.status_anime,
     manga: midia.status_manga,
     jogo: midia.status_jogo,
+    filme: midia.status_filme,
+    serie: midia.status_serie,
+    livro: midia.status_livro,
   };
   return porTipo[midia.tipo] ?? null;
 }
@@ -32,6 +38,9 @@ const NOMES_SITUACAO: Record<string, string> = {
   lancado: 'Lançado',
   em_desenvolvimento: 'Em desenvolvimento',
   remasterizado: 'Remasterizado',
+  em_producao: 'Em produção',
+  anunciado: 'Anunciado',
+  publicado: 'Publicado',
 };
 
 /** Nome legível de uma Situação; valor desconhecido passa como veio. */

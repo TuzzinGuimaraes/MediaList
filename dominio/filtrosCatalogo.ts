@@ -17,12 +17,18 @@ function comNome<V extends string>(valores: readonly V[], nome: (v: V) => string
 const ANIME: Situacao<'anime'>[] = ['em_exibicao', 'finalizado', 'aguardando', 'cancelado'];
 const MANGA: Situacao<'manga'>[] = ['em_publicacao', 'finalizado', 'aguardando', 'hiato', 'cancelado'];
 const JOGO: Situacao<'jogo'>[] = ['lancado', 'em_desenvolvimento', 'remasterizado', 'cancelado'];
+const FILME: Situacao<'filme'>[] = ['lancado', 'em_producao', 'anunciado', 'cancelado'];
+const SERIE: Situacao<'serie'>[] = ['em_exibicao', 'finalizado', 'em_producao', 'anunciado', 'cancelado'];
+const LIVRO: Situacao<'livro'>[] = ['publicado', 'anunciado', 'cancelado'];
 
 /** Situações (status de lançamento) de cada Tipo, na ordem dos filtros. */
 export const SITUACOES_DO_TIPO: Record<TipoMidia, OpcaoDeFiltro[]> = {
   anime: comNome(ANIME, nomeDaSituacao),
   manga: comNome(MANGA, nomeDaSituacao),
   jogo: comNome(JOGO, nomeDaSituacao),
+  filme: comNome(FILME, nomeDaSituacao),
+  serie: comNome(SERIE, nomeDaSituacao),
+  livro: comNome(LIVRO, nomeDaSituacao),
 };
 
 export type ModoDeJogo = NonNullable<Midia['modo_jogo']>;

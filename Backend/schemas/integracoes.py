@@ -8,8 +8,8 @@ from spectree.model_adapter.pydantic_adapter import BaseFile
 
 from contrato import Id, Instante, TipoDeMidia
 
-#: Valores de `integracoes.plataforma` (CHECK da migração 0008).
-NomePlataforma = Literal['anilist', 'mal', 'steam']
+#: Valores de `integracoes.plataforma` (CHECK das migrações 0008/0022).
+NomePlataforma = Literal['anilist', 'mal', 'steam', 'letterboxd']
 
 
 class NaoEncontrado(BaseModel):
@@ -41,10 +41,20 @@ class PreviaImportacao(ResultadoImportacao):
 
     id_previa: Id
     expira_em: Instante
+    pendentes: int = Field(
+        default=0,
+        description='Itens que não couberam no orçamento de buscas externas: confirme e reenvie o arquivo',
+    )
 
 
 class ArquivoXml(BaseModel):
     """O XML exportado do MyAnimeList (também o do AniList e do Kitsu), `.xml` ou `.xml.gz`, até 5 MB."""
+
+    arquivo: BaseFile
+
+
+class ArquivoLetterboxd(BaseModel):
+    """O arquivo `.zip` oficial exportado do Letterboxd (`Export Your Data`), até 10 MB."""
 
     arquivo: BaseFile
 

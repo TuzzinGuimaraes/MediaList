@@ -27,6 +27,10 @@ describe('fraseDaAtividade', () => {
     [{ tipo_midia: 'jogo', status_consumo: 'zerado', progresso_para: null }, 'Adicionou como Concluído'],
     [{ tipo: 'avanco', progresso_de: 3, progresso_para: 6 }, 'Avançou do episódio 3 ao 6'],
     [{ tipo: 'avanco', tipo_midia: 'manga', status_consumo: 'lendo', progresso_de: 0, progresso_para: 1 }, 'Avançou do capítulo 0 ao 1'],
+    [{ tipo: 'avanco', tipo_midia: 'serie', status_consumo: 'assistindo', progresso_de: 2, progresso_para: 5 }, 'Avançou do episódio 2 ao 5'],
+    [{ tipo_midia: 'livro', status_consumo: 'lendo', progresso_para: 42 }, 'Adicionou como Em progresso, na página 42'],
+    [{ tipo: 'avanco', tipo_midia: 'livro', status_consumo: 'lendo', progresso_de: 10, progresso_para: 42 }, 'Avançou da página 10 à 42'],
+    [{ tipo_midia: 'filme', status_consumo: 'assistido', progresso_para: null }, 'Adicionou como Concluído'],
     [{ tipo: 'conclusao', status_consumo: 'completo', progresso_de: 11, progresso_para: 12 }, 'Concluiu'],
     [{ tipo: 'estado', status_consumo: 'pausado', progresso_para: null }, 'Mudou para Pausado'],
     [

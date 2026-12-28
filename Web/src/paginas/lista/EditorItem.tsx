@@ -11,6 +11,7 @@ import {
   iniciarEdicao,
   mudarEdicao,
   nomeDoProgresso,
+  temCampoDeProgresso,
   temProgresso,
   validarItem,
 } from '@dominio/itemLista';
@@ -30,7 +31,8 @@ import { EscolhaStatus } from './editor/EscolhaStatus';
 import { textos } from './editor/textos';
 
 /** O que o editor lê da Mídia: a da listagem, a do detalhe ou o próprio Item servem. */
-export type MidiaDoEditor = TitulosDaMidia & Pick<Midia, 'id_midia' | 'tipo' | 'numero_episodios' | 'numero_capitulos'>;
+export type MidiaDoEditor = TitulosDaMidia &
+  Pick<Midia, 'id_midia' | 'tipo' | 'numero_episodios' | 'numero_capitulos' | 'numero_paginas'>;
 
 /** O rodapé no lugar dos botões enquanto confirma a remoção do Item. */
 function ConfirmarRemocao({ manter, remover, removendo }: { manter(): void; remover(): void; removendo: boolean }) {
@@ -87,6 +89,7 @@ export function EditorItem({ midia, item, fechar }: Props) {
     }
   };
 
+  const mostrarProgresso = temCampoDeProgresso(tipo);
   const rotuloProgresso =
     temProgresso(tipo) && total !== null ? `${nomeDoProgresso(tipo)} (de ${total})` : nomeDoProgresso(tipo);
 
@@ -121,8 +124,10 @@ export function EditorItem({ midia, item, fechar }: Props) {
           {item ? textos.editar : textos.adicionar} · {nomeDoTipo(tipo)}
         </p>
         <EscolhaStatus tipo={tipo} valor={form.status_consumo} mudar={mudar('status_consumo')} />
-        <div className="grid grid-cols-3 gap-4">
-          <Campo rotulo={rotuloProgresso} inputMode="numeric" value={form.progresso} onChange={(e) => mudar('progresso')(e.target.value)} />
+        <div className={`grid gap-4 ${mostrarProgresso ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {mostrarProgresso ? (
+            <Campo rotulo={rotuloProgresso} inputMode="numeric" value={form.progresso} onChange={(e) => mudar('progresso')(e.target.value)} />
+          ) : null}
           <Campo rotulo={textos.nota} inputMode="decimal" placeholder="0 a 10" value={form.nota} onChange={(e) => mudar('nota')(e.target.value)} />
           <ContadorRecontagem
             tipo={tipo}

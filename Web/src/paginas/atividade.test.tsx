@@ -39,7 +39,8 @@ describe('Atividade', () => {
       },
     });
 
-    const itens = await screen.findAllByRole('listitem');
+    await screen.findByRole('link', { name: 'Obra A1' });
+    const itens = within(document.getElementById('conteudo')!).getAllByRole('listitem');
     expect(within(itens[0]!).getByRole('link', { name: 'Obra A1' })).toHaveAttribute('href', '/midia/M-A1');
     expect(within(itens[0]!).getByText('Avançou do episódio 3 ao 6')).toBeInTheDocument();
     expect(within(itens[0]!).getByText('01/12/2026 às 14:05')).toBeInTheDocument();
@@ -61,7 +62,7 @@ describe('Atividade', () => {
     await user.click(await screen.findByRole('button', { name: 'Carregar mais' }));
 
     expect(await screen.findByRole('link', { name: 'Obra A21' })).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(within(document.getElementById('conteudo')!).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
     expect(api.para('GET /atividade').map((c) => c.query.get('cursor'))).toEqual([null, 'C1']);
   });

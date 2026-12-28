@@ -26,11 +26,24 @@ export type BuscaExplorar = {
   modo_jogo?: ModoDeJogo;
   estudio?: string;
   demografia?: Demografia;
+  diretor?: string;
+  emissora?: string;
+  autor?: string;
   pagina?: number;
 };
 
 /** Filtros que só valem para um Tipo: trocar de Tipo os descarta. */
-export const FILTROS_DO_TIPO = ['genero', 'situacao', 'plataforma', 'modo_jogo', 'estudio', 'demografia'] as const;
+export const FILTROS_DO_TIPO = [
+  'genero',
+  'situacao',
+  'plataforma',
+  'modo_jogo',
+  'estudio',
+  'demografia',
+  'diretor',
+  'emissora',
+  'autor',
+] as const;
 
 const ORDENS: readonly OrdemExplorar[] = [
   'nota_media',
@@ -72,6 +85,9 @@ export function validarBuscaExplorar(s: Record<string, unknown>): BuscaExplorar 
     modo_jogo: umDe(s.modo_jogo, MODOS_DE_JOGO.map((m) => m.valor)),
     estudio: texto(s.estudio),
     demografia: umDe(s.demografia, DEMOGRAFIAS.map((d) => d.valor)),
+    diretor: texto(s.diretor),
+    emissora: texto(s.emissora),
+    autor: texto(s.autor),
     pagina: pagina === 1 ? undefined : pagina,
   };
   return Object.fromEntries(Object.entries(busca).filter(([, v]) => v !== undefined)) as BuscaExplorar;
@@ -84,6 +100,9 @@ function doTipo(b: BuscaExplorar, tipo: TipoMidia) {
     modo_jogo: tipo === 'jogo' ? b.modo_jogo : undefined,
     estudio: tipo === 'anime' ? b.estudio : undefined,
     demografia: tipo === 'manga' ? b.demografia : undefined,
+    diretor: tipo === 'filme' ? b.diretor : undefined,
+    emissora: tipo === 'serie' ? b.emissora : undefined,
+    autor: tipo === 'livro' ? b.autor : undefined,
   };
 }
 

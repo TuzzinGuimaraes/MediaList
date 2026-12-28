@@ -23,8 +23,8 @@ from .test_migracao_email_normalizado_pg import (  # noqa: F401 (fixture)
 )
 from .test_repositorios_pg import TEST_DATABASE_URL, _usuario
 
-ANTES_DO_SOCIAL = '0021_conquistas'
-HEAD = '0028_marcos_sociais'
+ANTES_DO_SOCIAL = '0025_adulto_jogos_livros'
+HEAD = '0032_marcos_sociais'
 TABELAS_NOVAS = ('identidades_sociais', 'atividades', 'seguimentos', 'bloqueios', 'atividade_steam',
                  'atividade_steam_referencias')
 

@@ -172,6 +172,21 @@ def salvar_jogo(dados: dict, generos: list[str], t: Transacao | None = None) -> 
     return _salvar('jogo', dados, generos, t)
 
 
+def salvar_filme(dados: dict, generos: list[str], t: Transacao | None = None) -> dict:
+    """Upsert do filme pelo `tmdb_id` ou `imdb_id`. Devolve `{'id_midia', 'ja_existia'}`."""
+    return _salvar('filme', dados, generos, t)
+
+
+def salvar_serie(dados: dict, generos: list[str], t: Transacao | None = None) -> dict:
+    """Upsert da série pelo `tmdb_id` ou `imdb_id`. Devolve `{'id_midia', 'ja_existia'}`."""
+    return _salvar('serie', dados, generos, t)
+
+
+def salvar_livro(dados: dict, generos: list[str], t: Transacao | None = None) -> dict:
+    """Upsert do livro pelo `openlibrary_key` ou `isbn13`. Devolve `{'id_midia', 'ja_existia'}`."""
+    return _salvar('livro', dados, generos, t)
+
+
 #: Colunas de `relacoes_midia` que a Importação grava, com o tipo de cada uma.
 _COLUNAS_RELACAO = {
     'id_midia': 'uuid', 'relacao': 'text', 'fonte': 'text', 'tipo_destino': 'text', 'destino_anilist_id': 'integer',

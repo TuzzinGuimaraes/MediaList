@@ -13,6 +13,7 @@ import {
   PEDIDO_DE_CONTA,
   resumoDaImportacao,
   SINCRONIZA_SEM_PREVIA,
+  SOMENTE_ARQUIVO,
   temOQueConfirmar,
   TEXTOS_DA_ATIVIDADE_STEAM,
   textoDePendentes,
@@ -317,12 +318,17 @@ function Conectada({ integracao, socialAtivo }: { integracao: Integracao; social
 }
 
 function Plataforma({ integracao, socialAtivo }: { integracao: Integracao; socialAtivo: boolean }) {
+  const somenteArquivo = SOMENTE_ARQUIVO.has(integracao.plataforma);
   return (
     <View accessibilityLabel={integracao.rotulo} className="gap-3 rounded-md border border-borda p-4">
       <Text accessibilityRole="header" className="text-corpo font-bold text-texto-forte">
         {integracao.rotulo}
       </Text>
-      {!integracao.disponivel ? (
+      {somenteArquivo ? (
+        <Text className="text-corpo text-texto-suave">
+          {`A importação por arquivo do ${integracao.rotulo} está disponível pelo navegador (Web).`}
+        </Text>
+      ) : !integracao.disponivel ? (
         <Text className="text-corpo text-texto-suave">{textos.indisponivel}</Text>
       ) : integracao.conectada ? (
         <Conectada integracao={integracao} socialAtivo={socialAtivo} />

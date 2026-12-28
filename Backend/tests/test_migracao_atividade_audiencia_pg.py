@@ -11,8 +11,8 @@ from .test_migracao_email_normalizado_pg import (  # noqa: F401 (fixture)
     banco_descartavel,
 )
 
-ANTERIOR = '0025_bloqueios'
-NOVA = '0026_atividade_audiencia'
+ANTERIOR = '0029_bloqueios'
+NOVA = '0030_atividade_audiencia'
 
 pytestmark = pytest.mark.skipif(
     not TEST_OWNER_DATABASE_URL, reason='TEST_OWNER_DATABASE_URL ausente: sem dono do banco para migrar'

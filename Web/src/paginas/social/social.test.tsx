@@ -212,7 +212,7 @@ describe('Perfil de visitante', () => {
     expect(await screen.findByRole('heading', { name: 'Perfil privado' })).toBeInTheDocument();
     expect(screen.getByText('Só a pessoa vê a Lista deste perfil.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Lista' })).not.toBeInTheDocument();
-    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(within(document.getElementById('conteudo')!).queryAllByRole('listitem')).toHaveLength(0);
   });
 
   it('@ inexistente diz que o perfil não foi encontrado', async () => {

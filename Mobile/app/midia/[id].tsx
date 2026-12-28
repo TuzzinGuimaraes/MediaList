@@ -15,6 +15,7 @@ import { DestaqueDePlatinado, ResumoDasConquistas } from '@/components/Conquista
 import { EditorItem } from '@/components/EditorItem';
 import { Carregando, Falha, FalhaParcial } from '@/components/EstadoTela';
 import { Info } from '@/components/Info';
+import { PlayerTrailer } from '@/components/PlayerTrailer';
 import { SecaoRelacoes, SugestaoDeSequencia } from '@/components/Relacoes';
 import { Secao } from '@/components/Secao';
 import { SecaoAvaliacoes } from '@/components/SecaoAvaliacoes';
@@ -155,6 +156,7 @@ function DetalheMidia() {
           ) : null}
 
           {m.sinopse ? <Text className="text-corpo text-texto">{m.sinopse}</Text> : null}
+          <PlayerTrailer url={m.trailer_url} titulo={titulo} />
           <SecaoRelacoes midia={m} />
 
           {m.atualizacoes.length ? (

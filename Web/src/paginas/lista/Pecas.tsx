@@ -1,6 +1,6 @@
 // Peças das linhas e do cartão de destaque: nota, Progresso/horas e o ponto do Status.
 import type { EstadoConsumo } from '@dominio/estadoConsumo';
-import { totalDoItem } from '@dominio/itemLista';
+import { modoDoProgresso, totalDoItem } from '@dominio/itemLista';
 
 import { Icone } from '../../componentes/Icone';
 import { COR_DO_ESTADO } from '../../componentes/status';
@@ -26,9 +26,17 @@ export function Nota({ nota, tamanho = 13 }: { nota: number | null; tamanho?: nu
   );
 }
 
-/** "148 h" com o "h" menor (as horas legíveis); "12/24 ep" com o total suave. */
+/** "148 h" com o "h" menor (horas); "12/24 ep" com o total suave; "—" sem consumo numérico. */
 export function Consumo({ item, tamanho = 14 }: { item: ItemLista; tamanho?: number }) {
-  if (item.tipo === 'jogo') {
+  const modo = modoDoProgresso(item.tipo);
+  if (modo === 'nenhum') {
+    return (
+      <span aria-hidden className="text-texto-suave/60" style={{ fontSize: tamanho * 0.85 }}>
+        —
+      </span>
+    );
+  }
+  if (modo === 'horas') {
     if (!item.progresso_atual)
       return (
         <span className="text-texto-suave/60" style={{ fontSize: tamanho * 0.85 }}>
@@ -53,13 +61,16 @@ export function Consumo({ item, tamanho = 14 }: { item: ItemLista; tamanho?: num
     );
   }
   const total = totalDoItem(item);
+  const unidade = UNIDADE[item.tipo];
   return (
     <span className="font-semibold tabular-nums leading-none text-texto-forte" style={{ fontSize: tamanho }}>
       {item.progresso_atual ?? 0}
       <span className="font-normal text-texto-suave">{total !== null ? `/${total}` : ''}</span>
-      <span className="ml-1 font-normal text-texto-suave" style={{ fontSize: tamanho * 0.78 }}>
-        {UNIDADE[item.tipo]}
-      </span>
+      {unidade ? (
+        <span className="ml-1 font-normal text-texto-suave" style={{ fontSize: tamanho * 0.78 }}>
+          {unidade}
+        </span>
+      ) : null}
     </span>
   );
 }

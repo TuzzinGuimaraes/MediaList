@@ -172,7 +172,9 @@ describe('Atividade no Perfil de visitante', () => {
     });
 
     await screen.findByRole('link', { name: 'Obra A1' });
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Lista', 'Atividade']);
+    expect(
+      within(document.getElementById('conteudo')!).getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+    ).toEqual(['Lista', 'Atividade']);
     await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
     expect(await screen.findByRole('link', { name: 'Obra A21' })).toBeInTheDocument();
   });

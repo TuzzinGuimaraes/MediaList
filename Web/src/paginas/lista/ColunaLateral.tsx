@@ -2,7 +2,7 @@
 // Tipo, Status com "Todos", Gênero, Situação e Ordem com a direção.
 import { type ReactNode, useState } from 'react';
 
-import { type EstadoConsumo, NOMES_ESTADO } from '@dominio/estadoConsumo';
+import { type EstadoConsumo, NOMES_ESTADO, TIPOS } from '@dominio/estadoConsumo';
 import { crescente, ORDENS_DA_LISTA, type OrdemLista, type TipoDaLista } from '@dominio/filtrosLista';
 
 import { FOCO } from '../../componentes/estilos';
@@ -52,18 +52,18 @@ export function CampoBusca({ valor, mudar }: { valor: string; mudar(valor: strin
 
 // ---------------------------------------------------------------- Tipo
 
-const TIPOS_DA_LISTA: readonly TipoDaLista[] = ['todos', 'anime', 'manga', 'jogo'];
+const TIPOS_DA_LISTA: readonly TipoDaLista[] = ['todos', ...TIPOS];
 
-/** Quatro opções iguais com a contagem, que cabem na coluna; rádios nativos (setas do teclado). */
+/** Opções de Tipo com a contagem; quebram em linhas equilibradas conforme novos Tipos entram. */
 export function SeletorTipo({ tipo, contagem, mudar }: { tipo: TipoDaLista; contagem: Record<TipoDaLista, number>; mudar(t: TipoDaLista): void }) {
   return (
     <fieldset>
       <legend className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-texto-suave">{textos.tipo}</legend>
-      <div className="grid grid-cols-4 gap-0.5 rounded-lg bg-superficie p-1">
+      <div className="flex flex-wrap gap-0.5 rounded-lg bg-superficie p-1">
         {TIPOS_DA_LISTA.map((t) => (
           <label
             key={t}
-            className={`flex cursor-pointer flex-col items-center rounded-md py-1.5 text-[12.5px] font-semibold leading-tight transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-marca-texto ${
+            className={`flex min-w-[52px] flex-1 cursor-pointer flex-col items-center rounded-md px-1 py-1.5 text-[12.5px] font-semibold leading-tight transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-marca-texto ${
               tipo === t ? 'bg-superficie-alta text-texto-forte shadow-sm' : 'text-texto-suave hover:text-texto-forte'
             }`}
           >
@@ -223,6 +223,7 @@ type PropsOrdem = {
 /** Seletor da Ordem e o ↑/↓ ao lado; escolher outra Ordem volta à direção natural dela. */
 export function OrdemColuna({ ordem, inversa, tipo, mudar }: PropsOrdem) {
   const subindo = crescente(ordem, inversa);
+  const opcoes = tipo === 'filme' ? ORDENS_DA_LISTA.filter((o) => o !== 'horas') : ORDENS_DA_LISTA;
   return (
     <section aria-labelledby="titulo-ordem-lista">
       <Titulo id="titulo-ordem-lista">{textos.ordem}</Titulo>
@@ -234,7 +235,7 @@ export function OrdemColuna({ ordem, inversa, tipo, mudar }: PropsOrdem) {
             aria-labelledby="titulo-ordem-lista"
             className="w-full min-w-0 appearance-none truncate bg-transparent font-semibold text-texto-forte focus:outline-none"
           >
-            {ORDENS_DA_LISTA.map((o) => (
+            {opcoes.map((o) => (
               <option key={o} value={o} className="bg-superficie">
                 {nomeDaOrdem(o, tipo)}
               </option>

@@ -52,10 +52,10 @@ SELECT_MIDIA = f"""
         m.poster_url,
         m.banner_url,
         a.status_anime,
-        a.numero_episodios,
-        a.episodios_lancados,
-        a.proximo_episodio_em,
-        a.duracao_episodio,
+        COALESCE(a.numero_episodios, s.numero_episodios) AS numero_episodios,
+        COALESCE(a.episodios_lancados, s.episodios_lancados) AS episodios_lancados,
+        COALESCE(a.proximo_episodio_em, s.proximo_episodio_em) AS proximo_episodio_em,
+        COALESCE(a.duracao_episodio, s.duracao_episodio) AS duracao_episodio,
         a.classificacao_etaria,
         a.trailer_url AS anime_trailer_url,
         a.estudio,
@@ -68,7 +68,7 @@ SELECT_MIDIA = f"""
         ma.status_manga,
         ma.numero_capitulos,
         ma.numero_volumes,
-        ma.autor,
+        COALESCE(ma.autor, l.autor) AS autor,
         ma.artista AS manga_artista,
         ma.publicadora_original,
         ma.revista,
@@ -82,7 +82,21 @@ SELECT_MIDIA = f"""
         j.classificacao,
         j.trailer_url AS jogo_trailer_url,
         j.rawg_slug,
-        COALESCE(a.trailer_url, j.trailer_url) AS trailer_url,
+        f.status_filme,
+        f.duracao_minutos,
+        f.diretor,
+        COALESCE(f.idioma_original, s.idioma_original, l.idioma_original) AS idioma_original,
+        f.trailer_url AS filme_trailer_url,
+        COALESCE(f.tmdb_id, s.tmdb_id) AS tmdb_id,
+        s.status_serie,
+        s.numero_temporadas,
+        s.emissora,
+        s.criador,
+        s.trailer_url AS serie_trailer_url,
+        l.status_livro,
+        l.numero_paginas,
+        l.openlibrary_key,
+        COALESCE(a.trailer_url, j.trailer_url, f.trailer_url, s.trailer_url) AS trailer_url,
         {por_tipo('tm.nome_tipo', lambda t: f'{t.apelido}.{t.coluna_status}')} AS status_catalogo,
         {por_tipo('tm.nome_tipo', lambda t: t.coluna_total and f'{t.apelido}.{t.coluna_total}')}
             AS progresso_total_padrao,
@@ -128,17 +142,22 @@ ORDENS = {
     # Itens em Concluído ou Platinado (o Platinado também conta como Concluído).
     'mais_concluidos': f'total_concluidos DESC, {NOTA_DE_RANKING}',
     # Os mais esperados: a Popularidade da fonte (a do AniList), não a do MediaList.
-    'popularidade_fonte': f'a.popularidade_fonte DESC NULLS LAST, {NOTA_DE_RANKING}',
+    'popularidade_fonte': (
+        f'COALESCE(a.popularidade_fonte, f.popularidade_fonte, s.popularidade_fonte, l.popularidade_fonte) '
+        f'DESC NULLS LAST, {NOTA_DE_RANKING}'
+    ),
     # Só a Nota da fonte (a do AniList/RAWG), sem a Nota média (ADR 0010).
     'nota_fonte': 'm.nota_fonte DESC NULLS LAST',
 }
 
 #: Filtros de texto parcial, sem caixa: filtro -> coluna.
 FILTROS_PARCIAIS = {
-    'autor': 'ma.autor',
+    'autor': 'COALESCE(ma.autor, l.autor)',
     'estudio': 'a.estudio',
     'desenvolvedor': 'j.desenvolvedor',
     'artista': 'ma.artista',
+    'diretor': 'f.diretor',
+    'emissora': 's.emissora',
 }
 #: Filtros de valor exato: filtro -> coluna.
 FILTROS_EXATOS = {
@@ -146,28 +165,66 @@ FILTROS_EXATOS = {
     'modo_jogo': 'j.modo_jogo',
 }
 
-#: Popularidade primeiro; a nota (Nota média, senão a da fonte) desempata.
-POPULARES = f"""
-    SELECT p.*, {origem_nota('p.nota_fonte')} AS origem_nota
-    FROM vw_midias_populares p
-    {joins_das_filhas('p')}
-    WHERE %(tipo)s::text IS NULL OR p.tipo = %(tipo)s
-    ORDER BY p.total_usuarios DESC, COALESCE(p.nota_media, p.nota_fonte) DESC NULLS LAST, p.id_midia
-    LIMIT 20
-"""
+#: Gêneros de conteúdo sexual/erótico ocultados do Início (e de Sugestões/Relações), em minúsculas.
+GENEROS_ADULTOS = ('ecchi', 'hentai', 'erotica')
+_SQL_GENEROS_ADULTOS = ', '.join(f"'{g}'" for g in GENEROS_ADULTOS)
 
 
-def obra_adulta(anime: str, manga: str, jogo: str | None = None) -> str:
-    """Expressão SQL (booleana, nunca nula): a obra é adulta pelo que a Importação gravou nela.
+def obra_adulta(
+    anime: str,
+    manga: str,
+    jogo: str | None = None,
+    filme: str | None = None,
+    serie: str | None = None,
+    livro: str | None = None,
+    midia: str | None = None,
+) -> str:
+    """Expressão SQL (booleana, nunca nula): a obra tem conteúdo adulto/sexual.
 
-    O anime com `classificacao_etaria` 18 e o mangá com `adulto` (o `isAdult` do AniList), e o
-    jogo ESRB Adults Only. Os argumentos são os aliases das tabelas filhas na consulta; sem `jogo`,
-    o jogo não entra.
+    Cobre as flags de importação de todos os Tipos (anime `18`, mangá/jogo/filme/série/livro
+    `adulto`, jogo `ESRB: Adults Only`) e, quando `midia` é informado, gêneros bloqueados
+    (`Ecchi`, `Hentai`, `Erotica`). Os argumentos são os aliases das tabelas na consulta;
+    os omitidos ficam de fora.
     """
     condicoes = [f"{anime}.classificacao_etaria = '18'", f'{manga}.adulto']
     if jogo:
         condicoes.append(f"{jogo}.classificacao = 'ESRB: Adults Only'")
+        condicoes.append(f'{jogo}.adulto')
+    if filme:
+        condicoes.append(f'{filme}.adulto')
+    if serie:
+        condicoes.append(f'{serie}.adulto')
+    if livro:
+        condicoes.append(f'{livro}.adulto')
+    if midia:
+        condicoes.append(
+            f'EXISTS ('
+            f'SELECT 1 FROM midias_generos mg_ad '
+            f'JOIN generos g_ad ON g_ad.id_genero = mg_ad.id_genero '
+            f'WHERE mg_ad.id_midia = {midia}.id_midia '
+            f'AND LOWER(g_ad.nome_genero) IN ({_SQL_GENEROS_ADULTOS})'
+            f')'
+        )
     return f"({' OR '.join(condicoes)}) IS TRUE"
+
+
+_OBRA_ADULTA_CATALOGO = obra_adulta(
+    anime='a', manga='ma', jogo='j', filme='f', serie='s', livro='l', midia='m',
+)
+_OBRA_ADULTA_POPULARES = obra_adulta(
+    anime='a', manga='ma', jogo='j', filme='f', serie='s', livro='l', midia='p',
+)
+
+#: Popularidade primeiro; a nota (Nota média, senão a da fonte) desempata. Sem obras adultas/sexuais.
+POPULARES = f"""
+    SELECT p.*, {origem_nota('p.nota_fonte')} AS origem_nota
+    FROM vw_midias_populares p
+    {joins_das_filhas('p')}
+    WHERE (%(tipo)s::text IS NULL OR p.tipo = %(tipo)s)
+      AND NOT {_OBRA_ADULTA_POPULARES}
+    ORDER BY p.total_usuarios DESC, COALESCE(p.nota_media, p.nota_fonte) DESC NULLS LAST, p.id_midia
+    LIMIT 20
+"""
 
 
 def com_generos_lista(linha: dict[str, Any]) -> dict[str, Any]:
@@ -253,6 +310,9 @@ def _filtros(tipo: str | None, filtros: dict[str, Any]) -> tuple[str, list[Any]]
         # Elemento inteiro do text[] (índice GIN), não substring.
         clausulas.append('j.plataformas @> ARRAY[%s]::text[]')
         params.append(filtros['plataforma'])
+
+    if filtros.get('excluir_adulto'):
+        clausulas.append(f'NOT {_OBRA_ADULTA_CATALOGO}')
 
     return (' WHERE ' + ' AND '.join(clausulas)) if clausulas else '', params
 

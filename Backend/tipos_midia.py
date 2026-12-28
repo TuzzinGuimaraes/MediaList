@@ -71,6 +71,30 @@ TIPOS: dict[str, TipoMidia] = {
         # Jogo não tem Progresso mensurável: horas não medem Progresso (CONTEXT.md).
         coluna_status='status_jogo', coluna_total=None, unidade_progresso='horas',
         aplicavel_a=['jogo'], chaves_extras=('steam_appid',),
+        colunas_fonte=('adulto',),
+    ),
+    'filme': TipoMidia(
+        tabela='filmes', apelido='f', chave_fonte='tmdb_id', origem_nota='TMDB',
+        colunas=('status_filme', 'duracao_minutos', 'diretor', 'idioma_original', 'trailer_url'),
+        # Filme não tem Progresso incremental nem horas jogadas (ADR 0016).
+        coluna_status='status_filme', coluna_total=None, unidade_progresso='horas',
+        aplicavel_a=['filme'], chaves_extras=('imdb_id',),
+        colunas_fonte=('adulto', 'popularidade_fonte', 'colecao_tmdb_id'),
+    ),
+    'serie': TipoMidia(
+        tabela='series', apelido='s', chave_fonte='tmdb_id', origem_nota='TMDB',
+        colunas=('status_serie', 'numero_temporadas', 'numero_episodios', 'duracao_episodio',
+                 'emissora', 'criador', 'idioma_original', 'trailer_url'),
+        coluna_status='status_serie', coluna_total='numero_episodios', unidade_progresso='episodios',
+        aplicavel_a=['serie'], chaves_extras=('imdb_id',),
+        colunas_fonte=('episodios_lancados', 'proximo_episodio_em', 'adulto', 'popularidade_fonte'),
+    ),
+    'livro': TipoMidia(
+        tabela='livros', apelido='l', chave_fonte='openlibrary_key', origem_nota='Open Library',
+        colunas=('status_livro', 'numero_paginas', 'autor', 'idioma_original'),
+        coluna_status='status_livro', coluna_total='numero_paginas', unidade_progresso='paginas',
+        aplicavel_a=['livro'], chaves_extras=('isbn13',),
+        colunas_fonte=('adulto', 'popularidade_fonte'),
     ),
 }
 

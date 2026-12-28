@@ -96,7 +96,7 @@ def lista_visivel(id_usuario: str) -> list[dict[str, Any]]:
 #: Do estado da linha para a relação que o visitante vê. Recusado vira `nenhuma`: a recusa não é anunciada.
 RELACAO = {ACEITO: 'seguindo', PENDENTE: 'solicitado'}
 
-#: O marco do aceite (ADR-0016): o seguidor vê a Atividade aberta depois dele.
+#: O marco do aceite (ADR-0019): o seguidor vê a Atividade aberta depois dele.
 _MARCO = "nextval('marcos_sociais')"
 #: Bloqueio entre os parâmetros `%(a)s` e `%(b)s`.
 _BLOQUEIO_AB = bloqueio_entre('%(a)s', '%(b)s')

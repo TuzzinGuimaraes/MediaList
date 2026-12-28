@@ -17,6 +17,7 @@ def test_platinado_existe_apenas_para_jogo():
     assert ec.rotulo_para(ec.PLATINADO, 'jogo') == 'platinado'
     assert ec.rotulo_para(ec.PLATINADO, 'anime') is None
     assert ec.rotulo_para(ec.PLATINADO, 'manga') is None
+    assert ec.rotulo_para(ec.PLATINADO, 'filme') is None
 
 
 @pytest.mark.parametrize(
@@ -32,6 +33,9 @@ def test_platinado_existe_apenas_para_jogo():
         ('na_fila', 'jogo'),
         ('pausado', 'anime'),
         ('abandonado', 'manga'),
+        ('planejado', 'filme'),
+        ('assistindo', 'filme'),
+        ('assistido', 'filme'),
     ],
 )
 def test_rotulo_do_proprio_tipo_e_valido(rotulo, tipo):
@@ -48,6 +52,10 @@ def test_rotulo_do_proprio_tipo_e_valido(rotulo, tipo):
         ('zerado', 'manga'),
         ('na_fila', 'anime'),
         ('planejado', 'jogo'),
+        ('platinado', 'filme'),
+        ('zerado', 'filme'),
+        ('completo', 'filme'),
+        ('assistido', 'anime'),
         ('inventado', 'anime'),
     ],
 )
@@ -87,6 +95,7 @@ def test_uniao_bate_com_o_enum_do_banco():
         'assistindo', 'completo', 'planejado', 'pausado', 'abandonado',
         'lendo', 'lido',
         'jogando', 'zerado', 'platinado', 'na_fila',
+        'assistido',
     }
     assert set(ec.ROTULOS_VALIDOS) == enum_do_ddl
 

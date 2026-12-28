@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { ItemLista } from '../api/tipos';
 import { estadoDe, nomeDoRotulo, nomeDoTipo } from '@dominio/estadoConsumo';
-import { passoDeProgresso, temProgresso, totalDoItem } from '@dominio/itemLista';
+import { modoDoProgresso, passoDeProgresso, totalDoItem } from '@dominio/itemLista';
 import { tituloDaMidia } from '@dominio/midia';
 import { useCores } from '../tema/TemaContext';
 import { FioProgresso } from './FioProgresso';
@@ -122,14 +122,14 @@ export function LinhaItem({ item, editar, mudarProgresso }: Props) {
         </View>
       </Pressable>
       <View className="justify-end pb-3 pr-2.5">
-        {temProgresso(item.tipo) ? (
+        {modoDoProgresso(item.tipo) === 'unidades' ? (
           <Stepper item={item} titulo={titulo} mudar={mudarProgresso} />
-        ) : (
+        ) : modoDoProgresso(item.tipo) === 'horas' ? (
           // Horas jogadas não medem Progresso (CONTEXT.md): só exibidas, editadas no editor.
           <Text accessibilityLabel={`Horas jogadas: ${item.progresso_atual ?? 0}`} className="text-legenda text-texto-suave">
             {`${item.progresso_atual ?? 0} h`}
           </Text>
-        )}
+        ) : null}
       </View>
       <FioProgresso item={item} />
     </View>

@@ -74,6 +74,15 @@ def gravar_crescimento(tipo_midia: str, fronteira: anilist.Fronteira | None) -> 
     )
 
 
+def ler_atualizacao(tipo_midia: str) -> int:
+    """Página da atualização rotativa das populares (1..100) deste Tipo de mídia."""
+    linha = consultar_um(
+        'SELECT atualizacao_pagina FROM importacao_cursor WHERE tipo_midia = %s',
+        (tipo_midia,),
+    )
+    return linha['atualizacao_pagina'] if linha else 1
+
+
 def gravar_atualizacao(tipo_midia: str, pagina: int) -> None:
     executar(
         'INSERT INTO importacao_cursor (tipo_midia, atualizacao_pagina) VALUES (%s, %s) '

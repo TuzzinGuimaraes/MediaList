@@ -4,7 +4,7 @@ Atividade: gravação e leitura das entradas do histórico próprio (`atividades
 As regras (o que vira entrada, passagem, agrupamento) estão em `dominio.atividade`; aqui fica o
 SQL delas. `registrado_em`/`atualizado_em` usam `clock_timestamp()`, não `now()`: a hora é a da
 gravação, depois da trava do Item. A hora ordena as páginas e o cursor; a ordem dos fatos (passagem,
-agrupamento, janelas de audiência) é o `marco`, da sequência `marcos_sociais` (ADR-0016), que nunca volta.
+agrupamento, janelas de audiência) é o `marco`, da sequência `marcos_sociais` (ADR-0019), que nunca volta.
 """
 from __future__ import annotations
 

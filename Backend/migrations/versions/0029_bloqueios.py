@@ -7,14 +7,14 @@ Desbloquear apaga a linha; nada é restaurado. Sai com qualquer das duas contas.
 Os grants do usuário da aplicação vêm dos default privileges (docker/postgres-init).
 O downgrade apaga a tabela.
 
-Revision ID: 0025_bloqueios
-Revises: 0024_vinculos
+Revision ID: 0029_bloqueios
+Revises: 0028_vinculos
 Create Date: 2026-12-02
 """
 from alembic import op
 
-revision = '0025_bloqueios'
-down_revision = '0024_vinculos'
+revision = '0029_bloqueios'
+down_revision = '0028_vinculos'
 branch_labels = None
 depends_on = None
 

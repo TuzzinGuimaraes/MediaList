@@ -7,14 +7,14 @@ linha aqui (adesão é escolha expressa). Sai com o Usuário.
 
 O downgrade apaga a tabela.
 
-Revision ID: 0022_identidade_social
-Revises: 0021_conquistas
+Revision ID: 0026_identidade_social
+Revises: 0025_adulto_jogos_livros
 Create Date: 2026-12-01
 """
 from alembic import op
 
-revision = '0022_identidade_social'
-down_revision = '0021_conquistas'
+revision = '0026_identidade_social'
+down_revision = '0025_adulto_jogos_livros'
 branch_labels = None
 depends_on = None
 

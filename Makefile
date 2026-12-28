@@ -28,9 +28,9 @@ DUMP_FILE ?= $(DUMP_DIR)/$(DUMP_NAME)
 
 .PHONY: help install install-backend install-web install-mobile mobile-dev compose-build services-up \
 	services-down services-logs db-migrate db-revision db-shell db-grants backend-dev web-dev smoke-postgres \
-	smoke-permissions smoke test-backend test-web test-mobile test lint lint-backend lint-web \
-	lint-mobile build-web build api-tipos clean-web \
-	import-animes import-mangas import-jogos import-all seed-dev db-dump db-restore db-restore-cifrado redefinir-senha e2e e2e-smoke
+	smoke-permissions smoke test-backend test-pg test-web test-mobile test lint lint-backend lint-web \
+	lint-mobile build-web build api-tipos api-tipos-docker clean-web \
+	import-animes import-mangas import-jogos import-filmes import-series import-livros import-all seed-dev db-dump db-restore db-restore-cifrado redefinir-senha e2e e2e-smoke
 
 help:
 	@printf "\nMediaList - comandos principais\n\n"
@@ -48,6 +48,9 @@ help:
 	@printf "  make import-animes     Importa animes no container backend\n"
 	@printf "  make import-mangas     Importa mangás no container backend\n"
 	@printf "  make import-jogos      Importa jogos no container backend com concorrência limitada\n"
+	@printf "  make import-filmes     Importa filmes (TMDB) no container backend\n"
+	@printf "  make import-series     Importa séries (TMDB) no container backend\n"
+	@printf "  make import-livros     Importa livros (Open Library) no container backend\n"
 	@printf "  make import-all        Executa todos os importadores no container backend\n"
 	@printf "  make seed-dev          Cria os dados de desenvolvimento (SEED_ARGS=--recriar refaz)\n"
 	@printf "  make redefinir-senha EMAIL=... Gera uma Senha temporária (24 h) no banco do .env.producao\n"
@@ -58,6 +61,7 @@ help:
 	@printf "  make smoke             Executa os dois smoke tests no container backend\n"
 	@printf "  make test              Executa os testes do backend, do web e do mobile no host\n"
 	@printf "  make test-backend      Executa o pytest do backend no host\n"
+	@printf "  make test-pg           Sobe PostgreSQL 18 descartável e roda toda a suíte pytest (com *_pg.py)\n"
 	@printf "  make test-web          Executa os testes do web (Vitest)\n"
 	@printf "  make test-mobile       Executa os testes do mobile no host\n"
 	@printf "  make e2e               Fluxos E2E (Playwright) contra o stack local com seed-dev (E2E_BASE_URL)\n"
@@ -65,6 +69,7 @@ help:
 	@printf "  make lint              Roda ruff (backend), tsc e eslint (web) e o lint do mobile\n"
 	@printf "  make lint-web          Roda tsc e eslint do web\n"
 	@printf "  make api-tipos         Regera contrato/openapi.json e contrato/api.d.ts a partir do Backend\n"
+	@printf "  make api-tipos-docker  Regera contrato/ com Python 3.14 via Docker (idêntico ao CI)\n"
 	@printf "  make build-web         Gera a build do web no host (Web/dist)\n"
 	@printf "  make services-logs     Mostra logs do Docker Compose\n"
 	@printf "  make services-down     Derruba os containers do stack\n"
@@ -175,6 +180,11 @@ smoke: smoke-postgres smoke-permissions
 test-backend:
 	cd "$(BACKEND_DIR)" && $(PYTHON) -m pytest -q
 
+# Sobe um Postgres 18 temporário, migra e roda toda a suíte (inclusive *_pg.py).
+# Use PYTEST_ARGS="tests/test_x_pg.py" para filtrar durante depuração.
+test-pg:
+	bash scripts/test-pg.sh $(PYTEST_ARGS)
+
 test-mobile:
 	cd "$(MOBILE_DIR)" && $(NPM) test -- --ci
 
@@ -213,6 +223,13 @@ api-tipos:
 	cd "$(BACKEND_DIR)" && $(PYTHON) exportar_openapi.py
 	$(OPENAPI_TYPESCRIPT) contrato/openapi.json --output contrato/api.d.ts --default-non-nullable false
 
+# Mesmo resultado do CI quando o Python local não é 3.14 (constrói a imagem se necessário).
+BACKEND_IMAGE ?= medialist-backend:latest
+api-tipos-docker:
+	docker image inspect "$(BACKEND_IMAGE)" >/dev/null 2>&1 || $(DOCKER_COMPOSE) build backend
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(ROOT_DIR):/repo" -w /repo/Backend --entrypoint python "$(BACKEND_IMAGE)" exportar_openapi.py
+	$(OPENAPI_TYPESCRIPT) contrato/openapi.json --output contrato/api.d.ts --default-non-nullable false
+
 build-web:
 	cd "$(WEB_DIR)" && $(NPM) run build
 
@@ -229,6 +246,18 @@ import-mangas:
 import-jogos:
 	$(DOCKER_COMPOSE) up -d postgres
 	$(DOCKER_COMPOSE) run --rm backend python -m importacao.run_import --tipo jogo --paginas 100 --workers $(IMPORT_WORKERS)
+
+import-filmes:
+	$(DOCKER_COMPOSE) up -d postgres
+	$(DOCKER_COMPOSE) run --rm backend python -m importacao.run_import --tipo filme --paginas 20 --workers $(IMPORT_WORKERS)
+
+import-series:
+	$(DOCKER_COMPOSE) up -d postgres
+	$(DOCKER_COMPOSE) run --rm backend python -m importacao.run_import --tipo serie --paginas 20 --workers $(IMPORT_WORKERS)
+
+import-livros:
+	$(DOCKER_COMPOSE) up -d postgres
+	$(DOCKER_COMPOSE) run --rm backend python -m importacao.run_import --tipo livro --paginas 20 --workers 2
 
 import-all:
 	$(DOCKER_COMPOSE) up -d postgres

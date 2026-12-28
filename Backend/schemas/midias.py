@@ -34,9 +34,12 @@ from schemas.estado_consumo import RotuloDeEstado
 StatusAnime = Literal['em_exibicao', 'finalizado', 'aguardando', 'cancelado']
 StatusManga = Literal['em_publicacao', 'finalizado', 'aguardando', 'cancelado', 'hiato']
 StatusJogo = Literal['lancado', 'em_desenvolvimento', 'cancelado', 'remasterizado']
+StatusFilme = Literal['lancado', 'em_producao', 'anunciado', 'cancelado']
+StatusSerie = Literal['em_exibicao', 'finalizado', 'cancelado', 'em_producao', 'anunciado']
+StatusLivro = Literal['publicado', 'anunciado', 'cancelado']
 Demografia = Literal['shounen', 'shoujo', 'seinen', 'josei', 'kodomomuke']
 ModoJogo = Literal['single', 'multi', 'ambos']
-OrigemNota = Literal['AniList', 'RAWG']
+OrigemNota = Literal['AniList', 'RAWG', 'TMDB', 'Open Library']
 #: Estação da Temporada de um anime (a divisão do AniList: inverno é janeiro–março).
 Estacao = Literal['inverno', 'primavera', 'verao', 'outono']
 #: O `format` do AniList; nulo é desconhecido.
@@ -68,6 +71,8 @@ class ConsultaMidias(ConsultaPaginada):
     desenvolvedor: TextoOpcional = None
     modo_jogo: TextoOpcional = None
     artista: TextoOpcional = None
+    diretor: TextoOpcional = None
+    emissora: TextoOpcional = None
     ano_min: Annotated[Ano | None, VazioComoAusente] = Field(
         default=None, description='Ano de lançamento mínimo, inclusive; sem data de lançamento, a Mídia fica fora',
     )
@@ -79,6 +84,9 @@ class ConsultaMidias(ConsultaPaginada):
     )
     temporada_ano: Annotated[Ano | None, VazioComoAusente] = Field(
         default=None, description='Com `temporada_estacao`, só os animes da Temporada',
+    )
+    excluir_adulto: bool = Field(
+        default=False, description='Oculta obras de conteúdo adulto/sexual (usado no Início)',
     )
     ordem: Annotated[OrdemCatalogo | None, VazioComoAusente] = Field(
         default=None, description='Sem ordem: com `busca`, por relevância (o título que começa pelo termo antes '
@@ -177,10 +185,42 @@ class CorpoJogo(_CorpoMidiaBase):
     rawg_slug: TextoOpcional = None
 
 
-CORPO_POR_TIPO: dict[str, type[_CorpoMidiaBase]] = {'anime': CorpoAnime, 'manga': CorpoManga, 'jogo': CorpoJogo}
+class CorpoFilme(_CorpoMidiaBase):
+    status_filme: StatusFilme | None = None
+    duracao_minutos: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    diretor: TextoOpcional = None
+    idioma_original: TextoOpcional = None
+    trailer_url: TextoOpcional = None
+    tmdb_id: Annotated[int | None, VazioComoAusente] = None
 
 
-class CorpoMidia(CorpoAnime, CorpoManga, CorpoJogo):
+class CorpoSerie(_CorpoMidiaBase):
+    status_serie: StatusSerie | None = None
+    numero_temporadas: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    numero_episodios: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    duracao_episodio: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    emissora: TextoOpcional = None
+    criador: TextoOpcional = None
+    idioma_original: TextoOpcional = None
+    trailer_url: TextoOpcional = None
+    tmdb_id: Annotated[int | None, VazioComoAusente] = None
+
+
+class CorpoLivro(_CorpoMidiaBase):
+    status_livro: StatusLivro | None = None
+    numero_paginas: Annotated[int | None, VazioComoAusente, Field(ge=0)] = None
+    autor: TextoOpcional = None
+    idioma_original: TextoOpcional = None
+    openlibrary_key: TextoOpcional = None
+
+
+CORPO_POR_TIPO: dict[str, type[_CorpoMidiaBase]] = {
+    'anime': CorpoAnime, 'manga': CorpoManga, 'jogo': CorpoJogo, 'filme': CorpoFilme, 'serie': CorpoSerie,
+    'livro': CorpoLivro,
+}
+
+
+class CorpoMidia(CorpoAnime, CorpoManga, CorpoJogo, CorpoFilme, CorpoSerie, CorpoLivro):
     """Corpo do PUT: os campos de todos os Tipos, todos opcionais. Só os do Tipo
     da Mídia são gravados (`campos_do_tipo`); os de outro Tipo são ignorados."""
 
@@ -215,11 +255,13 @@ class CamposDaMidia(BaseModel):
     data_lancamento: Data | None
     nota_media: Nota | None = Field(description='Média das Avaliações; nula sem elas')
     total_avaliacoes: int | None = Field(description='Nulo quando a Mídia não tem Avaliações')
-    nota_fonte: Nota | None = Field(description='Nota do AniList/RAWG, gravada pela Importação')
+    nota_fonte: Nota | None = Field(description='Nota do AniList/RAWG/TMDB, gravada pela Importação')
     origem_nota: OrigemNota | None
     poster_url: str | None
     banner_url: str | None
-    status_catalogo: StatusAnime | StatusManga | StatusJogo | None = Field(description='O status do Tipo da Mídia')
+    status_catalogo: StatusAnime | StatusManga | StatusJogo | StatusFilme | StatusSerie | StatusLivro | None = Field(
+        description='O status do Tipo da Mídia',
+    )
     generos: str | None = Field(description="'Ação, Drama'; `generos_lista` é o mesmo já separado")
     generos_lista: list[str]
     total_usuarios: int = Field(description='Usuários com a Mídia na Lista pessoal (Popularidade)')
@@ -245,6 +287,19 @@ class CamposDaMidia(BaseModel):
     plataformas: str | None = Field(description="'PC, Switch'")
     status_jogo: StatusJogo | None
     modo_jogo: ModoJogo | None
+    # filme
+    status_filme: StatusFilme | None = None
+    duracao_minutos: int | None = None
+    diretor: str | None = None
+    idioma_original: str | None = None
+    # série
+    status_serie: StatusSerie | None = None
+    numero_temporadas: int | None = None
+    emissora: str | None = None
+    criador: str | None = None
+    # livro
+    status_livro: StatusLivro | None = None
+    numero_paginas: int | None = None
 
 
 class Midia(CamposDaMidia):

@@ -28,7 +28,9 @@ _MIDIA = """
 #: Usuário nela. Do Catálogo saem título, pôster e estreia; sem ela, o que a fonte deu.
 _PROPRIAS = f"""
     SELECT r.relacao, r.tipo_destino AS tipo, r.destino_anilist_id AS anilist_id,
-           r.destino_rawg_slug AS rawg_slug, r.adulto, d.id_midia,
+           r.destino_rawg_slug AS rawg_slug,
+           (r.adulto OR {obra_adulta(anime='da', manga='dm', jogo='dj', midia='d')}) AS adulto,
+           d.id_midia,
            COALESCE({titulo_exibido('d')}, r.titulo) AS titulo,
            COALESCE(d.poster_url, r.poster_url) AS poster_url,
            COALESCE(d.data_lancamento, r.data_lancamento) AS data_lancamento,
@@ -48,7 +50,7 @@ _DE_OUTRAS = f"""
     SELECT r.relacao, tm.nome_tipo AS tipo, COALESCE(a.anilist_id, ma.anilist_id) AS anilist_id,
            j.rawg_slug, o.id_midia, {titulo_exibido('o')} AS titulo,
            o.poster_url, o.data_lancamento, lu.status_consumo,
-           {obra_adulta(anime='a', manga='ma', jogo='j')} AS adulto
+           {obra_adulta(anime='a', manga='ma', jogo='j', midia='o')} AS adulto
     FROM relacoes_midia r
     JOIN midias o ON o.id_midia = r.id_midia
     JOIN tipo_midia tm ON tm.id_tipo = o.id_tipo
