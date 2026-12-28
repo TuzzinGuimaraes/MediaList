@@ -71,6 +71,7 @@ TIPOS: dict[str, TipoMidia] = {
         # Jogo não tem Progresso mensurável: horas não medem Progresso (CONTEXT.md).
         coluna_status='status_jogo', coluna_total=None, unidade_progresso='horas',
         aplicavel_a=['jogo'], chaves_extras=('steam_appid',),
+        colunas_fonte=('adulto',),
     ),
     'filme': TipoMidia(
         tabela='filmes', apelido='f', chave_fonte='tmdb_id', origem_nota='TMDB',
@@ -93,7 +94,7 @@ TIPOS: dict[str, TipoMidia] = {
         colunas=('status_livro', 'numero_paginas', 'autor', 'idioma_original'),
         coluna_status='status_livro', coluna_total='numero_paginas', unidade_progresso='paginas',
         aplicavel_a=['livro'], chaves_extras=('isbn13',),
-        colunas_fonte=('popularidade_fonte',),
+        colunas_fonte=('adulto', 'popularidade_fonte'),
     ),
 }
 

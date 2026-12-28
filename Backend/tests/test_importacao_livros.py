@@ -71,6 +71,23 @@ def test_mapear_generos_ficcao_geral_vs_nao_ficcao():
 def test_converter_sinopse_como_string_simples():
     dados, _ = importar_livros.converter_obra_openlibrary(_doc_livro(), {'description': 'Resumo em texto puro.'})
     assert dados['sinopse'] == 'Resumo em texto puro.'
+    assert dados['adulto'] is False
+
+
+@pytest.mark.parametrize(
+    ('subjects', 'esperado'),
+    [
+        (['Erotica', 'Romance'], True),
+        (['Erotic fiction'], True),
+        (['Pornography'], True),
+        (['Hentai'], True),
+        (['Adult fiction', 'Romance'], False),
+        (['Fantasy', 'Adventure'], False),
+    ],
+)
+def test_eh_livro_adulto_detecta_subjects_eroticos_sem_falso_positivo(subjects, esperado):
+    dados, _ = importar_livros.converter_obra_openlibrary(_doc_livro(subject=subjects))
+    assert dados['adulto'] is esperado
 
 
 @pytest.mark.parametrize(

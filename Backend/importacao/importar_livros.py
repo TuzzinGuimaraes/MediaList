@@ -96,6 +96,18 @@ _SUBGENEROS_FICCAO = frozenset({
     'Ficção Científica', 'Fantasia', 'Romance', 'Mistério', 'Suspense', 'Terror', 'Crime', 'Aventura',
 })
 _TERMO_FICCAO = re.compile(r'(?<!non)(?<!non-)(?<!non )\bfiction\b')
+#: Subjects do Open Library que indicam conteúdo erótico/sexual explícito (sem pegar "Adult Fiction" genérico).
+_PADRAO_ADULTO = _padrao_termos((
+    'erotica', 'erotic fiction', 'erotic stories', 'erotic literature', 'erotic poetry',
+    'erotic romance', 'pornography', 'pornographic', 'hentai', 'ecchi', 'smut',
+))
+
+
+def eh_livro_adulto(subjects: Any) -> bool:
+    """True quando algum `subject` do Open Library indica conteúdo erótico/adulto."""
+    if not isinstance(subjects, list):
+        return False
+    return any(isinstance(s, str) and _PADRAO_ADULTO.search(s.strip().lower()) for s in subjects)
 
 
 def _int_positivo(valor: Any) -> int | None:
@@ -252,6 +264,7 @@ def converter_obra_openlibrary(doc: dict, obra: dict | None = None) -> tuple[dic
         'idioma_original': None,
         'isbn13': _extrair_isbn13(doc.get('isbn')),
         'openlibrary_key': olid,
+        'adulto': eh_livro_adulto(subjects),
         'popularidade_fonte': popularidade,
     }
     return dados, mapear_generos(subjects)

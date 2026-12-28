@@ -85,6 +85,9 @@ class ConsultaMidias(ConsultaPaginada):
     temporada_ano: Annotated[Ano | None, VazioComoAusente] = Field(
         default=None, description='Com `temporada_estacao`, só os animes da Temporada',
     )
+    excluir_adulto: bool = Field(
+        default=False, description='Oculta obras de conteúdo adulto/sexual (usado no Início)',
+    )
     ordem: Annotated[OrdemCatalogo | None, VazioComoAusente] = Field(
         default=None, description='Sem ordem: com `busca`, por relevância (o título que começa pelo termo antes '
         'do que só o contém, e depois como `nota_media`); sem `busca`, `nota_media`. '
