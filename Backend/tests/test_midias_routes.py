@@ -72,9 +72,19 @@ def test_get_midias_repassa_filtros_ao_catalogo(client, catalogo):
         'busca': 'zelda', 'genero': 'Aventura', 'status': 'lancado', 'autor': None, 'estudio': None,
         'demografia': None, 'plataforma': 'Switch', 'desenvolvedor': 'Nintendo', 'modo_jogo': 'single',
         'artista': None, 'diretor': None, 'emissora': None, 'ano_min': 2000, 'ano_max': 2010, 'temporada_estacao': None,
-        'temporada_ano': None, 'ordem': 'titulo',
+        'temporada_ano': None, 'excluir_adulto': False, 'ordem': 'titulo',
     }
     assert falso.chamadas == [('buscar', 'jogo', 1, 15, filtros), ('contar', 'jogo', filtros)]
+
+
+def test_get_midias_repassa_excluir_adulto_true(client, catalogo):
+    falso = catalogo()
+
+    response = client.get('/api/midias?tipo=anime&excluir_adulto=true')
+
+    assert response.status_code == 200
+    assert falso.chamadas[0][4]['excluir_adulto'] is True
+    assert falso.chamadas[1][2]['excluir_adulto'] is True
 
 
 def test_get_midias_total_conta_todas_as_paginas(client, catalogo):
@@ -284,7 +294,7 @@ def test_trending_ordena_por_nota_e_limita_ao_teto(client, catalogo):
 
     assert response.status_code == 200
     assert [m['id_midia'] for m in response.get_json()['midias']] == ['MID-1']
-    assert falso.chamadas == [('buscar', 'anime', 1, 50, {'ordem': 'nota_media'})]
+    assert falso.chamadas == [('buscar', 'anime', 1, 50, {'ordem': 'nota_media', 'excluir_adulto': True})]
 
 
 def test_trending_sem_tipo_e_anime(client, catalogo):
@@ -292,7 +302,7 @@ def test_trending_sem_tipo_e_anime(client, catalogo):
 
     client.get('/api/midias/trending')
 
-    assert falso.chamadas == [('buscar', 'anime', 1, 10, {'ordem': 'nota_media'})]
+    assert falso.chamadas == [('buscar', 'anime', 1, 10, {'ordem': 'nota_media', 'excluir_adulto': True})]
 
 
 POPULAR = {

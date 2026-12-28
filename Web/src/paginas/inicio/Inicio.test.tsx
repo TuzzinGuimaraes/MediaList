@@ -196,6 +196,26 @@ describe('Início: fileiras', () => {
 
     expect(await fileiras()).toEqual(['Continuar', 'Em alta', 'Mais jogados']);
   });
+
+  it('pede excluir_adulto=true nos carrosséis, mantém Ecchi em Continuar e não gera "Porque você curte Ecchi"', async () => {
+    const ecchi = midia('ANI-8', 'Obra Ecchi', { generos: 'Ecchi, Comédia' });
+    const { api } = await abrirLogado('/', {
+      rotas: rotasDoInicio({
+        emAlta: [frieren],
+        lista: [item(ecchi, { status_consumo: 'assistindo' })],
+        porOrdem: { 'nota_media:Comédia': [vinland], 'nota_media:Ecchi': [ecchi] },
+      }),
+    });
+
+    await screen.findByRole('region', { name: 'Continuar' });
+    expect(titulosDe('Continuar')).toEqual([expect.stringContaining('Obra Ecchi')]);
+    expect(screen.queryByRole('region', { name: 'Porque você curte Ecchi' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Porque você curte Comédia' })).toBeInTheDocument();
+
+    const pedidos = api.para('GET /midias');
+    expect(pedidos.length).toBeGreaterThan(0);
+    expect(pedidos.every((r) => r.query.get('excluir_adulto') === 'true')).toBe(true);
+  });
 });
 
 

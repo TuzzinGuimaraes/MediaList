@@ -39,7 +39,13 @@ function consultaCarrossel(api: Api, recorte: Recorte, ordem: OrdemCarrossel, ge
     queryFn: async () =>
       juntarCarrossel(
         await porTipo(recorte, async (tipo) => {
-          const query = { tipo, ordem, por_pagina: POR_CARROSSEL, ...(genero ? { genero } : {}) };
+          const query = {
+            tipo,
+            ordem,
+            por_pagina: POR_CARROSSEL,
+            excluir_adulto: true,
+            ...(genero ? { genero } : {}),
+          };
           return (await exigir(api.GET('/api/midias', { params: { query } }))).itens;
         }),
         ordem,

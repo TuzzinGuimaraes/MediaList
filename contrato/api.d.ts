@@ -596,7 +596,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mídias mais bem avaliadas de um tipo. */
+        /** Mídias mais bem avaliadas de um tipo, sem conteúdo adulto/sexual. */
         get: operations["get__api_midias_trending"];
         put?: never;
         post?: never;
@@ -1496,6 +1496,12 @@ export interface components {
              * @default null
              */
             estudio?: string | null;
+            /**
+             * Excluir Adulto
+             * @description Oculta obras de conteúdo adulto/sexual (usado no Início)
+             * @default false
+             */
+            excluir_adulto?: boolean;
             /**
              * Genero
              * @description `nome_genero`
@@ -6073,6 +6079,8 @@ export interface operations {
                 temporada_estacao?: ("inverno" | "primavera" | "verao" | "outono") | null;
                 /** @description Com `temporada_estacao`, só os animes da Temporada */
                 temporada_ano?: number | null;
+                /** @description Oculta obras de conteúdo adulto/sexual (usado no Início) */
+                excluir_adulto?: boolean;
                 /** @description Sem ordem: com `busca`, por relevância (o título que começa pelo termo antes do que só o contém, e depois como `nota_media`); sem `busca`, `nota_media`. `popularidade_fonte`: os mais esperados (Popularidade da fonte); `estreia`: data de lançamento crescente, sem data no fim; `nota_fonte`: Nota da fonte decrescente, sem nota no fim */
                 ordem?: ("nota_media" | "data_lancamento" | "titulo" | "mais_adicionados" | "popularidade" | "mais_concluidos" | "popularidade_fonte" | "estreia" | "nota_fonte") | null;
             };

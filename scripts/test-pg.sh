@@ -60,10 +60,10 @@ if [ "$pronto" -ne 1 ]; then
     exit 1
 fi
 
-export DATABASE_OWNER_URL="postgresql://${DB_OWNER_USER}:${DB_OWNER_PASSWORD}@127.0.0.1:${PORTA}/${DB_NAME}"
-export TEST_OWNER_DATABASE_URL="$DATABASE_OWNER_URL"
+OWNER_URL="postgresql://${DB_OWNER_USER}:${DB_OWNER_PASSWORD}@127.0.0.1:${PORTA}/${DB_NAME}"
+export TEST_OWNER_DATABASE_URL="$OWNER_URL"
 export TEST_DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD_URL}@127.0.0.1:${PORTA}/${DB_NAME}"
 
 cd "$RAIZ/Backend"
-PYTHONPATH=. "$PYTHON" -m alembic upgrade head
+DATABASE_OWNER_URL="$OWNER_URL" PYTHONPATH=. "$PYTHON" -m alembic upgrade head
 PYTHONPATH=. "$PYTHON" -m pytest -q "$@"
