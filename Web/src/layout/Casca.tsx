@@ -4,13 +4,13 @@
 import { Link, Outlet, useMatches } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 
-import { BannerPortfolio } from '../componentes/BannerPortfolio';
 import { Icone } from '../componentes/Icone';
 import { Monograma } from '../componentes/Monograma';
 import { useSessao } from '../sessao/SessaoContext';
 import { BuscaNav } from './BuscaNav';
 import { MenuConta } from './MenuConta';
 import { PilulaCatalogo } from './PilulaCatalogo';
+import { Rodape } from './Rodape';
 import { SinoNotificacoes } from './SinoNotificacoes';
 import { useTelaLarga } from './telaLarga';
 
@@ -168,22 +168,7 @@ export function Casca() {
       <main id="conteudo" className="min-h-screen" style={temDestaque ? undefined : { paddingTop: ALTURA_NAV }}>
         <Outlet />
       </main>
-      <footer className="border-t border-borda/60 bg-fundo px-6 py-8 text-[12px] text-texto-suave lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5">
-          <BannerPortfolio variante="rodape" />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda/50 pt-4">
-            <span className="inline-flex items-center gap-2">
-              <svg aria-hidden width="44" height="16" viewBox="0 0 88 32" className="shrink-0">
-                <rect width="88" height="32" rx="6" fill="#0d253f" />
-                <text x="44" y="21" textAnchor="middle" fill="#01b4e4" fontSize="14" fontWeight="700" fontFamily="sans-serif">
-                  TMDB
-                </text>
-              </svg>
-              <span>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
-            </span>
-          </div>
-        </div>
-      </footer>
+      <Rodape />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { AUTORIA, URL_PORTFOLIO } from '@dominio/autoria';
+import { AUTORIA, FONTES_DE_DADOS, URL_PORTFOLIO } from '@dominio/autoria';
 
 import { simularLargura } from '../testes/ambiente';
 import { abrirApp, abrirLogado } from '../testes/app';
@@ -81,12 +81,19 @@ describe('busca da nav', () => {
 });
 
 describe('rodapé e link do portfólio', () => {
-  it('na casca autenticada, exibe descrição e link do portfólio junto com a atribuição TMDB', async () => {
+  it('na casca autenticada, exibe sobre, fontes dos dados, link do portfólio e atribuição TMDB', async () => {
     await abrirLogado('/lista', { rotas: rotasDaLista });
 
     const rodape = await screen.findByRole('contentinfo');
-    expect(within(rodape).getByText(AUTORIA.titulo)).toBeInTheDocument();
+    expect(within(rodape).getByText(AUTORIA.sobreProjeto)).toBeInTheDocument();
+    expect(within(rodape).getByText(AUTORIA.convite)).toBeInTheDocument();
     expect(within(rodape).getByText(AUTORIA.descricao)).toBeInTheDocument();
+    for (const fonte of FONTES_DE_DADOS) {
+      const linkFonte = within(rodape).getByRole('link', { name: fonte.nome });
+      expect(linkFonte).toHaveAttribute('href', fonte.url);
+      expect(linkFonte).toHaveAttribute('target', '_blank');
+      expect(linkFonte).toHaveAttribute('rel', 'noopener noreferrer');
+    }
     const link = within(rodape).getByRole('link', { name: AUTORIA.cta });
     expect(link).toHaveAttribute('href', URL_PORTFOLIO);
     expect(link).toHaveAttribute('target', '_blank');
@@ -98,7 +105,7 @@ describe('rodapé e link do portfólio', () => {
     abrirApp('/entrar');
 
     const sobre = await screen.findByRole('complementary', { name: 'Sobre o autor' });
-    expect(within(sobre).getByText(AUTORIA.titulo)).toBeInTheDocument();
+    expect(within(sobre).getByText(AUTORIA.convite)).toBeInTheDocument();
     const link = within(sobre).getByRole('link', { name: AUTORIA.cta });
     expect(link).toHaveAttribute('href', URL_PORTFOLIO);
     expect(link).toHaveAttribute('target', '_blank');
