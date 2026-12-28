@@ -74,6 +74,23 @@ Sugestões. Jogo não tem Sugestão. O destaque "Continue com a Sequência" do D
 O conjunto de todas as Mídias conhecidas pelo sistema. O Catálogo é populado por
 **Importação** a partir de fontes externas, não por cadastro manual de usuários comuns.
 
+### Conteúdo adulto no Início
+
+Obras com conteúdo adulto ou sexual continuam no Catálogo (acháveis no Explorar, na Busca e na
+Lista pessoal de quem já as acompanha), mas ficam de fora das faixas de descoberta e ranking do
+**Início** (Destaques, Em alta, Top 10, Maiores notas, Lançamentos recentes, Porque você curte,
+Mais adicionados, Mais concluídos e Sugestões) e das **Relações**. As faixas da Lista pessoal do
+próprio Usuário no Início (Continuar e Para assistir agora) mantêm os itens que ele acompanha.
+
+O critério combina a marcação da fonte de cada Tipo de mídia com os gêneros bloqueados (`Ecchi`,
+`Hentai`, `Erotica`):
+- **Anime / Mangá:** `isAdult` do AniList (`classificacao_etaria = '18'` / `adulto`) ou gênero bloqueado.
+- **Filme / Série:** `adulto` do TMDB.
+- **Jogo:** `ESRB: Adults Only` (mantendo `ESRB: Mature`) ou `adulto` (tags NSFW/eroge/hentai no RAWG ou descritor explícito da loja Steam).
+- **Livro:** `adulto` (assuntos eróticos/pornográficos no Open Library).
+
+Os gêneros bloqueados também não geram carrossel "Porque você curte \<gênero\>" no Início.
+
 ## Importação
 
 O processo de trazer Mídias de uma fonte externa para o Catálogo. Uma Mídia importada

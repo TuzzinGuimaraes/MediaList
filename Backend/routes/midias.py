@@ -63,6 +63,7 @@ relacoes = Relacoes()
 FILTROS = (
     'busca', 'genero', 'status', 'autor', 'estudio', 'demografia', 'plataforma', 'desenvolvedor', 'modo_jogo',
     'artista', 'diretor', 'emissora', 'ano_min', 'ano_max', 'temporada_estacao', 'temporada_ano',
+    'excluir_adulto',
 )
 
 ERROS_DE_ESCRITA = {**ERROS_AUTENTICADA, 'HTTP_404': Erro}
@@ -87,8 +88,12 @@ def listar_midias(query: ConsultaMidias):
 @midias_bp.route('/trending', methods=['GET'])
 @contrato.validate(resp=Response(HTTP_200=RespostaTrending), tags=['midias'])
 def trending_midias(query: ConsultaTrending):
-    """Mídias mais bem avaliadas de um tipo."""
-    return {'midias': catalogo.buscar(query.tipo, pagina=1, limite=query.limite, filtros={'ordem': 'nota_media'})}
+    """Mídias mais bem avaliadas de um tipo, sem conteúdo adulto/sexual."""
+    return {
+        'midias': catalogo.buscar(
+            query.tipo, pagina=1, limite=query.limite, filtros={'ordem': 'nota_media', 'excluir_adulto': True},
+        ),
+    }
 
 
 @midias_bp.route('/populares', methods=['GET'])

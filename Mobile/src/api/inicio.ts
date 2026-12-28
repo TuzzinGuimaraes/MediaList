@@ -25,7 +25,12 @@ function consultaCarrossel(
     queryFn: async () => {
       const respostas = await Promise.all(
         TIPOS_DO_RECORTE[recorte].map((tipo) => {
-          const params = new URLSearchParams({ tipo, ordem, por_pagina: String(POR_CARROSSEL) });
+          const params = new URLSearchParams({
+            tipo,
+            ordem,
+            por_pagina: String(POR_CARROSSEL),
+            excluir_adulto: 'true',
+          });
           if (genero) params.set('genero', genero);
           return cliente.requisitar<PaginaMidias>(`/midias?${params}`);
         }),

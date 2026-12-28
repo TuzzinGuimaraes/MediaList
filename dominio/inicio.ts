@@ -6,6 +6,9 @@ import { APRESENTACAO_DO_TIPO, type TipoMidia } from './estadoConsumo';
 /** Quantos carrosséis "Porque você curte <gênero>" o Início mostra, no máximo. */
 export const MAX_GENEROS_CURTIDOS = 2;
 
+/** Gêneros de conteúdo sexual/erótico que não geram fileira "Porque você curte" no Início. */
+export const GENEROS_OCULTOS_NO_INICIO = new Set(['ecchi', 'hentai', 'erotica']);
+
 /** Gêneros em texto, como a API manda ("Ação, Drama"); null sem gênero. */
 type ComGeneros = { generos: string | null };
 
@@ -15,7 +18,9 @@ function maisFrequentes(midias: ComGeneros[], limite: number): string[] {
   for (const { generos } of midias) {
     for (const genero of generos?.split(',') ?? []) {
       const nome = genero.trim();
-      if (nome) contagem.set(nome, (contagem.get(nome) ?? 0) + 1);
+      if (nome && !GENEROS_OCULTOS_NO_INICIO.has(nome.toLowerCase())) {
+        contagem.set(nome, (contagem.get(nome) ?? 0) + 1);
+      }
     }
   }
   return [...contagem]

@@ -32,6 +32,21 @@ describe('generosQueVoceCurte', () => {
   it('sem gênero em lugar nenhum, nenhum carrossel', () => {
     expect(generosQueVoceCurte([], [])).toEqual([]);
   });
+
+  it('ignora gêneros adultos (Ecchi, Hentai, Erotica) e pula para o próximo', () => {
+    const lista = [
+      comGeneros('Ecchi, Hentai, Comédia'),
+      comGeneros('Ecchi, Drama'),
+      comGeneros('Erotica, Drama'),
+    ];
+    expect(generosQueVoceCurte(lista, [comGeneros('Ação')])).toEqual(['Drama', 'Comédia']);
+  });
+
+  it('se a Lista só tiver gêneros adultos, usa os gêneros permitidos das populares', () => {
+    const lista = [comGeneros('Ecchi, Hentai')];
+    const populares = [comGeneros('Hentai, Fantasia'), comGeneros('Aventura')];
+    expect(generosQueVoceCurte(lista, populares)).toEqual(['Aventura', 'Fantasia']);
+  });
 });
 
 describe('rotuloMaisConcluidos', () => {

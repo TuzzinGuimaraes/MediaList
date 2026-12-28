@@ -16,8 +16,9 @@ from banco import consultar
 from repositories.catalogo import FROM_MIDIA, ORDENS, SELECT_MIDIA, com_generos_lista, obra_adulta
 from repositories.titulos import titulo_exibido
 
-#: A obra do Catálogo é adulta (anime e mangá; aqui não entra jogo).
-_ADULTA = obra_adulta(anime='a', manga='ma')
+#: A obra do Catálogo é adulta/sexual (anime e mangá; aqui não entra jogo).
+_ADULTA_DESTINO = obra_adulta(anime='a', manga='ma', midia='d')
+_ADULTA_MIDIA = obra_adulta(anime='a', manga='ma', midia='m')
 
 #: As recomendações das sementes do Usuário para as obras do Catálogo que podem virar Sugestão.
 _RECOMENDACOES = f"""
@@ -39,7 +40,7 @@ _RECOMENDACOES = f"""
     LEFT JOIN animes a ON r.tipo_destino = 'anime' AND a.anilist_id = r.destino_anilist_id
     LEFT JOIN mangas ma ON r.tipo_destino = 'manga' AND ma.anilist_id = r.destino_anilist_id
     JOIN midias d ON d.id_midia = COALESCE(a.id_midia, ma.id_midia)
-    WHERE r.tipo_destino = ANY(%(tipos)s) AND NOT r.adulto AND NOT {_ADULTA}
+    WHERE r.tipo_destino = ANY(%(tipos)s) AND NOT r.adulto AND NOT {_ADULTA_DESTINO}
       AND NOT EXISTS (
           SELECT 1 FROM lista_usuarios l WHERE l.id_usuario = %(usuario)s::uuid AND l.id_midia = d.id_midia
       )
@@ -59,7 +60,7 @@ _RECOMENDACOES = f"""
 #: Usuário, sem adulta e sem as Mídias de `sem`.
 _EM_ALTA = f"""
     {SELECT_MIDIA} {FROM_MIDIA}
-    WHERE tm.nome_tipo = ANY(%(tipos)s) AND NOT {_ADULTA} AND m.id_midia <> ALL(%(sem)s::uuid[])
+    WHERE tm.nome_tipo = ANY(%(tipos)s) AND NOT {_ADULTA_MIDIA} AND m.id_midia <> ALL(%(sem)s::uuid[])
       AND NOT EXISTS (
           SELECT 1 FROM lista_usuarios l WHERE l.id_usuario = %(usuario)s::uuid AND l.id_midia = m.id_midia
       )

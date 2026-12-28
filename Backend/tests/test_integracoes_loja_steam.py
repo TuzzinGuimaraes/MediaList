@@ -95,11 +95,17 @@ def test_dados_do_jogo_da_loja():
         'poster_url': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/400/header.jpg',
         'banner_url': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/400/header.jpg',
         'desenvolvedor': 'Valve', 'publicadora': 'Valve', 'plataformas': ['PC', 'macOS'],
-        'status_jogo': 'lancado', 'modo_jogo': 'ambos', 'classificacao': None,
+        'status_jogo': 'lancado', 'modo_jogo': 'ambos', 'classificacao': None, 'adulto': False,
         'rawg_slug': None, 'steam_appid': 400, 'trailer_url': None,
     }
     # Pelo id do gênero da Steam, com os nomes que a Importação do RAWG grava; "Grátis para Jogar" não é gênero.
     assert generos == ['Ação', 'Aventura', 'Indie']
+
+
+def test_jogo_da_loja_marca_adulto_apenas_para_descritor_explicito():
+    base = appdetails(400, 'Portal')['400']['data']
+    assert dados_do_jogo_steam({**base, 'content_descriptors': {'ids': [1, 2, 5]}})[0]['adulto'] is False
+    assert dados_do_jogo_steam({**base, 'content_descriptors': {'ids': [3]}})[0]['adulto'] is True
 
 
 @pytest.mark.parametrize(('texto', 'esperada'), [
