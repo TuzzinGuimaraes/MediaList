@@ -1,19 +1,24 @@
-// Sino da nav (Q76): ponto carmesim quando há Notificação não lida e um painel com as mais
-// recentes. A lista completa fica no Perfil; as duas telas dividem a mesma consulta.
+// Sino da nav (Q76): ponto carmesim quando há Notificação não lida ou pedido para seguir pendente, e um
+// painel com os pedidos no topo e as Notificações mais recentes. A lista completa fica no Perfil; as duas
+// telas dividem a mesma consulta. Pedidos não são Notificações (perfil-social, ticket 03).
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { mensagemDeErro } from '../api/erros';
+import { resumoDoIndicador, TEXTOS_SOCIAIS } from '@dominio/social';
+
+import { ErroApi, mensagemDeErro } from '../api/erros';
+import type { Esquemas } from '../api/tipos';
 import { Botao } from '../componentes/Botao';
 import { Icone } from '../componentes/Icone';
 import { chaveDaNotificacao, useMarcarTodasLidas, useNotificacoes } from '../notificacoes/consultas';
 import { ItemNotificacao } from '../notificacoes/ItemNotificacao';
+import { useDecidirPedido, usePedidos } from '../notificacoes/pedidos';
 
 /** Quantas Notificações o painel mostra. */
 const RECENTES = 5;
 
-const rotuloDoSino = (naoLidas: number) =>
-  naoLidas === 0 ? 'Notificações' : `Notificações, ${naoLidas} ${naoLidas === 1 ? 'não lida' : 'não lidas'}`;
+const rotuloDoSino = (naoLidas: number, pedidos: number) =>
+  ['Notificações', resumoDoIndicador(naoLidas, pedidos)].filter(Boolean).join(', ');
 
 export function SinoNotificacoes({ sobreImagem }: { sobreImagem: boolean }) {
   const consulta = useNotificacoes();
@@ -24,6 +29,7 @@ export function SinoNotificacoes({ sobreImagem }: { sobreImagem: boolean }) {
   const titulo = useId();
   const notificacoes = consulta.data ?? [];
   const naoLidas = notificacoes.filter((n) => !n.lida).length;
+  const pedidos = usePedidos().data ?? [];
 
   useEffect(() => {
     if (!aberto) return;
@@ -50,7 +56,7 @@ export function SinoNotificacoes({ sobreImagem }: { sobreImagem: boolean }) {
       <button
         ref={botao}
         type="button"
-        aria-label={rotuloDoSino(naoLidas)}
+        aria-label={rotuloDoSino(naoLidas, pedidos.length)}
         aria-expanded={aberto}
         aria-haspopup="dialog"
         onClick={() => setAberto((a) => !a)}
@@ -59,7 +65,7 @@ export function SinoNotificacoes({ sobreImagem }: { sobreImagem: boolean }) {
         }`}
       >
         <Icone nome="sino" />
-        {naoLidas > 0 ? (
+        {naoLidas > 0 || pedidos.length > 0 ? (
           <span
             data-testid="ponto-nao-lidas"
             aria-hidden
@@ -84,6 +90,18 @@ export function SinoNotificacoes({ sobreImagem }: { sobreImagem: boolean }) {
             ) : null}
           </div>
           <div className="overflow-y-auto p-2">
+            {pedidos.length ? (
+              <section aria-labelledby={`${titulo}-pedidos`} className="mb-2 border-b border-borda pb-2">
+                <h3 id={`${titulo}-pedidos`} className="px-3 py-2 text-[13px] font-bold text-texto-suave">
+                  {TEXTOS_SOCIAIS.pedidos}
+                </h3>
+                <ul className="flex flex-col gap-1">
+                  {pedidos.map((p) => (
+                    <LinhaPedido key={p.arroba} pedido={p} aoAbrir={() => setAberto(false)} />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {consulta.isError && !consulta.data ? (
               <p className="p-3 text-[14px] text-texto-suave">{mensagemDeErro(consulta.error)}</p>
             ) : notificacoes.length ? (
@@ -111,5 +129,55 @@ export function SinoNotificacoes({ sobreImagem }: { sobreImagem: boolean }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Um pedido pendente: quem pediu e Aceitar/Recusar, pendentes durante a ação. Pedido que já não está
+ *  pendente (cancelado ou decidido noutro aparelho) troca os botões pelo aviso. */
+function LinhaPedido({ pedido, aoAbrir }: { pedido: Esquemas['Pedido']; aoAbrir(): void }) {
+  const decidir = useDecidirPedido(pedido.arroba);
+  const naoPendente = decidir.error instanceof ErroApi && decidir.error.status === 404;
+  return (
+    <li aria-label={`${pedido.nome_exibicao}, @${pedido.arroba}`} className="flex flex-col gap-2 rounded-lg bg-superficie-alta p-3">
+      <Link
+        to="/u/$arroba"
+        params={{ arroba: pedido.arroba }}
+        onClick={aoAbrir}
+        className="flex min-w-0 flex-col rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-marca-texto"
+      >
+        <span className="truncate text-[14px] font-semibold text-texto-forte">{pedido.nome_exibicao}</span>
+        <span className="text-[12px] text-texto-suave">@{pedido.arroba}</span>
+      </Link>
+      {naoPendente ? (
+        <p role="alert" className="text-[13px] text-texto-suave">
+          {TEXTOS_SOCIAIS.naoPendente}
+        </p>
+      ) : (
+        <div className="flex gap-2">
+          <Botao
+            aria-label={`${TEXTOS_SOCIAIS.aceitar} ${pedido.nome_exibicao}`}
+            carregando={decidir.isPending && decidir.variables === 'aceitar'}
+            disabled={decidir.isPending}
+            onClick={() => decidir.mutate('aceitar')}
+          >
+            {TEXTOS_SOCIAIS.aceitar}
+          </Botao>
+          <Botao
+            variante="secundario"
+            aria-label={`${TEXTOS_SOCIAIS.recusar} ${pedido.nome_exibicao}`}
+            carregando={decidir.isPending && decidir.variables === 'recusar'}
+            disabled={decidir.isPending}
+            onClick={() => decidir.mutate('recusar')}
+          >
+            {TEXTOS_SOCIAIS.recusar}
+          </Botao>
+        </div>
+      )}
+      {decidir.isError && !naoPendente ? (
+        <p role="alert" className="text-[13px] text-erro">
+          {mensagemDeErro(decidir.error)}
+        </p>
+      ) : null}
+    </li>
   );
 }

@@ -31,6 +31,15 @@ def banco_isolado(monkeypatch):
     banco.fechar()
 
 
+@pytest.fixture(autouse=True)
+def social_desligado(monkeypatch):
+    """`SOCIAL_ATIVO` desligada em todo teste, venha o que vier do ambiente (o stack local a liga):
+    quem testa o social liga no próprio módulo (fixture autouse mais próxima do teste, roda depois)."""
+    import config
+
+    monkeypatch.setattr(config, 'SOCIAL_ATIVO', False)
+
+
 @pytest.fixture
 def app():
     # Resposta fora do modelo do contrato falha o teste (500), em vez de só ir para o log.

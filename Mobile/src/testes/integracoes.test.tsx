@@ -267,6 +267,43 @@ describe('Perfil: Integrações', () => {
     await waitFor(() => expect(api.para('GET /lista').length).toBeGreaterThan(listas));
   });
 
+  it('Atividade Steam: desligada por padrão, explicada, e o interruptor liga', async () => {
+    const api = simularFetch(
+      rotasDoPerfil({
+        'GET /usuario/perfil': { status: 200, corpo: { perfil: { social_ativo: true } } },
+        'GET /social/identidade': { status: 200, corpo: { identidade: null } },
+        'GET /integracoes': {
+          status: 200,
+          corpo: { integracoes: [steam({ conectada: true, identificador: '7656', nome_exibicao: 'ana_gamer' })] },
+        },
+        'GET /social/atividade-steam': { status: 200, corpo: { ativa: false } },
+        'PUT /social/atividade-steam': { status: 200, corpo: { ativa: true } },
+      }),
+    );
+    const item = await plataforma('Steam');
+    const interruptor = await within(item).findByRole('switch', { name: 'Compartilhar a atividade da Steam' });
+    await waitFor(() => expect(interruptor).toBeEnabled());
+    expect(interruptor).not.toBeChecked();
+    expect(within(item).getByText(/primeira sincronização só marca/)).toBeOnTheScreen();
+    expect(within(item).getByText(/Desligar esconde dos outros/)).toBeOnTheScreen();
+
+    await fireEvent(interruptor, 'valueChange', true);
+
+    await waitFor(() => expect(api.para('PUT /social/atividade-steam')[0]?.corpo).toEqual({ ativa: true }));
+    await waitFor(() => expect(interruptor).toBeChecked());
+  });
+
+  it('Atividade Steam: com o social desligado no servidor, sem interruptor', async () => {
+    simularFetch(
+      rotasDoPerfil({
+        'GET /integracoes': { status: 200, corpo: { integracoes: [steam({ conectada: true, identificador: '7656' })] } },
+      }),
+    );
+    const item = await plataforma('Steam');
+    expect(await within(item).findByRole('button', { name: 'Sincronizar agora' })).toBeOnTheScreen();
+    expect(within(item).queryByRole('switch')).not.toBeOnTheScreen();
+  });
+
   it('se as integrações falham, o resto do Perfil aparece e dá para tentar de novo', async () => {
     let falhar = true;
     simularFetch(

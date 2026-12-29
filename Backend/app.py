@@ -24,6 +24,7 @@ from config import EM_PRODUCAO, JWT_ACCESS_TOKEN_EXPIRES, JWT_SECRET_KEY
 from contrato import CodigoErro, detalhes_de_validacao, registrar_documentacao, resposta_erro
 from routes import (
     admin_bp,
+    atividade_bp,
     auth_bp,
     avaliacoes_bp,
     integracoes_bp,
@@ -33,6 +34,7 @@ from routes import (
     noticias_bp,
     preferencias_bp,
     push_bp,
+    social_bp,
     sugestoes_bp,
     usuario_bp,
     utils_bp,
@@ -111,6 +113,9 @@ configurar_cors(app, EM_PRODUCAO, os.getenv('CORS_ORIGINS'))
 
 app.config['JWT_SECRET_KEY'] = JWT_SECRET_KEY
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = JWT_ACCESS_TOKEN_EXPIRES
+# Tolerância de relógio na leitura do token: o relógio de parede pode voltar ~1 s (WSL2, instâncias
+# diferentes no servidor) e o token recém-emitido ficaria com `iat`/`nbf` no futuro (422).
+app.config['JWT_DECODE_LEEWAY'] = 10
 
 jwt = JWTManager(app)
 
@@ -128,6 +133,8 @@ app.register_blueprint(preferencias_bp, url_prefix='/api/preferencias')
 app.register_blueprint(push_bp, url_prefix='/api/push')
 app.register_blueprint(integracoes_bp, url_prefix='/api/integracoes')
 app.register_blueprint(admin_bp, url_prefix='/api/admin')
+app.register_blueprint(social_bp, url_prefix='/api/social')
+app.register_blueprint(atividade_bp, url_prefix='/api/atividade')
 app.register_blueprint(utils_bp, url_prefix='/api')
 
 # Depois dos blueprints: o OpenAPI é gerado a partir das rotas registradas.

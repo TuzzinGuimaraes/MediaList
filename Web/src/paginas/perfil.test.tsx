@@ -22,6 +22,7 @@ const perfil: Esquemas['Perfil'] = {
   total_mangas: 1,
   total_jogos: 1,
   total_favoritos: 2,
+  social_ativo: false,
 };
 
 const estatisticas: Esquemas['RespostaEstatisticas'] = {
@@ -151,6 +152,26 @@ describe('Perfil', () => {
     expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument();
     expect(screen.getByText('Membro desde 02/03/2025')).toBeInTheDocument();
     expect(screen.getByText('Usuário')).toBeInTheDocument();
+  });
+
+  it('com o social ligado no servidor, leva à Atividade; desligado, não mostra o link', async () => {
+    const { user, historico } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil({
+        'GET /usuario/perfil': { status: 200, corpo: { perfil: { ...perfil, social_ativo: true } } },
+        'GET /atividade': { status: 200, corpo: { itens: [], proximo: null } },
+      }),
+    });
+
+    await user.click(await screen.findByRole('link', { name: 'Ver minha atividade' }));
+
+    await waitFor(() => expect(historico.location.pathname).toBe('/perfil/atividade'));
+  });
+
+  it('sem o social, o Perfil não oferece a Atividade', async () => {
+    await abrirLogado('/perfil', { rotas: rotasDoPerfil() });
+
+    expect(await screen.findByText('Membro desde 02/03/2025')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver minha atividade' })).not.toBeInTheDocument();
   });
 
   it('resume a Lista com totais e a média das Notas pessoais', async () => {
@@ -565,6 +586,41 @@ describe('Perfil: Integração com a Steam', () => {
     await user.click(await within(steam).findByRole('button', { name: 'Sincronizar agora' }));
 
     expect(await within(steam).findByRole('alert')).toHaveTextContent('Detalhes dos jogos');
+  });
+
+  it('Atividade Steam: desligada por padrão, explicada e ligada pelo interruptor', async () => {
+    const { user, api } = await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil({
+        'GET /usuario/perfil': { status: 200, corpo: { perfil: { ...perfil, social_ativo: true } } },
+        'GET /social/identidade': { status: 200, corpo: { identidade: null } },
+        'GET /integracoes': { status: 200, corpo: { integracoes: [conectadaASteam] } },
+        'GET /social/atividade-steam': { status: 200, corpo: { ativa: false } },
+        'PUT /social/atividade-steam': { status: 200, corpo: { ativa: true } },
+      }),
+    });
+
+    const steam = within(await secao('Integrações')).getByRole('listitem', { name: 'Steam' });
+    const interruptor = await within(steam).findByRole('switch', { name: 'Compartilhar a atividade da Steam' });
+    await waitFor(() => expect(interruptor).toBeEnabled());
+    expect(interruptor).not.toBeChecked();
+    expect(interruptor).toHaveAccessibleDescription(/primeira sincronização só marca/);
+    expect(steam).toHaveTextContent('Desligar esconde dos outros');
+    expect(steam).not.toHaveTextContent('76561197960287930');
+
+    await user.click(interruptor);
+
+    expect(api.para('PUT /social/atividade-steam')[0]?.corpo).toEqual({ ativa: true });
+    await waitFor(() => expect(interruptor).toBeChecked());
+  });
+
+  it('Atividade Steam: sem o social ligado no servidor, não há interruptor', async () => {
+    await abrirLogado('/perfil', {
+      rotas: rotasDoPerfil({ 'GET /integracoes': { status: 200, corpo: { integracoes: [conectadaASteam] } } }),
+    });
+
+    const steam = within(await secao('Integrações')).getByRole('listitem', { name: 'Steam' });
+    expect(await within(steam).findByRole('button', { name: 'Sincronizar agora' })).toBeInTheDocument();
+    expect(within(steam).queryByRole('switch')).not.toBeInTheDocument();
   });
 });
 

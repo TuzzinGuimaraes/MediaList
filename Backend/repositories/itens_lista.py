@@ -143,6 +143,10 @@ class ItensLista:
             f"UPDATE lista_usuarios SET {', '.join(f'{c} = %s' for c in gravados)} WHERE id_lista = %s",
             (*valores.values(), id_lista),
         )
+        if valores.get('privado'):
+            # Privar a obra oculta dos outros toda a Atividade dela; reabrir não a republica (ticket 05).
+            self._db.executar('UPDATE atividades SET item_compartilhavel = false '
+                              'WHERE id_lista = %s AND item_compartilhavel', (id_lista,))
         return True
 
     def remover_item(self, id_lista: str, id_usuario: str) -> bool:
@@ -155,7 +159,9 @@ class ItensLista:
         """O Item com o Tipo e o total da Mídia, para dono e validação.
 
         `progresso_total_padrao` vem da Mídia, não da cópia no Item: é ele que
-        decide Concluído.
+        decide Concluído. Numa transação, o Item fica travado até o fim dela
+        (`FOR UPDATE`): escritas concorrentes do mesmo Item partem do estado
+        confirmado pela anterior (Atividade, `dominio.atividade`).
         """
         return self._db.consultar_um(
             f"""
@@ -169,6 +175,7 @@ class ItensLista:
             JOIN tipo_midia tm ON tm.id_tipo = m.id_tipo
             {joins_das_filhas('m')}
             WHERE lu.id_lista = %s
+            FOR UPDATE OF lu
             """,
             (id_lista,),
         )

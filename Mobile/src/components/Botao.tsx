@@ -12,16 +12,18 @@ type Props = {
   variante?: 'primario' | 'secundario';
   /** Ícone antes do título (ex. o botão grande do detalhe). */
   icone?: ComponentProps<typeof Ionicons>['name'];
+  /** Rótulo do leitor de tela, quando o título sozinho não diz o alvo (ex. "Aceitar Bruno"). */
+  rotulo?: string;
 };
 
 /** O primário é o carmesim da marca; o secundário, neutro na superfície. */
-export function Botao({ titulo, onPress, carregando = false, variante = 'primario', icone }: Props) {
+export function Botao({ titulo, onPress, carregando = false, variante = 'primario', icone, rotulo }: Props) {
   const cores = useCores();
   const primario = variante === 'primario';
   return (
     <Toque
       accessibilityRole="button"
-      accessibilityLabel={titulo}
+      accessibilityLabel={rotulo ?? titulo}
       accessibilityState={{ disabled: carregando, busy: carregando }}
       disabled={carregando}
       onPress={onPress}

@@ -50,7 +50,8 @@ def test_rota_autenticada_sem_token_responde_401_no_envelope(client):
 
 def test_token_expirado_responde_401_no_envelope(client, app):
     with app.app_context():
-        token = create_access_token(identity='USR-TEST-0001', expires_delta=timedelta(seconds=-1))
+        # Além da tolerância de relógio (JWT_DECODE_LEEWAY, em app.py).
+        token = create_access_token(identity='USR-TEST-0001', expires_delta=timedelta(minutes=-1))
 
     response = client.get('/api/notificacoes', headers={'Authorization': f'Bearer {token}'})
 

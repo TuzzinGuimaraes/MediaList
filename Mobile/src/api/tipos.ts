@@ -26,12 +26,44 @@ export type UsuarioSessao = Esquemas['UsuarioDaSessao'];
 export type RespostaLogin = Esquemas['RespostaLogin'];
 export type RespostaRefresh = Esquemas['RespostaRefresh'];
 /** O que o formulário de registro do app manda em POST /auth/registro. */
-export type DadosRegistro = Pick<Esquemas['CorpoRegistro'], 'nome_completo' | 'email' | 'senha'>;
+export type DadosRegistro = Pick<Esquemas['CorpoRegistro'], 'nome_completo' | 'email' | 'senha'> &
+  Partial<Pick<Esquemas['CorpoRegistro'], 'arroba' | 'nome_exibicao' | 'visibilidade'>>;
 export type RespostaRegistro = Esquemas['UsuarioCriado'];
 export type RespostaMe = Esquemas['RespostaMe'];
 export type RespostaPermissoes = Esquemas['RespostaPermissoes'];
 /** GET /usuario/estatisticas: uma linha por Tipo de mídia presente na Lista pessoal. */
 export type RespostaEstatisticas = Esquemas['RespostaEstatisticas'];
+/** GET /usuario/perfil: o Perfil com `social_ativo`, a flag dos recursos sociais no servidor. */
+export type RespostaPerfil = Esquemas['RespostaPerfil'];
+/** GET /atividade?escopo=eu: o histórico próprio, 20 por página, com o cursor da seguinte. */
+export type RespostaHistorico = Esquemas['RespostaHistorico'];
+export type EntradaHistorico = Esquemas['EntradaHistorico'];
+export type EntradaAtividade = Esquemas['EntradaAtividade'];
+export type PaginaDeAtividade = Esquemas['PaginaDeAtividade'];
+
+/** GET /ping: `social_ativo` antes do login, para o cadastro. */
+export type Ping = Esquemas['Ping'];
+export type AtividadeSteam = Esquemas['AtividadeSteam'];
+
+// Perfil social (spec perfil-social)
+
+export type Identidade = Esquemas['Identidade'];
+export type RespostaIdentidade = Esquemas['RespostaIdentidade'];
+export type RespostaBusca = Esquemas['RespostaBusca'];
+/** GET /social/perfis/<arroba>: identidade mínima e, no público, os Itens não privados. */
+export type RespostaPerfilVisitado = Esquemas['RespostaPerfilVisitado'];
+export type ItemVisivel = Esquemas['ItemVisivel'];
+/** POST /social/perfis/<arroba>/seguir e DELETE .../pedido: a relação do visitante depois da ação. */
+export type RespostaRelacao = Esquemas['RespostaRelacao'];
+/** GET /social/pedidos: os pendentes recebidos, fora das Notificações. */
+export type RespostaPedidos = Esquemas['RespostaPedidos'];
+export type Pedido = Esquemas['Pedido'];
+/** GET /social/{seguidores,seguindo,bloqueios}: as listas do dono (ticket 04). */
+export type RespostaPessoas = Esquemas['RespostaPessoas'];
+export type Pessoa = Esquemas['Pessoa'];
+/** GET /social/identidade/publicacao: quantos pedidos pendentes viram seguidores ao publicar. */
+export type RespostaPublicacao = Esquemas['RespostaPublicacao'];
+export type EdicaoIdentidade = Esquemas['EdicaoIdentidade'];
 
 // Mídias
 

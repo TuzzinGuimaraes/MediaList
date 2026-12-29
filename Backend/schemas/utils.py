@@ -53,6 +53,7 @@ class RespostaNotificacoes(BaseModel):
 
 class Ping(BaseModel):
     status: Literal['ok']
+    social_ativo: bool = Field(description='O perfil social está ligado: o cadastro mostra a escolha de identidade')
 
 
 class Saude(BaseModel):

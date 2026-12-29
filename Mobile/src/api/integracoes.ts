@@ -3,6 +3,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import { useSessao } from '../auth/SessaoContext';
 import type { NomePlataforma } from '@dominio/integracoes';
 import type {
+  AtividadeSteam,
   Integracao,
   PaginaMidias,
   PreviaImportacao,
@@ -121,5 +122,31 @@ export function useVincular(plataforma: NomePlataforma) {
     // Sem esperar: a lista nova dos Não encontrados já vem sem o item e desmonta quem vinculou,
     // e o `onSuccess` do `mutate` (fechar, vibrar) tem de rodar antes.
     onSuccess: () => void invalidarDepoisDeImportar(queryClient),
+  });
+}
+
+const CHAVE_ATIVIDADE_STEAM = ['social', 'atividade-steam'] as const;
+
+/** O consentimento da Atividade Steam (spec perfil-social, ticket 06): GET /social/atividade-steam. */
+export function useAtividadeSteam() {
+  const { cliente } = useSessao();
+  return useQuery({
+    queryKey: CHAVE_ATIVIDADE_STEAM,
+    queryFn: () => cliente.requisitar<AtividadeSteam>('/social/atividade-steam'),
+    select: (r) => r.ativa,
+  });
+}
+
+/** Liga ou desliga; a Atividade é relida (as entradas Steam mudam de audiência). */
+export function useMudarAtividadeSteam() {
+  const { cliente } = useSessao();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ativa: boolean) =>
+      cliente.requisitar<AtividadeSteam>('/social/atividade-steam', { metodo: 'PUT', corpo: { ativa } }),
+    onSuccess: (r) => {
+      queryClient.setQueryData(CHAVE_ATIVIDADE_STEAM, r);
+      return queryClient.invalidateQueries({ queryKey: ['atividade'] });
+    },
   });
 }

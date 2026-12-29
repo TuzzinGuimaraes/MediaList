@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Esquemas } from '../api/tipos';
 import { abrirLogado } from '../testes/app';
-import type { Rotas } from '../testes/fetchSimulado';
+import { erro, type Rotas } from '../testes/fetchSimulado';
 
 type Notificacao = Esquemas['Notificacao'];
 
@@ -162,5 +162,126 @@ describe('sino de Notificações na nav', () => {
     expect(screen.queryByRole('dialog', { name: 'Notificações' })).not.toBeInTheDocument();
     const artigo = await screen.findByRole('article', { name: 'Temporada de inverno' });
     expect(artigo).toHaveTextContent('Texto da Notícia');
+  });
+});
+
+
+describe('pedidos para seguir no sino (perfil-social, ticket 03)', () => {
+  type Pedido = Esquemas['Pedido'];
+  const pedido = (arroba: string, nome: string): Pedido => ({ arroba, nome_exibicao: nome, pedido_em: '2026-12-01T10:00:00Z' });
+
+  /** O sino com o social ligado e os pedidos que o servidor tem; decidir tira o pedido da lista. */
+  function rotasComPedidos(avisos: Notificacao[], iniciais: Pedido[], extra: Rotas = {}): Rotas {
+    let pedidos = iniciais;
+    return {
+      ...rotasDoSino(avisos),
+      'GET /ping': { status: 200, corpo: { status: 'ok', social_ativo: true } },
+      'GET /social/pedidos': () => ({ status: 200, corpo: { pedidos } }),
+      'POST /social/pedidos/bruno': () => {
+        pedidos = pedidos.filter((p) => p.arroba !== 'bruno');
+        return { status: 200, corpo: { mensagem: 'Pedido aceito' } };
+      },
+      ...extra,
+    };
+  }
+
+  it('com o social desligado, não pede os pedidos', async () => {
+    const { api } = await abrirLogado('/lista', { rotas: rotasDoSino([notificacao('Episódio 1', true)]) });
+
+    await sino('Notificações');
+    expect(api.chamadas.some((c) => c.caminho.startsWith('/social'))).toBe(false);
+  });
+
+  it('pendência sem não lidas acende o indicador com rótulo próprio', async () => {
+    await abrirLogado('/lista', { rotas: rotasComPedidos([notificacao('Episódio 1', true)], [pedido('bruno', 'Bruno')]) });
+
+    const botao = await sino('Notificações, 1 pedido');
+    expect(within(botao).getByTestId('ponto-nao-lidas')).toBeInTheDocument();
+  });
+
+  it('o rótulo separa não lidas de pedidos', async () => {
+    await abrirLogado('/lista', {
+      rotas: rotasComPedidos(
+        [notificacao('Episódio 1', false), notificacao('Episódio 2', false)],
+        [pedido('bruno', 'Bruno')],
+      ),
+    });
+
+    expect(await sino('Notificações, 2 não lidas, 1 pedido')).toBeInTheDocument();
+  });
+
+  it('pedidos ficam no topo do painel e marcar lidas não os resolve', async () => {
+    const { user, api } = await abrirLogado('/lista', {
+      rotas: rotasComPedidos([notificacao('Episódio 12', false)], [pedido('bruno', 'Bruno'), pedido('carla', 'Carla')]),
+    });
+
+    await user.click(await sino('Notificações, 1 não lida, 2 pedidos'));
+    const painel = screen.getByRole('dialog', { name: 'Notificações' });
+    const secao = within(painel).getByRole('region', { name: 'Pedidos para seguir' });
+    const itens = within(painel).getAllByRole('listitem');
+    expect(itens[0]).toHaveAccessibleName('Bruno, @bruno');
+    expect(itens[1]).toHaveAccessibleName('Carla, @carla');
+    expect(secao.compareDocumentPosition(within(painel).getByRole('listitem', { name: /Episódio 12/ }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    await user.click(within(painel).getByRole('button', { name: 'Marcar todas como lidas' }));
+
+    expect(await sino('Notificações, 2 pedidos')).toBeInTheDocument();
+    expect(within(secao).getAllByRole('listitem')).toHaveLength(2);
+    expect(api.chamadas.some((c) => c.caminho.startsWith('/social/pedidos/'))).toBe(false);
+  });
+
+  it('aceitar fica pendente durante a ação e tira o pedido, sem aviso novo', async () => {
+    let soltar: () => void = () => {};
+    let aceito = false;
+    const { user, api } = await abrirLogado('/lista', {
+      rotas: rotasComPedidos([], [], {
+        'POST /social/pedidos/bruno': () =>
+          new Promise((resolver) => {
+            soltar = () => {
+              aceito = true;
+              resolver({ status: 200, corpo: { mensagem: 'Pedido aceito' } });
+            };
+          }),
+        'GET /social/pedidos': () => ({ status: 200, corpo: { pedidos: aceito ? [] : [pedido('bruno', 'Bruno')] } }),
+      }),
+    });
+
+    await user.click(await sino('Notificações, 1 pedido'));
+    const linha = screen.getByRole('listitem', { name: 'Bruno, @bruno' });
+    await user.click(within(linha).getByRole('button', { name: 'Aceitar Bruno' }));
+
+    expect(within(linha).getByRole('button', { name: 'Aceitar Bruno' })).toHaveAttribute('aria-busy', 'true');
+    expect(within(linha).getByRole('button', { name: 'Recusar Bruno' })).toBeDisabled();
+    expect(api.para('POST /social/pedidos/bruno')[0]?.corpo).toEqual({ decisao: 'aceitar' });
+    soltar();
+
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Bruno, @bruno' })).not.toBeInTheDocument());
+    expect(await sino('Notificações')).toBeInTheDocument();
+    expect(api.para('GET /notificacoes')).toHaveLength(1);
+  });
+
+  it('recusar envia a decisão', async () => {
+    const { user, api } = await abrirLogado('/lista', { rotas: rotasComPedidos([], [pedido('bruno', 'Bruno')]) });
+
+    await user.click(await sino('Notificações, 1 pedido'));
+    await user.click(screen.getByRole('button', { name: 'Recusar Bruno' }));
+
+    await waitFor(() => expect(api.para('POST /social/pedidos/bruno')[0]?.corpo).toEqual({ decisao: 'recusar' }));
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Bruno, @bruno' })).not.toBeInTheDocument());
+  });
+
+  it('pedido já cancelado avisa que não está mais pendente', async () => {
+    const { user } = await abrirLogado('/lista', {
+      rotas: rotasComPedidos([], [pedido('bruno', 'Bruno')], {
+        'POST /social/pedidos/bruno': erro(404, 'nao_encontrado', 'Este pedido não está mais pendente.'),
+      }),
+    });
+
+    await user.click(await sino('Notificações, 1 pedido'));
+    await user.click(screen.getByRole('button', { name: 'Aceitar Bruno' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido não está mais pendente.');
   });
 });

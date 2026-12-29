@@ -6,10 +6,18 @@ import { cadastrarPelaApi, entrar, esperarLogado, gerarSenhaTemporaria, novaCont
 test('cadastro entra na conta, e depois o login também', async ({ page }) => {
   const conta = novaConta('cadastro');
 
+  const ping = page.waitForResponse((r) => r.url().endsWith('/api/ping'));
   await page.goto('/registro');
-  await page.getByLabel('Nome').fill(conta.nome);
+  const social = (await (await ping).json()).social_ativo === true;
+  await page.getByLabel('Nome', { exact: true }).fill(conta.nome);
   await page.getByLabel('Email').fill(conta.email);
   await page.getByLabel('Senha', { exact: true }).fill(conta.senha);
+  // Com o social ligado no servidor (o padrão do stack local), o cadastro novo pede a identidade.
+  if (social) {
+    await page.getByLabel('Nome de exibição').fill(conta.nome);
+    await page.getByLabel(/^@/).fill(`e2e${Date.now().toString(36)}`);
+    await expect(page.getByRole('radio', { name: /^Público/ })).toBeChecked();
+  }
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await esperarLogado(page);
   await expect(page).toHaveURL('/');

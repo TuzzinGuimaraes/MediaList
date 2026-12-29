@@ -1,12 +1,14 @@
 // Perfil: dados da conta, resumo e estatísticas da Lista pessoal, favoritos do catálogo,
 // as Conquistas em destaque, o seletor de tema (Resolution do 29), as Integrações e as Notificações.
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { mostraDestaquesNoPerfil, TEXTOS_DAS_CONQUISTAS } from '@dominio/conquistas';
 import { inicialDoNome, rotuloNivelAcesso } from '@dominio/conta';
 import { formatarData } from '@dominio/datas';
 import { formatarMedia } from '@dominio/estatisticas';
+import { TEXTOS_SOCIAIS } from '@dominio/social';
 
 import { chaves } from '../api/chaves';
 import { exigir } from '../api/cliente';
@@ -22,6 +24,7 @@ import { EstatisticasPerfil } from './EstatisticasPerfil';
 import { IntegracoesPerfil } from './IntegracoesPerfil';
 import { useLista } from './lista/api';
 import { NotificacoesPerfil } from './NotificacoesPerfil';
+import { IdentidadeSocial } from './social/IdentidadeSocial';
 
 const MAX_FAVORITOS = 12;
 
@@ -79,6 +82,11 @@ export function Perfil() {
               <span>{rotuloNivelAcesso(perfil.data.nivel_acesso)}</span>
               {desde ? <span>Membro desde {desde}</span> : null}
             </p>
+          ) : null}
+          {perfil.data?.social_ativo ? (
+            <Link to="/perfil/atividade" className="w-fit text-[14px] font-bold text-marca-texto hover:underline">
+              Ver minha atividade
+            </Link>
           ) : null}
         </div>
       </header>
@@ -143,11 +151,16 @@ export function Perfil() {
       </div>
 
       <div className="flex flex-col gap-6">
+        {perfil.data?.social_ativo ? (
+          <Secao titulo={TEXTOS_SOCIAIS.secao}>
+            <IdentidadeSocial />
+          </Secao>
+        ) : null}
         <Secao titulo="Aparência">
           <SeletorTema />
         </Secao>
         <Secao titulo="Integrações">
-          <IntegracoesPerfil />
+          <IntegracoesPerfil socialAtivo={perfil.data?.social_ativo === true} />
         </Secao>
         <Secao titulo="Notificações">
           <NotificacoesPerfil />

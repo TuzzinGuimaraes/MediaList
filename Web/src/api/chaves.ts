@@ -64,6 +64,30 @@ export const chaves = {
     perfil: ['usuario', 'perfil'] as const,
     estatisticas: ['usuario', 'estatisticas'] as const,
   },
+  /** Perfil social: a identidade da conta, a busca por @ e o Perfil de visitante. */
+  social: {
+    identidade: ['social', 'identidade'] as const,
+    busca: (prefixo: string) => ['social', 'busca', prefixo] as const,
+    perfil: (arroba: string) => ['social', 'perfil', arroba] as const,
+    /** Os pedidos pendentes recebidos (GET /social/pedidos), no topo do sino. */
+    pedidos: ['social', 'pedidos'] as const,
+    /** Seguidores, Seguindo e Bloqueados do dono (ticket 04). */
+    contatos: (qual: 'seguidores' | 'seguindo' | 'bloqueios') => ['social', 'contatos', qual] as const,
+    /** A prévia de publicar: quantos pedidos pendentes viram seguidores. */
+    publicacao: ['social', 'publicacao'] as const,
+    /** O consentimento da Atividade Steam (GET /social/atividade-steam). */
+    atividadeSteam: ['social', 'atividade-steam'] as const,
+  },
+  /** GET /ping: se o social está ligado, antes do login (cadastro). */
+  ping: ['ping'] as const,
+  /** A Atividade, página a página: o histórico próprio (GET /atividade?escopo=eu), o Início (Todos) e o
+   *  Perfil de visitante. As de terceiros levam o id da sessão na chave: uma sessão nunca lê a da outra. */
+  atividade: {
+    todas: ['atividade'] as const,
+    minha: ['atividade', 'eu'] as const,
+    todos: (idUsuario: string) => ['atividade', 'todos', idUsuario] as const,
+    doPerfil: (idUsuario: string, arroba: string) => ['atividade', 'perfil', idUsuario, arroba] as const,
+  },
   notificacoes: ['notificacoes'] as const,
   /** GET /integracoes: as plataformas e as contas conectadas. */
   integracoes: ['integracoes'] as const,

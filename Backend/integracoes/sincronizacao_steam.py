@@ -16,7 +16,9 @@
    (negativo); o resto vai para "Não encontrados". A ordem é do `integracoes.casamento`: os passos
    2 e 3 são a busca da Steam (`_separar` e `pela_cadeia`). O Vincular da Steam também grava o casamento
    em `steam_appids` (só onde não havia), então em geral o jogo vinculado já casa no passo 2.
-5. Com as horas gravadas, as conquistas dos jogos casados (`integracoes.sincronizacao_conquistas`):
+5. Com as horas gravadas, a Atividade Steam autorizada (`integracoes.atividade_steam`, ticket 06): só com
+   consentimento, o delta de cada jogo desde a leitura anterior; falha ali não muda a sincronização.
+6. As conquistas dos jogos casados (`integracoes.sincronizacao_conquistas`):
    no job diário, as dos que precisam; no "Sincronizar agora", só as dos de horas que subiram,
    com o que sobrou do orçamento.
 
@@ -33,7 +35,16 @@ from datetime import date
 from typing import Any, Callable, Collection, Literal
 
 from importacao import relacoes
-from integracoes import casamento, catalogo, repositorio, resultado, servico, sincronizacao_conquistas, steam_appids
+from integracoes import (
+    atividade_steam,
+    casamento,
+    catalogo,
+    repositorio,
+    resultado,
+    servico,
+    sincronizacao_conquistas,
+    steam_appids,
+)
 from integracoes.casamento import Desfecho
 from integracoes.loja_steam import LojaSteam
 from integracoes.plataforma import Conta, ItemDeOrigem, OrigemIndisponivel, RefCatalogo, conferir_tamanho
@@ -213,8 +224,12 @@ def sincronizar(
     final = resultado.somar(ja_casados, novos_casados, nao_casados)
     repositorio.registrar_resultado(id_usuario, 'steam', final)
 
+    casados_com_midia = [(item, midia) for item, midia in (*na_midia.todos, *restantes.todos) if midia]
+    atividade_steam.registrar(id_usuario, conta['identificador'],
+                              [(midia['id_midia'], item.horas) for item, midia in casados_com_midia])
+
     jogos = [sincronizacao_conquistas.Jogo(int(item.origem_id), midia['id_midia'], item.horas or 0)
-             for item, midia in (*na_midia.todos, *restantes.todos) if midia]
+             for item, midia in casados_com_midia]
     sincronizacao_conquistas.atualizar(steam, conta['identificador'], id_usuario, jogos,
                                        todos=orcamento is None, ha_orcamento=ha_orcamento)
     return final.resposta()

@@ -27,7 +27,7 @@ async function puxarParaAtualizar(testID: string) {
 
 /** Texto do badge da aba Notícias, ou null sem badge. */
 function badgeNoticias() {
-  const botao = screen.getByRole('button', { name: /^Notícias, tab/ });
+  const botao = screen.getByRole('button', { name: /^Notícias, (tab|\d)/ });
   return within(botao).queryByText(/^\d+$/)?.props.children ?? null;
 }
 

@@ -110,6 +110,11 @@ STEAM_API_URL = os.getenv('STEAM_API_URL', 'https://api.steampowered.com')
 # Loja da Steam (`appdetails`, público, sem chave): o fallback dos jogos fora do RAWG.
 STEAM_STORE_URL = os.getenv('STEAM_STORE_URL', 'https://store.steampowered.com')
 
+# Perfil social (spec `perfil-social`): desligado, as rotas sociais (`/api/social`, `/api/atividade`)
+# respondem 404, o cadastro ignora a identidade e a escrita da Lista não registra Atividade.
+# Os clientes leem `social_ativo` em GET /usuario/perfil (e no /ping, antes do login). Liga com SOCIAL_ATIVO=true.
+SOCIAL_ATIVO = os.getenv('SOCIAL_ATIVO', '').strip().lower() in {'1', 'true', 'sim', 'yes'}
+
 
 def _problema_do_segredo(nome, conhecidos, ausente):
     """`ausente` se a variável falta, aviso se é um default conhecido, senão None."""

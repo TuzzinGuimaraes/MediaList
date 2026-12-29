@@ -10,15 +10,20 @@ A leitura é a exceção: `obter_lista_usuario` lê de `itens_lista` direto,
 porque não decide nada. Os testes trocam `lista_pessoal` e `itens_lista`.
 """
 import uuid
+from contextlib import contextmanager
 
 from flask import Blueprint
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from spectree import Response
 
+import banco
+import config
 from contrato import AUTENTICADO, ERROS_AUTENTICADA, CodigoErro, Erro, Mensagem, contrato, resposta_erro
+from dominio.atividade import Atividade
 from dominio.conquistas import lista_do_detalhe
 from dominio.lista_pessoal import INVALIDO, NAO_ENCONTRADO, NEGADO, ListaPessoal
 from repositories import conquistas
+from repositories.atividades import Atividades
 from repositories.catalogo import Catalogo
 from repositories.itens_lista import ItensLista
 from schemas.lista import (
@@ -35,6 +40,17 @@ lista_bp = Blueprint('lista', __name__)
 
 itens_lista = ItensLista()
 lista_pessoal = ListaPessoal(itens_lista, Catalogo())
+
+
+@contextmanager
+def _escrita():
+    """A `ListaPessoal` de uma escrita manual. Com `SOCIAL_ATIVO`, numa transação que registra a
+    Atividade junto (ver `dominio.atividade`); desligada, a de sempre, sem registro."""
+    if not config.SOCIAL_ATIVO:
+        yield lista_pessoal
+        return
+    with banco.transacao() as t:
+        yield ListaPessoal(ItensLista(t), Catalogo(), atividade=Atividade(Atividades(t)))
 
 #: Resposta única para `nao_encontrado` e `negado`: distinguir os dois revelaria
 #: quais Itens existem nas listas dos outros usuários.
@@ -100,7 +116,8 @@ def obter_lista_usuario_por_id(target_user_id, query: ConsultaLista):
 
 
 def _adicionar(corpo: NovoItemLista):
-    resultado = lista_pessoal.adicionar(get_jwt_identity(), _campos(corpo))
+    with _escrita() as lista:
+        resultado = lista.adicionar(get_jwt_identity(), _campos(corpo))
     return _resposta(resultado, 'Mídia adicionada à lista!', status_ok=201)
 
 
@@ -130,7 +147,8 @@ def atualizar_progresso(lista_id, json: ProgressoItemLista):
 
     Teto, promoção a Concluído e dono do Item são decisão do módulo.
     """
-    resultado = lista_pessoal.atualizar(get_jwt_identity(), lista_id, _campos(json))
+    with _escrita() as lista:
+        resultado = lista.atualizar(get_jwt_identity(), lista_id, _campos(json))
     return _resposta(resultado, 'Progresso atualizado com sucesso!')
 
 
@@ -141,7 +159,8 @@ def atualizar_progresso(lista_id, json: ProgressoItemLista):
 )
 def atualizar_item_lista(lista_id, json: EdicaoItemLista):
     """Gravar os campos enviados num Item."""
-    resultado = lista_pessoal.atualizar(get_jwt_identity(), lista_id, _campos(json))
+    with _escrita() as lista:
+        resultado = lista.atualizar(get_jwt_identity(), lista_id, _campos(json))
     return _resposta(resultado, 'Lista atualizada com sucesso!')
 
 

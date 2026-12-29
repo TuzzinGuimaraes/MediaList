@@ -326,3 +326,24 @@ def test_banco_fora_ao_carregar_o_usuario_do_token_da_503(client, auth_headers, 
     monkeypatch.setattr(acesso, 'usuario', fora)
 
     assert client.get('/api/auth/me', headers=auth_headers).status_code == 503
+
+
+
+def test_token_emitido_logo_antes_de_o_relogio_voltar_vale(client, app, monkeypatch):
+    """O relógio de parede volta ~1 s de tempos em tempos (WSL2; instâncias com relógios diferentes no
+    servidor): o token recém-emitido tem `iat`/`nbf` no futuro de quem o lê. Isso não é token inválido."""
+    import time
+    import uuid
+
+    import jwt
+
+    _banco(monkeypatch)
+    agora = int(time.time()) + 3
+    token = jwt.encode(
+        {'fresh': False, 'iat': agora, 'nbf': agora, 'jti': str(uuid.uuid4()), 'type': 'access',
+         'sub': 'USR-TEST-0001', 'exp': agora + 600},
+        app.config['JWT_SECRET_KEY'], algorithm='HS256',
+    )
+
+    # Passou do token: o Usuário (falso) não está no banco vazio.
+    assert client.get('/api/auth/me', headers={'Authorization': f'Bearer {token}'}).status_code == 404

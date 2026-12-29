@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text } from 'react-native';
 
@@ -20,6 +20,7 @@ const textos = {
 
 export default function Login() {
   const { entrar } = useSessao();
+  const { voltar } = useLocalSearchParams<{ voltar?: string }>();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -70,7 +71,7 @@ export default function Login() {
         </Text>
       ) : null}
       <Botao titulo={textos.entrar} onPress={enviar} carregando={enviando} />
-      <Link href="/registro" className="text-center text-corpo text-marca-texto">
+      <Link href={{ pathname: '/registro', params: voltar ? { voltar } : {} }} className="text-center text-corpo text-marca-texto">
         {textos.semConta}
       </Link>
     </TelaFormulario>
